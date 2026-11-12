@@ -16,6 +16,7 @@ inline constexpr std::uint16_t kHudPageEnd = 0x5C00;
 // the hardware tilemap repeats every 1024 pixels at most
 inline constexpr int kScrollPeriod = 1024;
 inline constexpr int kBlockPixels = 16;
+inline constexpr int kScreenPixels = 256;
 inline constexpr std::uint16_t kBlockNumber = 0x03FF;
 inline constexpr std::uint16_t kBlockFlipX = 0x0400;
 inline constexpr std::uint16_t kBlockFlipY = 0x0800;
@@ -49,6 +50,12 @@ bool InsideRoom(const snesport::Machine &machine, WorldPoint point) {
 	return point.X >= 0 && point.Y >= 0 && point.X < width && point.Y < height;
 }
 
+// a red screen is hidden from the camera until the room's scroll PLMs open it
+bool OnShownScreen(const snesport::Machine &machine, WorldPoint point) {
+	int index = (point.Y / kScreenPixels) * machine.PeekWord(guest::kRoomWidthScrolls) + point.X / kScreenPixels;
+	return machine.Peek(guest::kScrolls + static_cast<std::uint32_t>(index)) != guest::kScrollRed;
+}
+
 // the tilemap word the game would have streamed for this point of a level-data layer
 int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPoint point) {
 	int widthBlocks = machine.PeekWord(guest::kRoomWidthBlocks);
@@ -78,10 +85,10 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 	if (!guest::InMainGameplay(_machine)) {
 		return snesport::kMarginTransparent;
 	}
-	// the matte: layer 1's position on this column decides whether it is in the room, for every layer
+	// the matte: layer 1's position on this column decides whether the camera may show it, for every layer
 	WorldPoint column{static_cast<std::int16_t>(_machine.PeekWord(guest::kLayer1XPosition)) + pixel.ScreenX,
 					  static_cast<std::int16_t>(_machine.PeekWord(guest::kLayer1YPosition)) + pixel.Line};
-	if (!InsideRoom(_machine, column)) {
+	if (!InsideRoom(_machine, column) || !OnShownScreen(_machine, column)) {
 		return snesport::kMarginTransparent;
 	}
 	if (pixel.Layer == kLayer1) {

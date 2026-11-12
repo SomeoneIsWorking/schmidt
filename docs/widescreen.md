@@ -15,7 +15,9 @@
   side (32:9) waits for phase 3.
 - `src/widescreen/room_margins.*` (`RoomMargins::Tile`), the provider:
   - outside main gameplay (game state 8) the margins are empty;
-  - the matte: a column whose layer-1 position is outside the room is empty on every layer;
+  - the matte: a column whose layer-1 position is outside the room, or on a red screen in `Scrolls`
+    (`$7E:CD20`, read live so a scroll PLM opening a screen shows it), is empty on every layer;
+    at 16:9 the Brinstar Reserve Tank Room keeps its hidden right screen black;
   - layer 1, and layer 2 when `Layer2ScrollX` bit 0 is clear, come from the room's level data
     (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
   - a library background (bit 0 set) is whole in VRAM and is read from there;

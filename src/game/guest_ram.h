@@ -12,6 +12,7 @@ inline constexpr std::uint32_t kRoomPointer = 0x7E079B;
 inline constexpr std::uint32_t kAreaIndex = 0x7E079F;
 inline constexpr std::uint32_t kRoomWidthBlocks = 0x7E07A5;
 inline constexpr std::uint32_t kRoomHeightBlocks = 0x7E07A7;
+inline constexpr std::uint32_t kRoomWidthScrolls = 0x7E07A9;
 inline constexpr std::uint32_t kCreBitset = 0x7E07B3;
 inline constexpr std::uint32_t kLayer1XPosition = 0x7E0911;
 inline constexpr std::uint32_t kLayer1YPosition = 0x7E0915;
@@ -36,6 +37,10 @@ inline constexpr std::uint32_t kSamusPreviousXPosition = 0x7E0B10;
 inline constexpr std::uint32_t kSamusPreviousYPosition = 0x7E0B14;
 inline constexpr std::uint32_t kCinematicFunction = 0x7E1F51;
 // four tilemap words per block: top left, top right, bottom left, bottom right
+// one byte per screen, row by row: 0 red (the camera never shows it), 1 blue, 2 green; scroll PLMs
+// rewrite it as the room opens up
+inline constexpr std::uint32_t kScrolls = 0x7ECD20;
+inline constexpr std::uint8_t kScrollRed = 0x00;
 inline constexpr std::uint32_t kTileTable = 0x7EA000;
 // one word per block, row by row: block number in bits 0-9, x flip bit 10, y flip bit 11
 inline constexpr std::uint32_t kLevelData = 0x7F0002;
