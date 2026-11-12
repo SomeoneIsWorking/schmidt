@@ -45,8 +45,11 @@ def main() -> int:
     parser.add_argument("name", nargs="?", default="warp-scan", help="scratch/<name> receives the results")
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
     parser.add_argument("--rooms", help="catalog positions first-last (0-260), all when omitted")
+    parser.add_argument("--wide-rooms", action="store_true", help="scan with the wide rooms mod")
     args = parser.parse_args()
     extra = ("--warp-scan-rooms", args.rooms) if args.rooms else ("--warp-scan",)
+    if args.wide_rooms:
+        extra += ("--wide-rooms",)
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, NEW_GAME, extra=extra)
     log = (out / "run.log").read_text()
     rooms = [(match["room"], int(match["frame"])) for match in ROOM_LINE.finditer(log)]

@@ -40,6 +40,10 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	std::filesystem::path path = _directory / std::format("frame_{:06}.png", frame);
 	WriteBytes(_directory / std::format("frame_{:06}.wram", frame), ReadWram(machine));
 	WriteBytes(_directory / std::format("frame_{:06}.dsp", frame), machine.DspRegisters());
+	// host byte order, little-endian on every supported host
+	std::span<const std::uint16_t> vram = machine.Vram();
+	WriteBytes(_directory / std::format("frame_{:06}.vram", frame),
+			   {reinterpret_cast<const std::uint8_t *>(vram.data()), vram.size_bytes()});
 	// SDL reads the pixels only; the surface does not own or modify them
 	auto width = static_cast<int>(xrgb.size() / (std::size_t{snesport::kFrameHeight} * 4));
 	SDL_Surface *surface =
