@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <optional>
 #include <set>
+#include <utility>
 
 namespace schmidth {
 // Everything a run is told, from the command line over SCHMIDTH_* variables. Read once.
@@ -14,6 +15,10 @@ struct Config final {
 	bool Hidden = false;
 	// no mods: the game as the ROM plays it, for oracle compares
 	bool Faithful = false;
+	// warp to every room in turn and report the ones that go wrong (docs/mods.md)
+	bool WarpScan = false;
+	// catalog positions the scan visits, first to last inclusive; all rooms when unset
+	std::optional<std::pair<std::size_t, std::size_t>> WarpScanRooms;
 	// 0 runs until the window closes
 	std::uint64_t FrameLimit = 0;
 	std::optional<std::filesystem::path> InputScript;

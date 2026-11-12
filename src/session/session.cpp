@@ -39,6 +39,14 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	return runtime;
 }
 
+std::optional<WarpScan> MakeScan(const Config &config, const RoomCatalog &rooms, RoomWarp &warp) {
+	if (!config.WarpScan) {
+		return std::nullopt;
+	}
+	auto [first, last] = config.WarpScanRooms.value_or(std::pair<std::size_t, std::size_t>{0, rooms.Rooms().size() - 1});
+	return std::optional<WarpScan>(std::in_place, rooms, warp, first, last + 1);
+}
+
 std::filesystem::path SaveDirectory(const Config &config) {
 	if (config.SaveDirectory) {
 		return *config.SaveDirectory;
@@ -61,7 +69,7 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _machine(MakeRuntimeConfig(config), _overrides), _video(config.Hidden),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
-	  _capture(MakeCapture(config)), _frame(snesport::kFrameBytes) {
+	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)), _frame(snesport::kFrameBytes) {
 	_save.Restore(_machine);
 }
 
@@ -78,13 +86,21 @@ void Session::Run() {
 				StepFrame(!fastForward);
 			}
 		}
-		Present();
+		bool scanCapture = _scan && _scan->Advance(_machine, _frameIndex);
+		Present(scanCapture || (_config.CaptureFrames.contains(_frameIndex)));
+		if (_scan && _scan->Finished()) {
+			_frameIndex++;
+			break;
+		}
 		if (_audio) {
 			_pacer.WaitForNextFrame();
 		}
 		_frameIndex++;
 	}
 	_save.Persist(_machine);
+	if (_scan) {
+		_scan->Report();
+	}
 	lucent::info("session", "stopped after {} frames", _frameIndex);
 }
 
@@ -146,14 +162,14 @@ void Session::StepFrame(bool audible) {
 	}
 }
 
-void Session::Present() {
+void Session::Present(bool capture) {
 	_machine.CopyFrame(_frame);
 	std::vector<std::string> overlay;
 	if (_menu.IsOpen()) {
 		overlay = _menu.Lines(RoomWarp::InGameplay(_machine));
 	}
 	_video.Draw(_frame, overlay);
-	if (_capture && _config.CaptureFrames.contains(_frameIndex)) {
+	if (_capture && capture) {
 		VideoOutput::Surface screen = _video.ReadScreen();
 		_capture->Write(_frameIndex, _frame, _machine, *screen);
 	}

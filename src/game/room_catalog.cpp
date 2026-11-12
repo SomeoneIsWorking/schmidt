@@ -72,6 +72,22 @@ std::vector<std::uint16_t> DoorsOf(const LoRom &rom, std::uint16_t header) {
 	return doors;
 }
 
+// Some door lists hold entries whose cap and screen lie outside their destination room; a warp
+// through one leaves Samus outside it. Walk-in doors that fit come first, then fitting elevators.
+inline constexpr int kNoFittingDoor = 2;
+
+int EntryRank(const LoRom &rom, const Room &room, std::uint16_t door) {
+	std::uint8_t capX = rom.Byte(kDoorBank, door + 4);
+	std::uint8_t capY = rom.Byte(kDoorBank, door + 5);
+	std::uint8_t screenX = rom.Byte(kDoorBank, door + 6);
+	std::uint8_t screenY = rom.Byte(kDoorBank, door + 7);
+	bool fits = screenX < room.Width && screenY < room.Height && capX < room.Width * 16 && capY < room.Height * 16;
+	if (!fits) {
+		return kNoFittingDoor;
+	}
+	return (rom.Byte(kDoorBank, door + 2) & kElevatorDoor) == 0 ? 0 : 1;
+}
+
 Room ReadRoom(const LoRom &rom, std::uint16_t header) {
 	Room room;
 	room.Header = header;
@@ -117,10 +133,12 @@ RoomCatalog RoomCatalog::FromRom(std::span<const std::uint8_t> rom) {
 		if (room.Name.empty()) {
 			throw std::runtime_error("room " + std::to_string(header) + " has no name in the room name table");
 		}
-		auto walkIn = std::ranges::find_if(doors, [&](std::uint16_t door) {
-			return (image.Byte(kDoorBank, door + 2) & kElevatorDoor) == 0;
+		room.EntryDoor = *std::ranges::min_element(doors, {}, [&](std::uint16_t door) {
+			return EntryRank(image, room, door);
 		});
-		room.EntryDoor = walkIn != doors.end() ? *walkIn : doors.front();
+		if (EntryRank(image, room, room.EntryDoor) == kNoFittingDoor) {
+			throw std::runtime_error("no door into room " + std::to_string(header) + " lies inside it");
+		}
 		// door entry: room, flags, direction, cap x, cap y, screen x, screen y, distance, setup code
 		room.EntryDirection = image.Byte(kDoorBank, room.EntryDoor + 3) & 0x03;
 		room.EntryCapX = image.Byte(kDoorBank, room.EntryDoor + 4);

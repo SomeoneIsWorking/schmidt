@@ -53,6 +53,17 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.RomPath = std::filesystem::path(value());
 		} else if (argument == "--hidden") {
 			config.Hidden = true;
+		} else if (argument == "--warp-scan") {
+			config.WarpScan = true;
+		} else if (argument == "--warp-scan-rooms") {
+			std::string_view range = value();
+			std::size_t dash = range.find('-');
+			if (dash == std::string_view::npos) {
+				throw std::invalid_argument("--warp-scan-rooms takes first-last");
+			}
+			config.WarpScan = true;
+			config.WarpScanRooms = std::pair{static_cast<std::size_t>(ParseCount(range.substr(0, dash), "--warp-scan-rooms")),
+											 static_cast<std::size_t>(ParseCount(range.substr(dash + 1), "--warp-scan-rooms"))};
 		} else if (argument == "--faithful") {
 			config.Faithful = true;
 		} else if (argument == "--frames") {
@@ -68,6 +79,9 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 		} else {
 			throw std::invalid_argument("unknown argument: " + std::string(argument));
 		}
+	}
+	if (config.WarpScan && config.Faithful) {
+		throw std::invalid_argument("--warp-scan needs the debug warp, which --faithful turns off");
 	}
 	if (!config.CaptureFrames.empty() && !config.CaptureDirectory) {
 		throw std::invalid_argument("--capture needs --capture-dir");

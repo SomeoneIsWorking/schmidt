@@ -1,0 +1,10 @@
+# From power-on with an empty save: Start at the title, Start on slot A, A to begin, Start to
+# skip the intro; Ceres gameplay by about frame 3600.
+2200 start
+2206 -
+2450 start
+2456 -
+2800 a
+2806 -
+3300 start
+3306 -

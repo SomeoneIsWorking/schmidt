@@ -47,7 +47,9 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S007
 
-Partial (`docs/mods.md`): the menu lists 261 rooms by area from the ROM's door graph; warps
-from Ceres to Brinstar (left door) and Brinstar to Norfair (top door) land Samus correctly in a
-fully drawn room with the new area's map (screens looked at). Not yet swept: every room, up
-doors, elevator-only entries, boss rooms and Ceres targets.
+Partial (`docs/mods.md`): the menu lists 261 rooms by area from the ROM's door graph. The warp
+scan (`tools/warp_scan.py`) ran rooms 0-139 (Crateria, Brinstar, Norfair to Crocomire Save Room)
+before the host stopped it for memory; every judged frame was looked at and shows Samus inside a
+fully drawn room. It found and fixed garbage tiles after Kraid's room and a door entry placing
+Samus outside Kraid Recharge Station. Rooms 140-260 (rest of Norfair, Wrecked Ship, Maridia,
+Tourian, Ceres) are not yet swept.

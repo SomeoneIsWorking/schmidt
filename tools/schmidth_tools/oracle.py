@@ -41,24 +41,12 @@ class FrameDiff:
     pixels: int
 
 
-def _visible_from_product(path: Path) -> bytes:
-    # the core frame is 512x480: line y of the picture is row 16 + 2y, each pixel doubled
-    width, _, rgb = png.read_rgb(path)
-    out = bytearray()
-    for y in range(224):
-        row = (16 + 2 * y) * width * 3
-        for x in range(256):
-            start = row + 2 * x * 3
-            out += rgb[start:start + 3]
-    return bytes(out)
-
-
 def compare(ours: Path, theirs: Path, frame: int) -> FrameDiff:
     name = f"frame_{frame:06}"
     wram_ours = (ours / f"{name}.wram").read_bytes()
     wram_theirs = (theirs / f"{name}.wram").read_bytes()
     differing = [i for i in range(len(wram_ours)) if wram_ours[i] != wram_theirs[i]]
-    picture_ours = _visible_from_product(ours / f"{name}.png")
+    picture_ours = png.visible_picture(ours / f"{name}.png")
     _, _, picture_theirs = png.read_ppm(theirs / f"{name}.ppm")
     pixels = sum(1 for i in range(0, len(picture_ours), 3) if picture_ours[i:i + 3] != picture_theirs[i:i + 3])
     return FrameDiff(frame, len(differing), differing[:8], pixels)

@@ -24,6 +24,7 @@ add_executable(schmidth
 	src/session/frame_pacer.cpp
 	src/session/input_script.cpp
 	src/session/session.cpp
+	src/session/warp_scan.cpp
 	src/ui/debug_menu.cpp
 )
 target_compile_features(schmidth PRIVATE cxx_std_20)

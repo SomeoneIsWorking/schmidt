@@ -27,8 +27,9 @@ class RoomWarp final {
 	// the warp crosses areas: the door's area-change flag is forced so the game swaps the
 	// explored map, cleared once the load has used it
 	bool _crossingArea = false;
-	// the warp leaves Ceres, whose rooms never load the common room elements Zebes rooms expect
-	bool _leavingCeres = false;
+	// the warp leaves a room that overwrites the common room elements (Ceres, Kraid); its own
+	// doors lead only to rooms that reload them, other destinations need the reload forced
+	bool _reloadCre = false;
 
 	snesport::NativeOverrideAction OnMainGameplay(snesport::NativeCall &call);
 	snesport::NativeOverrideAction OnAreaChangeTest(snesport::NativeCall &call, bool last);

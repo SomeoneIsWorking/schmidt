@@ -13,6 +13,7 @@
 #include "save/battery_save.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
+#include "session/warp_scan.h"
 #include "ui/debug_menu.h"
 
 #include <snesport/machine.h>
@@ -51,6 +52,7 @@ class Session final {
 	BatterySave _save;
 	std::optional<InputScript> _script;
 	std::optional<FrameCapture> _capture;
+	std::optional<WarpScan> _scan;
 	std::vector<std::uint8_t> _frame;
 	std::vector<std::int16_t> _samples;
 	std::uint16_t _heldButtons = 0;
@@ -61,7 +63,7 @@ class Session final {
 	void HandleMenu(const SDL_Event &event);
 	bool FramesRemain() const;
 	void StepFrame(bool audible);
-	void Present();
+	void Present(bool capture);
 	void ApplyButtons(std::uint16_t buttons);
 };
 } // namespace schmidth

@@ -17,7 +17,8 @@ inline constexpr std::uint32_t kDestinationCreLoaded = 0x82E1DC;
 inline constexpr std::uint32_t kCreBitset = 0x7E07B3;
 // CRE bitset bit 1: the door load decompresses and uploads the common room elements
 inline constexpr std::uint8_t kReloadCre = 0x02;
-inline constexpr std::uint8_t kCeres = 6;
+// CRE bitset bit 2: the room's own graphics overwrite the common room elements
+inline constexpr std::uint8_t kOverwritesCre = 0x04;
 inline constexpr std::uint32_t kSamusX = 0x7E0AF6;
 inline constexpr std::uint32_t kSamusY = 0x7E0AFA;
 inline constexpr std::uint32_t kSamusPreviousX = 0x7E0B10;
@@ -121,7 +122,7 @@ snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &ca
 	}
 	std::uint8_t area = call.Peek(kAreaIndex);
 	_crossingArea = area != _requested->Area;
-	_leavingCeres = area == kCeres && _requested->Area != kCeres;
+	_reloadCre = (call.Peek(kCreBitset) & kOverwritesCre) != 0;
 	lucent::info("mods", "warp to {} room {:02X} (${:04X}) through door ${:04X}{}", RoomCatalog::AreaName(_requested->Area),
 				 _requested->Index, _requested->Header, _requested->EntryDoor, _crossingArea ? ", changing area" : "");
 	PlaceAtDoor(call, *_requested);
@@ -133,9 +134,9 @@ snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &ca
 }
 
 snesport::NativeOverrideAction RoomWarp::OnDestinationCreLoaded(snesport::NativeCall &call) {
-	if (_leavingCeres) {
+	if (_reloadCre) {
 		call.Write(kCreBitset, static_cast<std::uint8_t>(call.Peek(kCreBitset) | kReloadCre));
-		_leavingCeres = false;
+		_reloadCre = false;
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }

@@ -15,7 +15,7 @@ from schmidth_tools import build, paths, session_display
 
 
 def run(name: str, frames: int, capture: list[int], rom: Path, input_script: Path | None,
-        faithful: bool = False, save_dir: Path | None = None) -> Path:
+        faithful: bool = False, save_dir: Path | None = None, extra: tuple[str, ...] = ()) -> Path:
     executable = build.build("agent")
     out = paths.SCRATCH / name
     out.mkdir(parents=True, exist_ok=True)
@@ -28,7 +28,9 @@ def run(name: str, frames: int, capture: list[int], rom: Path, input_script: Pat
         command += ["--input", str(input_script)]
     if faithful:
         command.append("--faithful")
-    subprocess.run(command, check=True, env=session_display.environment())
+    command += extra
+    with (out / "run.log").open("w") as log:
+        subprocess.run(command, check=True, env=session_display.environment(), stdout=log, stderr=subprocess.STDOUT)
     return out
 
 

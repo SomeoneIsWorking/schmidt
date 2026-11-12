@@ -1,4 +1,4 @@
-"""Read the 8-bit RGB/RGBA, non-interlaced PNGs the product's capture writes."""
+"""Read the 8-bit RGB/RGBA, non-interlaced PNGs the product's capture writes, and write RGB PNGs."""
 
 from __future__ import annotations
 
@@ -67,3 +67,31 @@ def read_ppm(path: Path) -> tuple[int, int, bytes]:
         raise ValueError(f"{path} is not a binary PPM")
     width, height = (int(value) for value in header[1].split())
     return width, height, header[3][: width * height * 3]
+
+
+PICTURE_WIDTH = 256
+PICTURE_HEIGHT = 224
+
+
+def visible_picture(path: Path) -> bytes:
+    """The 256x224 SNES picture inside a captured 512x480 core frame."""
+    # line y of the picture is core row 16 + 2y, each pixel doubled
+    width, _, rgb = read_rgb(path)
+    out = bytearray()
+    for y in range(PICTURE_HEIGHT):
+        row = (16 + 2 * y) * width * 3
+        for x in range(PICTURE_WIDTH):
+            start = row + 2 * x * 3
+            out += rgb[start:start + 3]
+    return bytes(out)
+
+
+def write_rgb(path: Path, width: int, height: int, rgb: bytes) -> None:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    stride = width * 3
+    raw = b"".join(b"\0" + rgb[y * stride:(y + 1) * stride] for y in range(height))
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw))
+                     + chunk(b"IEND", b""))

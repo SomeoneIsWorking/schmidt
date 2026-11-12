@@ -36,8 +36,9 @@ and the Ceres start (`$DF45`): room headers in `$8F` (index, area, map x/y, widt
 scrollers, CRE bitset, door list at +9) and door entries in `$83` (room, flags, direction, cap
 x/y, screen x/y, distance, setup code). A door list ends at the first word that is not a door
 entry pointer; an entry whose room is 0 is an elevator platform. It finds 261 rooms (Crateria 34,
-Brinstar 54, Norfair 76, Wrecked Ship 16, Maridia 56, Tourian 19, Ceres 6); each keeps the first
-non-elevator door into it. Rooms have no names in the ROM; the menu shows each room's index,
+Brinstar 54, Norfair 76, Wrecked Ship 16, Maridia 56, Tourian 19, Ceres 6). Each room is entered
+through a door whose screen and cap lie inside the room, a walk-in door before an elevator; some
+door entries carry coordinates for another room and are never picked. Rooms have no names in the ROM; the menu shows each room's index,
 its community name (sm-json-data, CC BY 4.0, `src/game/room_names.cpp`), header, map position and
 size.
 
@@ -55,10 +56,23 @@ lead there:
 
 - changing area: `A` gets the door's area-change flag `$40` at `$82:DFAC` and `$82:DFBD`, so the
   game saves the old area's explored map and loads the new one's;
-- leaving Ceres: CRE bitset bit `$02` is set at `$82:E1DC` (after Load_Destination_RoomCRE_Bitset),
-  so the load uploads the common room elements a game started in Ceres never loaded.
+- leaving a room whose CRE bitset has `$04` (it overwrites the common room elements: Ceres,
+  Kraid's room): bit `$02` is set at `$82:E1DC` (after Load_Destination_RoomCRE_Bitset), so the
+  load uploads the common room elements again, as those rooms' own exits do.
 
 Check: `tools/capture.py` with a script using `key` lines (`src/session/input_script.h`) captures
 `screen_<n>.png` with the menu; Ceres to Brinstar `$9BC8` lands Samus on the floor inside its
 left door with the room drawn whole, and Brinstar to Norfair `$A98D` drops her through its top
 door with Norfair's own explored map.
+
+### Warp scan
+
+`--warp-scan` (`WarpScan`, `src/session/warp_scan.*`) waits for gameplay, then requests a warp to
+every catalog room in order through `RoomWarp`, refilling energy before each one. A room is judged
+180 frames after the game is back in main gameplay in it, or 900 frames after the request if it
+never is; that frame is captured. At run end it logs one line per room that killed Samus, never
+returned to gameplay, left for another room, or put Samus outside the room's bounds, and it
+stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new game
+(`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
+4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
+judged by looking at the sheets.

@@ -25,5 +25,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   `snes-oracle`, checkout `../../shared/mesence-oracle`, GPL, a separate process) on the same
   script and prints WRAM bytes and pixels that differ per sampled frame. Expected residue: dead
   stack around `$1FD5-$1FF8` and the APU poll-timeout counter `$0641`.
+- Warp scan: `uv run --frozen python tools/warp_scan.py [name]` warps to all 261 rooms hidden
+  (about 20 minutes), prints the defect report and writes contact sheets to
+  `scratch/<name>/sheets/` (`docs/mods.md`). Runs alone like any heavy run.
 - Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
   `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.
