@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 int MarginFor(double aspect) {
 	double columns = kVisibleLines * aspect / kPixelAspect;
 	auto margin = static_cast<int>(std::lround((columns - kNativeColumns) / 2.0));
@@ -16,4 +16,4 @@ int MarginFor(double aspect) {
 	}
 	return margin;
 }
-} // namespace schmidth
+} // namespace schmidt

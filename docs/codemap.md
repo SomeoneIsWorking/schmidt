@@ -4,8 +4,8 @@ Dependency direction: `app` -> `session` -> `host`, `rom`, `config`, snesport `M
 modules never see each other; `session` wires them.
 
 - `src/app/main.cpp` — entry point: config, SDL init, ROM, session; the error dialog.
-- `src/config/config.*` — `Config`: command line over `SCHMIDTH_*` environment, read once.
-- `src/rom/rom_image.*` — ROM resolution (argument, `SCHMIDTH_ROM`, drop-in beside the
+- `src/config/config.*` — `Config`: command line over `SCHMIDT_*` environment, read once.
+- `src/rom/rom_image.*` — ROM resolution (argument, `SCHMIDT_ROM`, drop-in beside the
   executable) and identity by SHA-256 against the known builds.
 - `src/rom/lorom.*` — `LoRom`: bank:address to file offset and reads of the ROM image.
 - `src/rom/lz.*` — the game's compression format (`$80:B119`): decompress, and compress with fills and literals.
@@ -31,8 +31,8 @@ modules never see each other; `session` wires them.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad to the SNES button mask and the fast-forward hold.
 - `src/host/frame_capture.*` — PNG of a core frame, its WRAM, VRAM and DSP dumps and the window as shown.
-- `run.sh`, `bootstrap.py`, `tools/schmidth_tools/launcher.py` — the player launch path.
-- `tools/schmidth_tools/shortcut.py`, `packaging/schmidth.svg` — desktop entry and icon.
-- `tools/schmidth_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
+- `run.sh`, `bootstrap.py`, `tools/schmidt_tools/launcher.py` — the player launch path.
+- `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon.
+- `tools/schmidt_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
   `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths;
   `oracle.py` — oracle checkout, build and frame/WRAM/DSP voice compare; `png.py` — PNG and PPM reading.

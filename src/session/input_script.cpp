@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 using snesport::Button;
 
@@ -99,4 +99,4 @@ std::uint16_t InputScript::ButtonsAt(std::uint64_t frame) const {
 	}
 	return std::prev(after)->second;
 }
-} // namespace schmidth
+} // namespace schmidt

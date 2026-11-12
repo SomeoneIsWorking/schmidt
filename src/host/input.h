@@ -1,11 +1,11 @@
-#ifndef SCHMIDTH_HOST_INPUT_H
-#define SCHMIDTH_HOST_INPUT_H
+#ifndef SCHMIDT_HOST_INPUT_H
+#define SCHMIDT_HOST_INPUT_H
 
 #include <SDL3/SDL.h>
 
 #include <cstdint>
 
-namespace schmidth {
+namespace schmidt {
 // Keyboard and gamepad state: the controller-1 button mask (bit n = snesport::Button n) and the
 // host's fast-forward hold (Tab, right trigger).
 class Input final {
@@ -39,6 +39,6 @@ class Input final {
 	bool _fastForwardKey = false;
 	bool _fastForwardTrigger = false;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_HOST_INPUT_H
+#endif // SCHMIDT_HOST_INPUT_H

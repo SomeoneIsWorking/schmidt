@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 inline constexpr std::uint8_t kRoomBank = 0x8F;
 inline constexpr std::uint8_t kDoorBank = 0x83;
@@ -767,4 +767,4 @@ class Widener final {
 std::vector<std::uint8_t> WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) {
 	return Widener(rom, rooms).Run();
 }
-} // namespace schmidth
+} // namespace schmidt

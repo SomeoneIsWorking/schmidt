@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // 224 visible SNES lines start at core line 8, doubled
 inline constexpr float kVisibleTop = 16.0F;
@@ -85,4 +85,4 @@ VideoOutput::Surface VideoOutput::ReadScreen() const {
 void VideoOutput::Show() {
 	SDL_RenderPresent(_renderer);
 }
-} // namespace schmidth
+} // namespace schmidt

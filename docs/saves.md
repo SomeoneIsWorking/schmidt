@@ -1,9 +1,9 @@
 # Saves
 
 `BatterySave` (`src/save/`) owns the cartridge's 8 KiB battery RAM on disk, as the raw bytes in
-`super-metroid.srm`. The directory is `Config::SaveDirectory` (`--save-dir`, `SCHMIDTH_SAVE_DIR`),
-otherwise Lucent's per-user data directory for `schmidth` (`~/.config/schmidth` on Linux,
-`%APPDATA%\schmidth` on Windows, `~/Library/Application Support/schmidth` on macOS), created
+`super-metroid.srm`. The directory is `Config::SaveDirectory` (`--save-dir`, `SCHMIDT_SAVE_DIR`),
+otherwise Lucent's per-user data directory for `schmidt` (`~/.config/schmidt` on Linux,
+`%APPDATA%\schmidt` on Windows, `~/Library/Application Support/schmidt` on macOS), created
 owner-only.
 
 - Boot: after the ROM loads, an existing file is copied into the battery RAM before the first

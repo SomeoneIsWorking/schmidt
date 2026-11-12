@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_HOST_VIDEO_OUTPUT_H
-#define SCHMIDTH_HOST_VIDEO_OUTPUT_H
+#ifndef SCHMIDT_HOST_VIDEO_OUTPUT_H
+#define SCHMIDT_HOST_VIDEO_OUTPUT_H
 
 #include <SDL3/SDL.h>
 
@@ -8,7 +8,7 @@
 #include <span>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 // The window and the presentation of the core's frame, 4:3 plus any widescreen margins.
 class VideoOutput final {
   public:
@@ -40,6 +40,6 @@ class VideoOutput final {
 	SDL_Texture *_texture = nullptr;
 	int _frameWidth = 0;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_HOST_VIDEO_OUTPUT_H
+#endif // SCHMIDT_HOST_VIDEO_OUTPUT_H

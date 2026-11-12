@@ -9,7 +9,7 @@ Checks: >
   readability-duplicate-include,
   readability-inconsistent-declaration-parameter-name
 WarningsAsErrors: '*'
-HeaderFilterRegex: '^.*[/\\]schmidth[/\\](include|src|tests)[/\\]'
+HeaderFilterRegex: '^.*[/\\]schmidt[/\\](include|src|tests)[/\\]'
 FormatStyle: file
 CheckOptions:
   readability-braces-around-statements.ShortStatementLines: 0

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-namespace schmidth::lz {
+namespace schmidt::lz {
 namespace {
 inline constexpr std::uint8_t kEnd = 0xFF;
 inline constexpr std::uint8_t kLiteral = 0x00;
@@ -167,4 +167,4 @@ std::vector<std::uint8_t> Compress(std::span<const std::uint8_t> data) {
 	out.push_back(kEnd);
 	return out;
 }
-} // namespace schmidth::lz
+} // namespace schmidt::lz

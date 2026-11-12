@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 struct KnownBuild final {
 	RomBuild Build;
@@ -36,7 +36,7 @@ std::vector<std::uint8_t> ReadFile(const std::filesystem::path &path) {
 RomImage RomImage::Resolve(const std::optional<std::filesystem::path> &explicitPath, const std::filesystem::path &dropInDirectory) {
 	std::filesystem::path path = explicitPath.value_or(dropInDirectory / kDropInName);
 	if (!std::filesystem::exists(path)) {
-		throw std::runtime_error("no Super Metroid ROM: pass --rom, set SCHMIDTH_ROM, or place it at " + path.string());
+		throw std::runtime_error("no Super Metroid ROM: pass --rom, set SCHMIDT_ROM, or place it at " + path.string());
 	}
 	std::vector<std::uint8_t> bytes = ReadFile(path);
 	std::string digest = lucent::content::sha256_hex(lucent::content::sha256(std::as_bytes(std::span(bytes))));
@@ -57,4 +57,4 @@ std::string_view RomImage::BuildName() const {
 	}
 	throw std::logic_error("ROM build has no name");
 }
-} // namespace schmidth
+} // namespace schmidt

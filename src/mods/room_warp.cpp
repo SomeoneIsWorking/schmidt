@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // $82:8B44, game state 8 (main gameplay)
 inline constexpr std::uint32_t kMainGameplay = 0x828B44;
@@ -138,4 +138,4 @@ snesport::NativeOverrideAction RoomWarp::OnAreaChangeTest(snesport::NativeCall &
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
-} // namespace schmidth
+} // namespace schmidt

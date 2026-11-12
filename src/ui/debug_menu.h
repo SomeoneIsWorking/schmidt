@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_UI_DEBUG_MENU_H
-#define SCHMIDTH_UI_DEBUG_MENU_H
+#ifndef SCHMIDT_UI_DEBUG_MENU_H
+#define SCHMIDT_UI_DEBUG_MENU_H
 
 #include "game/room_catalog.h"
 
@@ -12,7 +12,7 @@
 #include <variant>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 // The debug menu: F1 or the left stick button opens it over the paused game; it lists the areas,
 // then an area's rooms, and picks one to warp to; the entry after the areas equips Samus fully.
 class DebugMenu final {
@@ -54,6 +54,6 @@ class DebugMenu final {
 	void Move(std::ptrdiff_t delta);
 	std::optional<Pick> Select(bool canWarp);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_UI_DEBUG_MENU_H
+#endif // SCHMIDT_UI_DEBUG_MENU_H

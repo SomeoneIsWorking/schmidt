@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_HOST_FRAME_CAPTURE_H
-#define SCHMIDTH_HOST_FRAME_CAPTURE_H
+#ifndef SCHMIDT_HOST_FRAME_CAPTURE_H
+#define SCHMIDT_HOST_FRAME_CAPTURE_H
 
 #include <SDL3/SDL.h>
 
@@ -11,7 +11,7 @@ namespace snesport {
 class Machine;
 } // namespace snesport
 
-namespace schmidth {
+namespace schmidt {
 // Writes the core frame, margins included, as <directory>/frame_<n>.png, the 128 KiB of WRAM as
 // frame_<n>.wram, the S-DSP registers as frame_<n>.dsp and the window as the player sees it,
 // overlays included, as screen_<n>.png.
@@ -24,6 +24,6 @@ class FrameCapture final {
   private:
 	std::filesystem::path _directory;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_HOST_FRAME_CAPTURE_H
+#endif // SCHMIDT_HOST_FRAME_CAPTURE_H

@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_CONFIG_CONFIG_H
-#define SCHMIDTH_CONFIG_CONFIG_H
+#ifndef SCHMIDT_CONFIG_CONFIG_H
+#define SCHMIDT_CONFIG_CONFIG_H
 
 #include <cstdint>
 #include <filesystem>
@@ -7,8 +7,8 @@
 #include <set>
 #include <utility>
 
-namespace schmidth {
-// Everything a run is told, from the command line over SCHMIDTH_* variables. Read once.
+namespace schmidt {
+// Everything a run is told, from the command line over SCHMIDT_* variables. Read once.
 struct Config final {
 	std::optional<std::filesystem::path> RomPath;
 	// unmapped window, no vsync, no audio device, unpaced: for tools
@@ -35,6 +35,6 @@ struct Config final {
 
 	static Config Load(int argc, char **argv);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_CONFIG_CONFIG_H
+#endif // SCHMIDT_CONFIG_CONFIG_H

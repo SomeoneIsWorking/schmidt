@@ -1,12 +1,12 @@
-#ifndef SCHMIDTH_MODS_CUTSCENE_SKIP_H
-#define SCHMIDTH_MODS_CUTSCENE_SKIP_H
+#ifndef SCHMIDT_MODS_CUTSCENE_SKIP_H
+#define SCHMIDT_MODS_CUTSCENE_SKIP_H
 
 #include <snesport/native_overrides.h>
 
 #include <cstdint>
 #include <string_view>
 
-namespace schmidth {
+namespace schmidt {
 // Start pressed during the intro, the flight to Ceres, Ceres exploding or the flight to Zebes
 // ends the cinematic and goes straight to gameplay through the game's own fade and load.
 class CutsceneSkip final {
@@ -23,6 +23,6 @@ class CutsceneSkip final {
 
 	snesport::NativeOverrideAction OnCinematicFrame(snesport::NativeCall &call);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_MODS_CUTSCENE_SKIP_H
+#endif // SCHMIDT_MODS_CUTSCENE_SKIP_H

@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 inline constexpr int kLayer1 = 0;
 inline constexpr int kLayer2 = 1;
@@ -109,4 +109,4 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 	}
 	return snesport::kMarginTileFromVram;
 }
-} // namespace schmidth
+} // namespace schmidt

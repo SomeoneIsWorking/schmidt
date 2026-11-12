@@ -4,7 +4,7 @@
 
 #include <optional>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 using snesport::Button;
 
@@ -124,4 +124,4 @@ void Input::Handle(const SDL_Event &event) {
 	}
 	_suppressed &= _keyboard | _gamepadButtons;
 }
-} // namespace schmidth
+} // namespace schmidt

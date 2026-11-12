@@ -1,12 +1,12 @@
-#ifndef SCHMIDTH_GAME_ROOM_CATALOG_H
-#define SCHMIDTH_GAME_ROOM_CATALOG_H
+#ifndef SCHMIDT_GAME_ROOM_CATALOG_H
+#define SCHMIDT_GAME_ROOM_CATALOG_H
 
 #include <cstdint>
 #include <span>
 #include <string_view>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 // A room of the game and one door into it, read from the ROM's room headers ($8F) and door
 // entries ($83).
 struct Room final {
@@ -46,6 +46,6 @@ class RoomCatalog final {
   private:
 	std::vector<Room> _rooms;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_GAME_ROOM_CATALOG_H
+#endif // SCHMIDT_GAME_ROOM_CATALOG_H

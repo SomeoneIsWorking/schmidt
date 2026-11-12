@@ -1,9 +1,9 @@
-#ifndef SCHMIDTH_SESSION_FRAME_PACER_H
-#define SCHMIDTH_SESSION_FRAME_PACER_H
+#ifndef SCHMIDT_SESSION_FRAME_PACER_H
+#define SCHMIDT_SESSION_FRAME_PACER_H
 
 #include <cstdint>
 
-namespace schmidth {
+namespace schmidt {
 // Holds the loop to the console's own frame rate, and the per-frame audio sample count that
 // keeps the output rate exact over time.
 class FramePacer final {
@@ -19,6 +19,6 @@ class FramePacer final {
 	double _sampleRemainder = 0.0;
 	std::uint64_t _nextFrameNs = 0;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_SESSION_FRAME_PACER_H
+#endif // SCHMIDT_SESSION_FRAME_PACER_H

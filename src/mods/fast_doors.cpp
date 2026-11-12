@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // $82:DA02 Advance_GradualColorChange_ofAllPalettes, one step of a palette fade
 inline constexpr std::uint32_t kAdvanceAllPalettes = 0x82DA02;
@@ -200,4 +200,4 @@ snesport::NativeOverrideAction FastDoors::OnScrollReturn(snesport::NativeCall &c
 	call.SetRegisters(registers);
 	return snesport::NativeOverrideAction::Handled;
 }
-} // namespace schmidth
+} // namespace schmidt

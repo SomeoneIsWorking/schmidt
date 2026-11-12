@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <optional>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 int Run(int argc, char **argv) {
 	std::optional<Config> config;
@@ -34,8 +34,8 @@ int Run(int argc, char **argv) {
 	}
 }
 } // namespace
-} // namespace schmidth
+} // namespace schmidt
 
 int main(int argc, char **argv) {
-	return schmidth::Run(argc, argv);
+	return schmidt::Run(argc, argv);
 }

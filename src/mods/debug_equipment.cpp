@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // varia, spring, morph, screw, gravity, hi-jump, space, bombs, speed, grapple, x-ray
 inline constexpr std::uint16_t kAllItems = 0xF32F;
@@ -27,4 +27,4 @@ void DebugEquipment::Apply(snesport::Machine &machine) {
 		machine.PokeWord(guest::kReserveTankMode, kReserveAuto);
 	}
 }
-} // namespace schmidth
+} // namespace schmidt

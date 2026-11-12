@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 FrameCapture::FrameCapture(std::filesystem::path directory) : _directory(std::move(directory)) {
 	std::filesystem::create_directories(_directory);
 }
@@ -62,4 +62,4 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	}
 	lucent::info("capture", "frame {} -> {}", frame, path.string());
 }
-} // namespace schmidth
+} // namespace schmidt

@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 std::uint64_t ParseCount(std::string_view text, std::string_view what) {
 	std::uint64_t value = 0;
@@ -42,7 +42,7 @@ std::set<std::uint64_t> ParseFrameList(std::string_view text) {
 }
 
 void ApplyEnvironment(Config &config) {
-	lucent::config::set_prefix("SCHMIDTH_");
+	lucent::config::set_prefix("SCHMIDT_");
 	if (lucent::config::present("ROM")) {
 		config.RomPath = lucent::config::text("ROM");
 	}
@@ -128,4 +128,4 @@ Config Config::Load(int argc, char **argv) {
 	ApplyArguments(config, argc, argv);
 	return config;
 }
-} // namespace schmidth
+} // namespace schmidt

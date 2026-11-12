@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <format>
 
-namespace schmidth {
+namespace schmidt {
 DebugMenu::DebugMenu(const RoomCatalog &rooms) : _rooms(rooms) {
 }
 
@@ -151,4 +151,4 @@ std::vector<std::string> DebugMenu::Lines(bool canWarp) const {
 							   : "warp and equip need gameplay: close (F1) and play first");
 	return lines;
 }
-} // namespace schmidth
+} // namespace schmidt

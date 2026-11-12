@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_MODS_ROOM_WARP_H
-#define SCHMIDTH_MODS_ROOM_WARP_H
+#ifndef SCHMIDT_MODS_ROOM_WARP_H
+#define SCHMIDT_MODS_ROOM_WARP_H
 
 #include "game/room_catalog.h"
 
@@ -8,7 +8,7 @@
 #include <optional>
 #include <string_view>
 
-namespace schmidth {
+namespace schmidt {
 // Debug warp: enters a room through one of its doors by starting the game's own door
 // transition, as if Samus had touched that door.
 class RoomWarp final {
@@ -33,6 +33,6 @@ class RoomWarp final {
 	snesport::NativeOverrideAction OnAreaChangeTest(snesport::NativeCall &call, bool last);
 	snesport::NativeOverrideAction OnDestinationCreLoaded(snesport::NativeCall &call);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_MODS_ROOM_WARP_H
+#endif // SCHMIDT_MODS_ROOM_WARP_H

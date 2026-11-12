@@ -1,4 +1,4 @@
-# schmidth
+# schmidt
 
 Widescreen Super Metroid on `shared/snesport` (`../../shared/snesport`). Plan:
 docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
@@ -20,10 +20,10 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   overlays included. Each run saves to `scratch/<name>/save`, emptied first unless
   `--save-dir` is given (`docs/saves.md`). The run is a hidden window on the
   user's session; input scripts are documented in `src/session/input_script.h`.
-- Wide rooms: `--wide-rooms` (`SCHMIDTH_WIDE_ROOMS`) widens the one-screen rooms; check in
+- Wide rooms: `--wide-rooms` (`SCHMIDT_WIDE_ROOMS`) widens the one-screen rooms; check in
   `docs/mods.md`.
-- Fast doors: `--fast-doors` (`SCHMIDTH_FAST_DOORS`); check in `docs/mods.md`.
-- Widescreen: `--aspect 16:9|21:9` on the executable (`SCHMIDTH_ASPECT`); how to check it is in
+- Fast doors: `--fast-doors` (`SCHMIDT_FAST_DOORS`); check in `docs/mods.md`.
+- Widescreen: `--aspect 16:9|21:9` on the executable (`SCHMIDT_ASPECT`); how to check it is in
   `docs/widescreen.md`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K
   [--input script.txt]` runs the product and Mesen's `snes_oracle` (MesenCE fork, branch

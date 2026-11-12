@@ -11,7 +11,7 @@
 #include <string_view>
 #include <utility>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 std::filesystem::path Prepared(const std::filesystem::path &directory) {
 	std::string error;
@@ -56,4 +56,4 @@ void BatterySave::Persist(const snesport::Machine &machine) {
 	_onDisk.assign(ram.begin(), ram.end());
 	lucent::info("save", "wrote {}", _path.string());
 }
-} // namespace schmidth
+} // namespace schmidt

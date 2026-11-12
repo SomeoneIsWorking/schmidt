@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_ROM_ROM_IMAGE_H
-#define SCHMIDTH_ROM_ROM_IMAGE_H
+#ifndef SCHMIDT_ROM_ROM_IMAGE_H
+#define SCHMIDT_ROM_ROM_IMAGE_H
 
 #include <cstdint>
 #include <filesystem>
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 enum class RomBuild : std::uint8_t {
 	JapanUsa,
 };
@@ -33,6 +33,6 @@ class RomImage final {
 	std::vector<std::uint8_t> _bytes;
 	RomBuild _build;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_ROM_ROM_IMAGE_H
+#endif // SCHMIDT_ROM_ROM_IMAGE_H

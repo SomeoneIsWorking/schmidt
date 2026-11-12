@@ -1,6 +1,6 @@
 # Widescreen
 
-`--aspect 16:9` or `21:9` (`SCHMIDTH_ASPECT`) widens the picture; `native` or no setting keeps
+`--aspect 16:9` or `21:9` (`SCHMIDT_ASPECT`) widens the picture; `native` or no setting keeps
 4:3. `--faithful` refuses it. Plan: `docs/plans/0001-widescreen.md`.
 
 ## What owns what
@@ -41,6 +41,6 @@ Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3
 
 ## Check
 
-`build/agent/schmidth --hidden --warp-scan-rooms 0-15 --aspect 16:9 --capture-dir ...` with
+`build/agent/schmidt --hidden --warp-scan-rooms 0-15 --aspect 16:9 --capture-dir ...` with
 `tools/inputs/new-game.txt`, then look at `screen_<n>.png`. The centre 512 columns of each
 `frame_<n>.png` must equal the same frame of a run without `--aspect`, line for line.

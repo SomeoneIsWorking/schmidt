@@ -10,7 +10,7 @@ import argparse
 import re
 from pathlib import Path
 
-from schmidth_tools import capture, paths, png
+from schmidt_tools import capture, paths, png
 
 NEW_GAME = paths.ROOT / "tools" / "inputs" / "new-game.txt"
 # the scan ends itself; this only bounds a run that cannot finish

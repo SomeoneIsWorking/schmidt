@@ -1,12 +1,12 @@
-#ifndef SCHMIDTH_GAME_GUEST_RAM_H
-#define SCHMIDTH_GAME_GUEST_RAM_H
+#ifndef SCHMIDT_GAME_GUEST_RAM_H
+#define SCHMIDT_GAME_GUEST_RAM_H
 
 #include <snesport/machine.h>
 
 #include <cstdint>
 
 // Super Metroid's work RAM, named after the disassembly's labels (env-assets/prior-art/memory.asm).
-namespace schmidth::guest {
+namespace schmidt::guest {
 inline constexpr std::uint32_t kDoorPointer = 0x7E078D;
 inline constexpr std::uint32_t kRoomPointer = 0x7E079B;
 inline constexpr std::uint32_t kAreaIndex = 0x7E079F;
@@ -64,6 +64,6 @@ inline constexpr std::uint8_t kLastDeathState = 0x1A;
 inline bool InMainGameplay(const snesport::Machine &machine) {
 	return machine.Peek(kGameState) == kStateMainGameplay;
 }
-} // namespace schmidth::guest
+} // namespace schmidt::guest
 
-#endif // SCHMIDTH_GAME_GUEST_RAM_H
+#endif // SCHMIDT_GAME_GUEST_RAM_H

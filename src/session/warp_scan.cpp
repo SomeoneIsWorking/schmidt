@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <format>
 
-namespace schmidth {
+namespace schmidt {
 WarpScan::WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end)
 	: _rooms(rooms), _warp(warp), _first(first), _end(std::min(end, rooms.Rooms().size())), _next(first) {
 }
@@ -79,4 +79,4 @@ void WarpScan::Report() const {
 		lucent::info("scan", "defect: {}", defect);
 	}
 }
-} // namespace schmidth
+} // namespace schmidt

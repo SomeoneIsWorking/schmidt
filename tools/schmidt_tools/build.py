@@ -1,4 +1,4 @@
-"""Configure and build schmidth in build/<purpose> with Clang, against snesport's pinned core."""
+"""Configure and build schmidt in build/<purpose> with Clang, against snesport's pinned core."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from schmidth_tools import paths
+from schmidt_tools import paths
 
 
 def _require_tools() -> None:
@@ -43,12 +43,12 @@ def build(purpose: str) -> Path:
     compiler_files = list((tree / "CMakeFiles").glob("*/CMakeCXXCompiler.cmake"))
     if not any('set(CMAKE_CXX_COMPILER_ID "Clang")' in path.read_text() for path in compiler_files):
         raise SystemExit(f"{tree} is not configured with Clang (CMAKE_CXX_COMPILER_ID)")
-    subprocess.run(["cmake", "--build", str(tree), "--target", "schmidth"], check=True)
+    subprocess.run(["cmake", "--build", str(tree), "--target", "schmidt"], check=True)
     return paths.executable(purpose)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build the schmidth executable")
+    parser = argparse.ArgumentParser(description="Build the schmidt executable")
     parser.add_argument("--purpose", default="agent", help="build tree under build/ (default: agent)")
     args = parser.parse_args()
     print(build(args.purpose))

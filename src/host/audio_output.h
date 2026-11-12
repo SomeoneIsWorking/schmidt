@@ -1,12 +1,12 @@
-#ifndef SCHMIDTH_HOST_AUDIO_OUTPUT_H
-#define SCHMIDTH_HOST_AUDIO_OUTPUT_H
+#ifndef SCHMIDT_HOST_AUDIO_OUTPUT_H
+#define SCHMIDT_HOST_AUDIO_OUTPUT_H
 
 #include <SDL3/SDL.h>
 
 #include <cstdint>
 #include <span>
 
-namespace schmidth {
+namespace schmidt {
 // Stereo 16-bit output at kSampleRate; absent in hidden runs.
 class AudioOutput final {
   public:
@@ -25,6 +25,6 @@ class AudioOutput final {
   private:
 	SDL_AudioStream *_stream = nullptr;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_HOST_AUDIO_OUTPUT_H
+#endif // SCHMIDT_HOST_AUDIO_OUTPUT_H

@@ -7,7 +7,7 @@
 #include <array>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // $8B:A35B, the game state 1E/22/25 handler that jumps through CinematicFunction
 inline constexpr std::uint32_t kCinematicHandler = 0x8BA35B;
@@ -91,4 +91,4 @@ snesport::NativeOverrideAction CutsceneSkip::OnCinematicFrame(snesport::NativeCa
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
-} // namespace schmidth
+} // namespace schmidt

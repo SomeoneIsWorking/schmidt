@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_SESSION_SESSION_H
-#define SCHMIDTH_SESSION_SESSION_H
+#ifndef SCHMIDT_SESSION_SESSION_H
+#define SCHMIDT_SESSION_SESSION_H
 
 #include "config/config.h"
 #include "game/room_catalog.h"
@@ -25,7 +25,7 @@
 #include <optional>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 // One run of the game: the machine, its host outputs, input, the debug menu and the frame loop.
 // A session frame is one presented frame: one emulated frame, none while the debug menu pauses
 // the game, kFastForwardRatio while fast-forward is held. Scripts, captures and --frames count
@@ -72,6 +72,6 @@ class Session final {
 	void Present(bool capture);
 	void ApplyButtons(std::uint16_t buttons);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_SESSION_SESSION_H
+#endif // SCHMIDT_SESSION_SESSION_H

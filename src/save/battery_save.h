@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_SAVE_BATTERY_SAVE_H
-#define SCHMIDTH_SAVE_BATTERY_SAVE_H
+#ifndef SCHMIDT_SAVE_BATTERY_SAVE_H
+#define SCHMIDT_SAVE_BATTERY_SAVE_H
 
 #include <snesport/machine.h>
 
@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 // The cartridge's battery RAM on disk: restored at boot, rewritten atomically whenever the game
 // changes it.
 class BatterySave final {
@@ -25,6 +25,6 @@ class BatterySave final {
 	std::filesystem::path _path;
 	std::vector<std::uint8_t> _onDisk;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_SAVE_BATTERY_SAVE_H
+#endif // SCHMIDT_SAVE_BATTERY_SAVE_H

@@ -1,4 +1,4 @@
-# schmidth
+# schmidt
 
 A widescreen Super Metroid port, running the player's own ROM on `shared/snesport`.
 
@@ -6,7 +6,7 @@ Status: boots to the intro story on snesport; no widescreen yet. See [the plan](
 
 Built with AI assistance (Claude and other LLMs).
 
-Saves live in the per-user data directory (`~/.config/schmidth/super-metroid.srm` on Linux).
+Saves live in the per-user data directory (`~/.config/schmidt/super-metroid.srm` on Linux).
 
 ## Controls
 

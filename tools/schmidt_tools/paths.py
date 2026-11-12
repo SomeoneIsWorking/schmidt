@@ -1,4 +1,4 @@
-"""Checkout-relative locations every schmidth tool shares."""
+"""Checkout-relative locations every schmidt tool shares."""
 
 from __future__ import annotations
 
@@ -15,4 +15,4 @@ def build_dir(purpose: str) -> Path:
 
 
 def executable(purpose: str) -> Path:
-    return build_dir(purpose) / "schmidth"
+    return build_dir(purpose) / "schmidt"

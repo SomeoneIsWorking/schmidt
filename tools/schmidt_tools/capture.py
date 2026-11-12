@@ -11,7 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from schmidth_tools import build, paths, session_display
+from schmidt_tools import build, paths, session_display
 
 
 def run(name: str, frames: int, capture: list[int], rom: Path, input_script: Path | None,

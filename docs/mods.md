@@ -3,7 +3,7 @@
 Title-owned changes to the game, made on purpose (`src/mods/`): native overrides, and one ROM
 data transform (wide rooms). Each registers
 in the session's `NativeOverrideRegistry` under its own scope; `Session` activates every mod
-scope unless `Config::Faithful` (`--faithful`, `SCHMIDTH_FAITHFUL`) is set. `tools/oracle.py`
+scope unless `Config::Faithful` (`--faithful`, `SCHMIDT_FAITHFUL`) is set. `tools/oracle.py`
 always runs faithful.
 
 ## Cutscene skip (`skip-cutscenes`)
@@ -96,7 +96,7 @@ judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod; e
 
 ## Fast doors (`--fast-doors`)
 
-`--fast-doors` (`SCHMIDTH_FAST_DOORS`, scope `fast-doors`, refused with `--faithful`), `FastDoors`
+`--fast-doors` (`SCHMIDT_FAST_DOORS`, scope `fast-doors`, refused with `--faithful`), `FastDoors`
 (`src/mods/fast_doors.*`). Two native overrides; every step they take is the game's own, so the
 transition ends in the same state:
 
@@ -118,7 +118,7 @@ differs, since fewer frames have passed.
 
 ## Wide rooms (`--wide-rooms`)
 
-`WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDTH_WIDE_ROOMS`) is an optional mod, off unless
+`WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDT_WIDE_ROOMS`) is an optional mod, off unless
 asked for and refused with `--faithful`. It rewrites the room data in the ROM image before
 `Machine::LoadRom`, never the file. The game's code is unchanged
 (`docs/plans/0003-wider-rooms.md`); without the option the machine runs the player's ROM byte

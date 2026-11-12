@@ -1,11 +1,11 @@
-#ifndef SCHMIDTH_MODS_FAST_DOORS_H
-#define SCHMIDTH_MODS_FAST_DOORS_H
+#ifndef SCHMIDT_MODS_FAST_DOORS_H
+#define SCHMIDT_MODS_FAST_DOORS_H
 
 #include <snesport/native_overrides.h>
 
 #include <string_view>
 
-namespace schmidth {
+namespace schmidt {
 // Faster door transitions: the fades take two palette steps a frame, computed natively, and the
 // door scroll moves two steps a frame. Every step is the game's own, so the transition ends in
 // the same state in fewer frames.
@@ -22,6 +22,6 @@ class FastDoors final {
 	static snesport::NativeOverrideAction OnPaletteStep(snesport::NativeCall &call);
 	snesport::NativeOverrideAction OnScrollReturn(snesport::NativeCall &call);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_MODS_FAST_DOORS_H
+#endif // SCHMIDT_MODS_FAST_DOORS_H

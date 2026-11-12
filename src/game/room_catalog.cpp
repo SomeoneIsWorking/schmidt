@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 inline constexpr std::uint8_t kRoomBank = 0x8F;
 inline constexpr std::uint8_t kDoorBank = 0x83;
@@ -157,4 +157,4 @@ std::span<const Room> RoomCatalog::RoomsIn(std::uint8_t area) const {
 	});
 	return {first, last};
 }
-} // namespace schmidth
+} // namespace schmidt

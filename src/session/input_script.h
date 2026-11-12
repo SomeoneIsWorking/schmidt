@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_SESSION_INPUT_SCRIPT_H
-#define SCHMIDTH_SESSION_INPUT_SCRIPT_H
+#ifndef SCHMIDT_SESSION_INPUT_SCRIPT_H
+#define SCHMIDT_SESSION_INPUT_SCRIPT_H
 
 #include <SDL3/SDL.h>
 
@@ -8,7 +8,7 @@
 #include <map>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 // Controller-1 buttons and host keys by session frame, for unattended runs. A line
 // `<frame> <buttons>` sets the buttons, a comma list of b,y,select,start,up,down,left,right,a,x,l,r
 // or `-` for none, held until the next such line. A line `<frame> key <name>` presses and releases
@@ -26,6 +26,6 @@ class InputScript final {
 	std::map<std::uint64_t, std::uint16_t> _changes;
 	std::multimap<std::uint64_t, SDL_Keycode> _keys;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_SESSION_INPUT_SCRIPT_H
+#endif // SCHMIDT_SESSION_INPUT_SCRIPT_H

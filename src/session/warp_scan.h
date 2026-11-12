@@ -1,5 +1,5 @@
-#ifndef SCHMIDTH_SESSION_WARP_SCAN_H
-#define SCHMIDTH_SESSION_WARP_SCAN_H
+#ifndef SCHMIDT_SESSION_WARP_SCAN_H
+#define SCHMIDT_SESSION_WARP_SCAN_H
 
 #include "game/room_catalog.h"
 #include "mods/room_warp.h"
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace schmidth {
+namespace schmidt {
 // Unattended sweep of the debug warp: once gameplay starts, every catalog room in turn is warped
 // to, given time to settle and captured; rooms that never settle, put Samus outside the room or
 // kill her are reported at run end.
@@ -48,6 +48,6 @@ class WarpScan final {
 
 	void Judge(const snesport::Machine &machine, const Room &room, std::uint64_t frame);
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_SESSION_WARP_SCAN_H
+#endif // SCHMIDT_SESSION_WARP_SCAN_H

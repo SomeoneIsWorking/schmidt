@@ -5,9 +5,9 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from schmidth_tools import paths
+from schmidt_tools import paths
 
-NAME = "schmidth"
+NAME = "schmidt"
 # the mods that are off unless asked for; the shortcut is the maintainer's test launch, so it turns them all on
 MOD_ARGUMENTS = ("--aspect", "16:9", "--wide-rooms", "--fast-doors")
 
@@ -19,7 +19,7 @@ def _entry() -> str:
     return (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Schmidth (Super Metroid)\n"
+        "Name=Schmidt (Super Metroid)\n"
         "Comment=Super Metroid from your own ROM on snesport\n"
         f"Exec={paths.ROOT / 'run.sh'} --prebuilt {' '.join(MOD_ARGUMENTS)}\n"
         f"Path={paths.ROOT}\n"

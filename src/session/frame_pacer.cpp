@@ -2,7 +2,7 @@
 
 #include <SDL3/SDL.h>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // master clock / (1364 dots * lines per frame)
 inline constexpr double kNtscFramesPerSecond = 21477272.0 / (1364.0 * 262.0);
@@ -31,4 +31,4 @@ int FramePacer::SamplesThisFrame() {
 	_sampleRemainder -= samples;
 	return samples;
 }
-} // namespace schmidth
+} // namespace schmidt

@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-namespace schmidth {
+namespace schmidt {
 std::size_t LoRom::Offset(std::uint8_t bank, std::uint16_t address) {
 	if (address < 0x8000) {
 		throw std::out_of_range("LoROM maps no ROM below $8000");
@@ -21,4 +21,4 @@ std::uint8_t LoRom::Byte(std::uint8_t bank, std::uint16_t address) const {
 std::uint16_t LoRom::Word(std::uint8_t bank, std::uint16_t address) const {
 	return static_cast<std::uint16_t>(Byte(bank, address) | (Byte(bank, static_cast<std::uint16_t>(address + 1)) << 8));
 }
-} // namespace schmidth
+} // namespace schmidt

@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // beyond this the queue is late by more than the ear forgives; drop it and catch up
 inline constexpr int kMaxQueuedBytes = AudioOutput::kSampleRate / 5 * 4;
@@ -31,4 +31,4 @@ void AudioOutput::Queue(std::span<const std::int16_t> stereo) {
 	}
 	SDL_PutAudioStreamData(_stream, stereo.data(), static_cast<int>(stereo.size_bytes()));
 }
-} // namespace schmidth
+} // namespace schmidt

@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(schmidth LANGUAGES C CXX)
+project(schmidt LANGUAGES C CXX)
 
-set(SCHMIDTH_SNESPORT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/snesport" CACHE PATH "snesport checkout")
+set(SCHMIDT_SNESPORT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/snesport" CACHE PATH "snesport checkout")
 set(SNESPORT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-add_subdirectory("${SCHMIDTH_SNESPORT_DIR}" "${CMAKE_BINARY_DIR}/snesport" EXCLUDE_FROM_ALL)
+add_subdirectory("${SCHMIDT_SNESPORT_DIR}" "${CMAKE_BINARY_DIR}/snesport" EXCLUDE_FROM_ALL)
 
 find_package(SDL3 3.4 REQUIRED CONFIG)
 
-add_executable(schmidth
+add_executable(schmidt
 	src/app/main.cpp
 	src/config/config.cpp
 	src/game/room_catalog.cpp
@@ -34,6 +34,6 @@ add_executable(schmidth
 	src/widescreen/room_margins.cpp
 	src/widescreen/view_width.cpp
 )
-target_compile_features(schmidth PRIVATE cxx_std_20)
-target_include_directories(schmidth PRIVATE src)
-target_link_libraries(schmidth PRIVATE snesport::snesport SDL3::SDL3)
+target_compile_features(schmidt PRIVATE cxx_std_20)
+target_include_directories(schmidt PRIVATE src)
+target_link_libraries(schmidt PRIVATE snesport::snesport SDL3::SDL3)

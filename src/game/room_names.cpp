@@ -4,7 +4,7 @@
 #include <array>
 #include <utility>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 // Room names from sm-json-data (https://github.com/vg-json-data/sm-json-data), revision
 // 0ace1edd0933, by the A Link to the Past Randomizer and Super Metroid Randomizer communities,
@@ -282,4 +282,4 @@ std::string_view RoomName(std::uint16_t header) {
 	}
 	return entry->second;
 }
-} // namespace schmidth
+} // namespace schmidt

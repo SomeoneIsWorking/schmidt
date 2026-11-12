@@ -6,7 +6,7 @@ import argparse
 import os
 import sys
 
-from schmidth_tools import build, paths
+from schmidt_tools import build, paths
 
 PURPOSE = "player"
 

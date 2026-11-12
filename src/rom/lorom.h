@@ -1,11 +1,11 @@
-#ifndef SCHMIDTH_ROM_LOROM_H
-#define SCHMIDTH_ROM_LOROM_H
+#ifndef SCHMIDT_ROM_LOROM_H
+#define SCHMIDT_ROM_LOROM_H
 
 #include <cstddef>
 #include <cstdint>
 #include <span>
 
-namespace schmidth {
+namespace schmidt {
 // Reads a LoROM image by bank and address: each bank's $8000-$FFFF is the next 32 KB of the file.
 class LoRom final {
   public:
@@ -21,6 +21,6 @@ class LoRom final {
   private:
 	std::span<const std::uint8_t> _rom;
 };
-} // namespace schmidth
+} // namespace schmidt
 
-#endif // SCHMIDTH_ROM_LOROM_H
+#endif // SCHMIDT_ROM_LOROM_H

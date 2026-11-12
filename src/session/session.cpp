@@ -13,7 +13,7 @@
 #include <string>
 #include <variant>
 
-namespace schmidth {
+namespace schmidt {
 namespace {
 std::optional<InputScript> LoadScript(const Config &config) {
 	if (!config.InputScript) {
@@ -61,7 +61,7 @@ std::filesystem::path SaveDirectory(const Config &config) {
 	if (config.SaveDirectory) {
 		return *config.SaveDirectory;
 	}
-	std::optional<std::filesystem::path> directory = lucent::platform::user_data_directory("schmidth");
+	std::optional<std::filesystem::path> directory = lucent::platform::user_data_directory("schmidt");
 	if (!directory) {
 		throw std::runtime_error("this platform has no per-user data directory for the save");
 	}
@@ -214,4 +214,4 @@ void Session::ApplyButtons(std::uint16_t buttons) {
 	}
 	_heldButtons = buttons;
 }
-} // namespace schmidth
+} // namespace schmidt

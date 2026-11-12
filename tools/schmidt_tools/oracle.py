@@ -11,7 +11,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from schmidth_tools import capture, paths, png
+from schmidt_tools import capture, paths, png
 
 ORACLE_URL = "https://github.com/SomeoneIsWorking/MesenCE.git"
 ORACLE_BRANCH = "snes-oracle"

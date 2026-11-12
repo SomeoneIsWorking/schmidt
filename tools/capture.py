@@ -1,5 +1,5 @@
 import sys
 
-from schmidth_tools.capture import main
+from schmidt_tools.capture import main
 
 sys.exit(main())
