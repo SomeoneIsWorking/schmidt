@@ -1,0 +1,57 @@
+---
+id: 0001
+title: Widescreen Super Metroid
+status: future (not started; PSX is the active project)
+created: 2026-11-12
+---
+
+# Widescreen Super Metroid
+
+## Request
+
+The user, 2026-11-12: "I wanted to make a widescreen Super Metroid and started a project but
+someone beat me to it", and then "I'd rather keep my port and copy widescreen".
+
+## Licence boundary
+
+mstan/SuperMetroidRecomp already has widescreen, but it is PolyForm Noncommercial, so its code
+can't enter this MIT project. What we take from it is the design: which problems widescreen
+hits in this game and how each is solved, from its docs and from watching it run. We write our
+own code. Its source files under `env-assets/prior-art/` are reference only, never copied or
+paraphrased line by line (`docs/prior-art.md`).
+
+## The problems widescreen has to solve
+
+These are learned from SMRecomp's notes and from the ROM's behaviour.
+
+1. **Drawing beyond the 256-pixel view.** The SNES tilemap only holds what the hardware shows.
+   The margins are drawn from the room's own level data at the current camera, scanline by
+   scanline, so raster and HDMA effects such as water, heat and scrolling stay correct.
+2. **Simulating beyond the view.** The ROM only processes enemies and projectiles near the
+   screen. A wider simulation window extends those culls, so enemies in the margins move and
+   attack. Native 4:3 keeps the original behaviour.
+3. **The HUD stays in screen space.** BG3's HUD and dialogue pages stay anchored to the screen
+   edges. Only the UI page is suppressed in the margins, never the liquid effects that share
+   its tilemap.
+4. **Bosses drawn as background layers.** Crocomire and Mother Brain are BG2 tilemaps. Each is
+   drawn once from its owner's real position, not repeated every tilemap width or wrapped onto
+   the edge.
+5. **Room edges.** A matte clips each room at its real bounds, so nothing past the room's edge
+   shows. Door transitions and the camera between rooms are handled the same way.
+6. **Modes:** native 4:3, 16:9, 21:9, 32:9, and Fit to the window. Replays record the width.
+
+## Phases
+
+1. **Run the game.** Super Metroid boots and plays on `shared/snesport` from the player's ROM,
+   compared against an emulator oracle (dynarec-port). The ROM's identity is checked first.
+2. **Widen the renderer** for items 1, 3 and 5, in the starting rooms, checked against the
+   original at 4:3.
+3. **Widen the simulation** for item 2, then the bosses for item 4.
+4. **The whole game swept by the dynamic scan** at every width: no artefact at a margin, room
+   edge or boss.
+5. **Hosts:** Linux, Windows, macOS and Android with the touch layer (port-release).
+
+## Open
+
+- `shared/snesport` exists only locally, with no git repo and no docs. It needs an origin and
+  its own goals before this starts.
