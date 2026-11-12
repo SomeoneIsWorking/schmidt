@@ -1,6 +1,7 @@
 #include "session/session.h"
 
 #include "game/guest_ram.h"
+#include "widescreen/view_width.h"
 
 #include <SDL3/SDL.h>
 #include <lucent/log.h>
@@ -60,6 +61,10 @@ std::filesystem::path SaveDirectory(const Config &config) {
 	return *directory;
 }
 
+int Margin(const Config &config) {
+	return config.Aspect ? MarginFor(*config.Aspect) : 0;
+}
+
 snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 	machine.LoadRom(rom.Bytes());
 	return machine;
@@ -68,10 +73,14 @@ snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _rooms(RoomCatalog::FromRom(rom.Bytes())), _overrides(MakeOverrides(_cutsceneSkip, _roomWarp)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _video(config.Hidden),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine), _video(config.Hidden, Margin(config)),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
-	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)), _frame(snesport::kFrameBytes) {
+	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)),
+	  _frame(static_cast<std::size_t>(snesport::kFrameWidth + 4 * Margin(config)) * snesport::kFrameHeight * 4) {
+	_machine.SetMargins(Margin(config), [this](const snesport::MarginPixel &pixel) {
+		return _margins.Tile(pixel);
+	});
 	_save.Restore(_machine);
 }
 
@@ -165,7 +174,7 @@ void Session::StepFrame(bool audible) {
 }
 
 void Session::Present(bool capture) {
-	_machine.CopyFrame(_frame);
+	_machine.CopyWideFrame(_frame);
 	std::vector<std::string> overlay;
 	if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));

@@ -26,6 +26,8 @@ add_executable(schmidth
 	src/session/session.cpp
 	src/session/warp_scan.cpp
 	src/ui/debug_menu.cpp
+	src/widescreen/room_margins.cpp
+	src/widescreen/view_width.cpp
 )
 target_compile_features(schmidth PRIVATE cxx_std_20)
 target_include_directories(schmidth PRIVATE src)

@@ -18,6 +18,19 @@ std::uint64_t ParseCount(std::string_view text, std::string_view what) {
 	return value;
 }
 
+std::optional<double> ParseAspect(std::string_view text) {
+	if (text == "native") {
+		return std::nullopt;
+	}
+	if (text == "16:9") {
+		return 16.0 / 9.0;
+	}
+	if (text == "21:9") {
+		return 21.0 / 9.0;
+	}
+	throw std::invalid_argument("--aspect takes native, 16:9 or 21:9, not " + std::string(text));
+}
+
 std::set<std::uint64_t> ParseFrameList(std::string_view text) {
 	std::set<std::uint64_t> frames;
 	while (!text.empty()) {
@@ -35,6 +48,9 @@ void ApplyEnvironment(Config &config) {
 	}
 	config.Hidden = lucent::config::flag("HIDDEN");
 	config.Faithful = lucent::config::flag("FAITHFUL");
+	if (lucent::config::present("ASPECT")) {
+		config.Aspect = ParseAspect(lucent::config::text("ASPECT"));
+	}
 	if (lucent::config::present("SAVE_DIR")) {
 		config.SaveDirectory = lucent::config::text("SAVE_DIR");
 	}
@@ -74,6 +90,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.CaptureDirectory = std::filesystem::path(value());
 		} else if (argument == "--save-dir") {
 			config.SaveDirectory = std::filesystem::path(value());
+		} else if (argument == "--aspect") {
+			config.Aspect = ParseAspect(value());
 		} else if (argument == "--capture") {
 			config.CaptureFrames = ParseFrameList(value());
 		} else {
@@ -82,6 +100,9 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	}
 	if (config.WarpScan && config.Faithful) {
 		throw std::invalid_argument("--warp-scan needs the debug warp, which --faithful turns off");
+	}
+	if (config.Aspect && config.Faithful) {
+		throw std::invalid_argument("--aspect widens the picture, which --faithful turns off");
 	}
 	if (!config.CaptureFrames.empty() && !config.CaptureDirectory) {
 		throw std::invalid_argument("--capture needs --capture-dir");

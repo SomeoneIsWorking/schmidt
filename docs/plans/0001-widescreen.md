@@ -1,7 +1,7 @@
 ---
 id: 0001
 title: Widescreen Super Metroid
-status: active (phase 1)
+status: active (phase 2)
 created: 2026-11-12
 ---
 
@@ -49,7 +49,9 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
    There is never a static recompilation: SMRecomp's snesrecomp approach is not taken, only its
    widescreen design.
 2. **Widen the renderer** for items 1, 3 and 5, in the starting rooms, checked against the
-   original at 4:3.
+   original at 4:3. Progress (`docs/widescreen.md`): the core renders margins; level-data margins,
+   the HUD page and the room matte are shown in Crateria rooms 0-15 at 16:9, the native view
+   unchanged line for line. Left: door transitions, the full sweep at both widths, a menu choice.
 3. **Widen the simulation** for item 2, then the bosses for item 4.
 4. **The whole game swept by the dynamic scan** at every width: no artefact at a margin, room
    edge or boss.

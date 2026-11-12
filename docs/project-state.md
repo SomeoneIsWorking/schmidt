@@ -7,7 +7,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | ID | Capability | State | Depends on | Goals |
 |---|---|---|---|---|
 | S001 | Boots and plays from the player's ROM on snesport | partial | — | G001 |
-| S002 | Widescreen renderer: margins, HUD, room edges | missing (plan 0001 phase 2) | S001 | G001 |
+| S002 | Widescreen renderer: margins, HUD, room edges | partial | S001 | G001 |
 | S003 | Wider simulation and bosses drawn as BG layers | missing (plan 0001 phase 3) | S002 | G001 |
 | S004 | Linux, Windows, macOS and Android | missing (plan 0001 phase 5) | S001 | G001 |
 | S008 | Saves persist across runs (battery RAM on disk) | verified | S001 | G001 |
@@ -17,7 +17,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-S001 — Super Metroid on snesport against the Mesen oracle (plan 0001, phase 1).
+S002 — the widescreen renderer (plan 0001, phase 2); S001's real-time walk is with the player.
 
 ## Capability details
 
@@ -33,6 +33,14 @@ and WRAM matches apart from dead stack and the APU poll counter `$0641`. The S-D
 too: in 140 frames sampled to frame 14000 (130 with sound, 12 samples), SRCN, ADSR and GAIN never
 differ and no voice sounds on one side only; 5 frames catch a volume or pitch byte mid-slide.
 Not yet checked: real-time play past the Ceres elevator, by the player.
+
+### S002
+
+Partial (`docs/widescreen.md`): `--aspect 16:9` and `21:9` widen the picture. In Crateria rooms
+0-15 at 16:9 the margins continue the room's terrain and background seamlessly, stay black past
+the room's edges and leave the HUD out (screens looked at), and the centre 512 columns equal a
+native run's frame line for line. Not yet: door transitions and non-gameplay states (empty
+margins), the full room sweep at both widths, a menu choice.
 
 ### S006
 

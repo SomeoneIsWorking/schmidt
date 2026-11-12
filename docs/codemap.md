@@ -20,12 +20,14 @@ modules never see each other; `session` wires them.
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
-- `src/host/video_output.*` — the window, hidden mode, 4:3 presentation of the 512x480 core frame.
+- `src/widescreen/view_width.*` — margin columns for an aspect ratio at the 8:7 pixel shape (`docs/widescreen.md`).
+- `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).
+- `src/host/video_output.*` — the window, hidden mode, presentation of the core frame at 4:3 plus margins.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad to the SNES button mask and the fast-forward hold.
-- `src/host/frame_capture.*` — PNG of a core frame, its WRAM dump and the window as shown.
+- `src/host/frame_capture.*` — PNG of a core frame, its WRAM and DSP dumps and the window as shown.
 - `run.sh`, `bootstrap.py`, `tools/schmidth_tools/launcher.py` — the player launch path.
 - `tools/schmidth_tools/shortcut.py`, `packaging/schmidth.svg` — desktop entry and icon.
 - `tools/schmidth_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
   `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths;
-  `oracle.py` — oracle checkout, build and frame/WRAM compare; `png.py` — PNG and PPM reading.
+  `oracle.py` — oracle checkout, build and frame/WRAM/DSP voice compare; `png.py` — PNG and PPM reading.

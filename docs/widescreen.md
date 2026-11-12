@@ -1,0 +1,44 @@
+# Widescreen
+
+`--aspect 16:9` or `21:9` (`SCHMIDTH_ASPECT`) widens the picture; `native` or no setting keeps
+4:3. `--faithful` refuses it. Plan: `docs/plans/0001-widescreen.md`.
+
+## What owns what
+
+- snesport `Machine::SetMargins` / `CopyWideFrame` (the LakeSnes fork's `ppu_setMargins`): the core
+  renders up to 128 extra columns on each side in a second pass. The native 256 columns, sprite
+  limits and save states are untouched. Margin sprites are every sprite on the line, unlimited;
+  window state in a margin is the nearest edge column's. Each margin background pixel asks the
+  title's provider for its tilemap word.
+- `src/widescreen/view_width.*`: margin columns for an aspect, keeping the 8:7 pixel shape the 4:3
+  picture has (16:9 is 46 columns a side, 21:9 is 100). Sprite x is 9 bits, so wider than 128 a
+  side (32:9) waits for phase 3.
+- `src/widescreen/room_margins.*` (`RoomMargins::Tile`), the provider:
+  - outside main gameplay (game state 8) the margins are empty;
+  - the matte: a column whose layer-1 position is outside the room is empty on every layer;
+  - layer 1, and layer 2 when `Layer2ScrollX` bit 0 is clear, come from the room's level data
+    (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
+  - a library background (bit 0 set) is whole in VRAM and is read from there;
+  - BG3's HUD page (VRAM `$5800-$5BFF`) is left out; its liquid and fog page is read from VRAM.
+- `src/host/video_output.*` presents the wider frame at the same pixel shape; `frame_capture`
+  writes it whole.
+
+## Position in the room
+
+A line is drawn with the hardware scroll, which is the layer position plus `BG1XOffset` /
+`BG1YOffset` (`BG2...` for layer 2). The provider subtracts the offset from the tilemap coordinate
+the PPU used, so raster scroll effects carry into the margins. The camera variables may already
+hold the next frame's position while the PPU draws, so they only pick which 1024-pixel repeat of the
+tilemap the pixel is in.
+
+## Not yet handled
+
+Door transitions and other game states show empty margins. Enemies and projectiles are processed
+only near the 4:3 view (phase 3), so the margins show only what the game already puts in OAM.
+Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3).
+
+## Check
+
+`build/agent/schmidth --hidden --warp-scan-rooms 0-15 --aspect 16:9 --capture-dir ...` with
+`tools/inputs/new-game.txt`, then look at `screen_<n>.png`. The centre 512 columns of each
+`frame_<n>.png` must equal the same frame of a run without `--aspect`, line for line.

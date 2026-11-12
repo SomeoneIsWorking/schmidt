@@ -1,0 +1,105 @@
+#include "widescreen/room_margins.h"
+
+#include "game/guest_ram.h"
+
+#include <cmath>
+#include <cstdint>
+
+namespace schmidth {
+namespace {
+inline constexpr int kLayer1 = 0;
+inline constexpr int kLayer2 = 1;
+inline constexpr int kLayer3 = 2;
+// BG3's status bar and minimap tilemap page; the rest of its map is liquid and fog
+inline constexpr std::uint16_t kHudPageFirst = 0x5800;
+inline constexpr std::uint16_t kHudPageEnd = 0x5C00;
+// the hardware tilemap repeats every 1024 pixels at most
+inline constexpr int kScrollPeriod = 1024;
+inline constexpr int kBlockPixels = 16;
+inline constexpr std::uint16_t kBlockNumber = 0x03FF;
+inline constexpr std::uint16_t kBlockFlipX = 0x0400;
+inline constexpr std::uint16_t kBlockFlipY = 0x0800;
+inline constexpr std::uint16_t kTileFlipX = 0x4000;
+inline constexpr std::uint16_t kTileFlipY = 0x8000;
+
+// the value congruent to scrolled modulo the scroll period that lies nearest the camera's guess
+int Unwrap(int scrolled, int guess) {
+	return scrolled + kScrollPeriod * static_cast<int>(std::lround(static_cast<double>(guess - scrolled) / kScrollPeriod));
+}
+
+struct WorldPoint final {
+	int X = 0;
+	int Y = 0;
+};
+
+// Where a layer's margin pixel lies in the room. The line was drawn with the hardware scroll,
+// which is the layer position plus the BG offset; the camera variables may already hold the next
+// frame's position, so they only pick which repeat of the tilemap the pixel is in.
+WorldPoint Locate(const snesport::Machine &machine, const snesport::MarginPixel &pixel, std::uint32_t xPosition, std::uint32_t yPosition,
+				  std::uint32_t xOffset, std::uint32_t yOffset) {
+	int x = pixel.X - static_cast<std::int16_t>(machine.PeekWord(xOffset));
+	int y = pixel.Y - static_cast<std::int16_t>(machine.PeekWord(yOffset));
+	return {Unwrap(x, static_cast<std::int16_t>(machine.PeekWord(xPosition)) + pixel.ScreenX),
+			Unwrap(y, static_cast<std::int16_t>(machine.PeekWord(yPosition)) + pixel.Line)};
+}
+
+bool InsideRoom(const snesport::Machine &machine, WorldPoint point) {
+	int width = machine.PeekWord(guest::kRoomWidthBlocks) * kBlockPixels;
+	int height = machine.PeekWord(guest::kRoomHeightBlocks) * kBlockPixels;
+	return point.X >= 0 && point.Y >= 0 && point.X < width && point.Y < height;
+}
+
+// the tilemap word the game would have streamed for this point of a level-data layer
+int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPoint point) {
+	int widthBlocks = machine.PeekWord(guest::kRoomWidthBlocks);
+	int index = (point.Y / kBlockPixels) * widthBlocks + point.X / kBlockPixels;
+	std::uint16_t block = machine.PeekWord(layerData + static_cast<std::uint32_t>(index) * 2);
+	bool flipX = (block & kBlockFlipX) != 0;
+	bool flipY = (block & kBlockFlipY) != 0;
+	int column = ((point.X / 8) & 1) ^ (flipX ? 1 : 0);
+	int row = ((point.Y / 8) & 1) ^ (flipY ? 1 : 0);
+	std::uint32_t entry =
+		guest::kTileTable + static_cast<std::uint32_t>(block & kBlockNumber) * 8 + static_cast<std::uint32_t>(row * 2 + column) * 2;
+	std::uint16_t tile = machine.PeekWord(entry);
+	if (flipX) {
+		tile ^= kTileFlipX;
+	}
+	if (flipY) {
+		tile ^= kTileFlipY;
+	}
+	return tile;
+}
+} // namespace
+
+RoomMargins::RoomMargins(const snesport::Machine &machine) : _machine(machine) {
+}
+
+int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
+	if (!guest::InMainGameplay(_machine)) {
+		return snesport::kMarginTransparent;
+	}
+	// the matte: layer 1's position on this column decides whether it is in the room, for every layer
+	WorldPoint column{static_cast<std::int16_t>(_machine.PeekWord(guest::kLayer1XPosition)) + pixel.ScreenX,
+					  static_cast<std::int16_t>(_machine.PeekWord(guest::kLayer1YPosition)) + pixel.Line};
+	if (!InsideRoom(_machine, column)) {
+		return snesport::kMarginTransparent;
+	}
+	if (pixel.Layer == kLayer1) {
+		WorldPoint layer1 =
+			Locate(_machine, pixel, guest::kLayer1XPosition, guest::kLayer1YPosition, guest::kBg1XOffset, guest::kBg1YOffset);
+		return InsideRoom(_machine, layer1) ? LevelTile(_machine, guest::kLevelData, layer1) : snesport::kMarginTransparent;
+	}
+	if (pixel.Layer == kLayer2) {
+		if ((_machine.Peek(guest::kLayer2ScrollX) & 1) != 0) {
+			return snesport::kMarginTileFromVram;
+		}
+		WorldPoint layer2 =
+			Locate(_machine, pixel, guest::kLayer2XPosition, guest::kLayer2YPosition, guest::kBg2XOffset, guest::kBg2YOffset);
+		return InsideRoom(_machine, layer2) ? LevelTile(_machine, guest::kCustomBackground, layer2) : snesport::kMarginTransparent;
+	}
+	if (pixel.Layer == kLayer3 && pixel.TilemapAddress >= kHudPageFirst && pixel.TilemapAddress < kHudPageEnd) {
+		return snesport::kMarginTransparent;
+	}
+	return snesport::kMarginTileFromVram;
+}
+} // namespace schmidth

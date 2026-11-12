@@ -41,8 +41,9 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	WriteBytes(_directory / std::format("frame_{:06}.wram", frame), ReadWram(machine));
 	WriteBytes(_directory / std::format("frame_{:06}.dsp", frame), machine.DspRegisters());
 	// SDL reads the pixels only; the surface does not own or modify them
-	SDL_Surface *surface = SDL_CreateSurfaceFrom(snesport::kFrameWidth, snesport::kFrameHeight, SDL_PIXELFORMAT_XRGB8888,
-												 const_cast<std::uint8_t *>(xrgb.data()), snesport::kFrameWidth * 4);
+	auto width = static_cast<int>(xrgb.size() / (std::size_t{snesport::kFrameHeight} * 4));
+	SDL_Surface *surface =
+		SDL_CreateSurfaceFrom(width, snesport::kFrameHeight, SDL_PIXELFORMAT_XRGB8888, const_cast<std::uint8_t *>(xrgb.data()), width * 4);
 	if (!surface) {
 		throw std::runtime_error(std::string("cannot wrap the frame: ") + SDL_GetError());
 	}

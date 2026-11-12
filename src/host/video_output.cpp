@@ -8,8 +8,10 @@
 namespace schmidth {
 namespace {
 // 224 visible SNES lines start at core line 8, doubled
-inline constexpr SDL_FRect kVisibleSource{0.0F, 16.0F, 512.0F, 448.0F};
-inline constexpr int kLogicalWidth = 1024;
+inline constexpr float kVisibleTop = 16.0F;
+inline constexpr float kVisibleHeight = 448.0F;
+// the 256-column view at 4:3; margins widen it at the same pixel shape
+inline constexpr int kNativeLogicalWidth = 1024;
 inline constexpr int kLogicalHeight = 768;
 // the overlay: 8x8 debug font drawn at 2x, 64 columns by about 40 lines
 inline constexpr float kTextScale = 2.0F;
@@ -22,20 +24,20 @@ inline constexpr Uint8 kOverlayShade = 210;
 }
 } // namespace
 
-VideoOutput::VideoOutput(bool hidden) {
+VideoOutput::VideoOutput(bool hidden, int margin) : _frameWidth(snesport::kFrameWidth + 4 * margin) {
+	int logicalWidth = kNativeLogicalWidth * _frameWidth / snesport::kFrameWidth;
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (hidden) {
 		flags |= SDL_WINDOW_HIDDEN;
 	}
-	if (!SDL_CreateWindowAndRenderer("Super Metroid", kLogicalWidth, kLogicalHeight, flags, &_window, &_renderer)) {
+	if (!SDL_CreateWindowAndRenderer("Super Metroid", logicalWidth, kLogicalHeight, flags, &_window, &_renderer)) {
 		ThrowSdl("cannot create the window");
 	}
 	SDL_SetRenderVSync(_renderer, hidden ? 0 : 1);
-	if (!SDL_SetRenderLogicalPresentation(_renderer, kLogicalWidth, kLogicalHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
-		ThrowSdl("cannot set the 4:3 presentation");
+	if (!SDL_SetRenderLogicalPresentation(_renderer, logicalWidth, kLogicalHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+		ThrowSdl("cannot set the presentation size");
 	}
-	_texture =
-		SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, snesport::kFrameWidth, snesport::kFrameHeight);
+	_texture = SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, _frameWidth, snesport::kFrameHeight);
 	if (!_texture) {
 		ThrowSdl("cannot create the frame texture");
 	}
@@ -49,12 +51,13 @@ VideoOutput::~VideoOutput() {
 }
 
 void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, std::span<const std::string> overlay) {
-	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), snesport::kFrameWidth * 4)) {
+	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * 4)) {
 		ThrowSdl("cannot upload the frame");
 	}
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
 	SDL_RenderClear(_renderer);
-	SDL_RenderTexture(_renderer, _texture, &kVisibleSource, nullptr);
+	SDL_FRect visible{0.0F, kVisibleTop, static_cast<float>(_frameWidth), kVisibleHeight};
+	SDL_RenderTexture(_renderer, _texture, &visible, nullptr);
 	if (overlay.empty()) {
 		return;
 	}

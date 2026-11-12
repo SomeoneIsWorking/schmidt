@@ -9,10 +9,11 @@
 #include <string>
 
 namespace schmidth {
-// The window and the presentation of the core's 512x480 frame at 4:3.
+// The window and the presentation of the core's frame, 4:3 plus any widescreen margins.
 class VideoOutput final {
   public:
-	explicit VideoOutput(bool hidden);
+	// margin: low-resolution columns the core renders on each side of the 256-pixel view
+	VideoOutput(bool hidden, int margin);
 	~VideoOutput();
 
 	VideoOutput(const VideoOutput &) = delete;
@@ -37,6 +38,7 @@ class VideoOutput final {
 	SDL_Window *_window = nullptr;
 	SDL_Renderer *_renderer = nullptr;
 	SDL_Texture *_texture = nullptr;
+	int _frameWidth = 0;
 };
 } // namespace schmidth
 

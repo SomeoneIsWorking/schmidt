@@ -15,6 +15,7 @@
 #include "session/input_script.h"
 #include "session/warp_scan.h"
 #include "ui/debug_menu.h"
+#include "widescreen/room_margins.h"
 
 #include <snesport/machine.h>
 
@@ -44,6 +45,7 @@ class Session final {
 	RoomWarp _roomWarp;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
+	RoomMargins _margins;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;

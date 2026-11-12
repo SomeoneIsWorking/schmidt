@@ -12,8 +12,9 @@ class Machine;
 } // namespace snesport
 
 namespace schmidth {
-// Writes the core frame as <directory>/frame_<n>.png, the 128 KiB of WRAM as frame_<n>.wram and
-// the window as the player sees it, overlays included, as screen_<n>.png.
+// Writes the core frame, margins included, as <directory>/frame_<n>.png, the 128 KiB of WRAM as
+// frame_<n>.wram, the S-DSP registers as frame_<n>.dsp and the window as the player sees it,
+// overlays included, as screen_<n>.png.
 class FrameCapture final {
   public:
 	explicit FrameCapture(std::filesystem::path directory);

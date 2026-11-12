@@ -26,6 +26,8 @@ struct Config final {
 	// where the battery save lives; the per-user data directory when unset
 	std::optional<std::filesystem::path> SaveDirectory;
 	std::set<std::uint64_t> CaptureFrames;
+	// the picture's width over height; the original 4:3 when unset
+	std::optional<double> Aspect;
 
 	static Config Load(int argc, char **argv);
 };
