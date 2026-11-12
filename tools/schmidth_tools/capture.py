@@ -1,8 +1,13 @@
-"""Run the product hidden for N frames and capture chosen frames as PNGs under scratch/<name>/."""
+"""Run the product hidden for N frames and capture chosen frames as PNGs under scratch/<name>/.
+
+The run saves to scratch/<name>/save, emptied first unless a save directory is given, so tool
+runs never read or write the player's save.
+"""
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -10,12 +15,15 @@ from schmidth_tools import build, paths, session_display
 
 
 def run(name: str, frames: int, capture: list[int], rom: Path, input_script: Path | None,
-        faithful: bool = False) -> Path:
+        faithful: bool = False, save_dir: Path | None = None) -> Path:
     executable = build.build("agent")
     out = paths.SCRATCH / name
     out.mkdir(parents=True, exist_ok=True)
+    if save_dir is None:
+        save_dir = out / "save"
+        shutil.rmtree(save_dir, ignore_errors=True)
     command = [str(executable), "--hidden", "--rom", str(rom), "--frames", str(frames),
-               "--capture-dir", str(out), "--capture", ",".join(str(frame) for frame in capture)]
+               "--capture-dir", str(out), "--save-dir", str(save_dir), "--capture", ",".join(str(frame) for frame in capture)]
     if input_script:
         command += ["--input", str(input_script)]
     if faithful:
@@ -33,9 +41,10 @@ def main() -> int:
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
     parser.add_argument("--input", type=Path)
     parser.add_argument("--faithful", action="store_true", help="run without mods")
+    parser.add_argument("--save-dir", type=Path, help="keep the save here across runs")
     args = parser.parse_args()
     capture = [int(frame) for frame in args.at.split(",") if frame]
     if args.every:
         capture += list(range(0, args.frames, args.every))
-    print(run(args.name, args.frames, sorted(set(capture)), args.rom, args.input, args.faithful))
+    print(run(args.name, args.frames, sorted(set(capture)), args.rom, args.input, args.faithful, args.save_dir))
     return 0

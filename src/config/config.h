@@ -18,6 +18,8 @@ struct Config final {
 	std::uint64_t FrameLimit = 0;
 	std::optional<std::filesystem::path> InputScript;
 	std::optional<std::filesystem::path> CaptureDirectory;
+	// where the battery save lives; the per-user data directory when unset
+	std::optional<std::filesystem::path> SaveDirectory;
 	std::set<std::uint64_t> CaptureFrames;
 
 	static Config Load(int argc, char **argv);

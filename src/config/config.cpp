@@ -35,6 +35,9 @@ void ApplyEnvironment(Config &config) {
 	}
 	config.Hidden = lucent::config::flag("HIDDEN");
 	config.Faithful = lucent::config::flag("FAITHFUL");
+	if (lucent::config::present("SAVE_DIR")) {
+		config.SaveDirectory = lucent::config::text("SAVE_DIR");
+	}
 }
 
 void ApplyArguments(Config &config, int argc, char **argv) {
@@ -58,6 +61,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.InputScript = std::filesystem::path(value());
 		} else if (argument == "--capture-dir") {
 			config.CaptureDirectory = std::filesystem::path(value());
+		} else if (argument == "--save-dir") {
+			config.SaveDirectory = std::filesystem::path(value());
 		} else if (argument == "--capture") {
 			config.CaptureFrames = ParseFrameList(value());
 		} else {

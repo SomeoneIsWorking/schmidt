@@ -17,6 +17,7 @@ add_executable(schmidth
 	src/host/video_output.cpp
 	src/mods/cutscene_skip.cpp
 	src/rom/rom_image.cpp
+	src/save/battery_save.cpp
 	src/session/frame_pacer.cpp
 	src/session/input_script.cpp
 	src/session/session.cpp

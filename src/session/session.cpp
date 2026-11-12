@@ -2,6 +2,9 @@
 
 #include <SDL3/SDL.h>
 #include <lucent/log.h>
+#include <lucent/platform.h>
+
+#include <stdexcept>
 
 namespace schmidth {
 namespace {
@@ -33,6 +36,17 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	return runtime;
 }
 
+std::filesystem::path SaveDirectory(const Config &config) {
+	if (config.SaveDirectory) {
+		return *config.SaveDirectory;
+	}
+	std::optional<std::filesystem::path> directory = lucent::platform::user_data_directory("schmidth");
+	if (!directory) {
+		throw std::runtime_error("this platform has no per-user data directory for the save");
+	}
+	return *directory;
+}
+
 snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 	machine.LoadRom(rom.Bytes());
 	return machine;
@@ -42,7 +56,8 @@ snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _overrides(MakeOverrides(_cutsceneSkip)), _machine(MakeRuntimeConfig(config), _overrides), _video(config.Hidden),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate),
-	  _script(LoadScript(config)), _capture(MakeCapture(config)), _frame(snesport::kFrameBytes) {
+	  _save(SaveDirectory(config)), _script(LoadScript(config)), _capture(MakeCapture(config)), _frame(snesport::kFrameBytes) {
+	_save.Restore(_machine);
 }
 
 void Session::Run() {
@@ -61,6 +76,7 @@ void Session::Run() {
 			_pacer.WaitForNextFrame();
 		}
 	}
+	_save.Persist(_machine);
 	lucent::info("session", "stopped after {} frames", _frameIndex);
 }
 
@@ -82,6 +98,7 @@ bool Session::FramesRemain() const {
 void Session::StepFrame(bool audible) {
 	ApplyButtons(_input.Buttons() | (_script ? _script->ButtonsAt(_frameIndex) : 0));
 	_machine.RunFrame();
+	_save.Persist(_machine);
 	if (_capture && _config.CaptureFrames.contains(_frameIndex)) {
 		_machine.CopyFrame(_frame);
 		_capture->Write(_frameIndex, _frame, _machine);

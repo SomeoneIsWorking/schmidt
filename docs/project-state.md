@@ -10,6 +10,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S002 | Widescreen renderer: margins, HUD, room edges | missing (plan 0001 phase 2) | S001 | G001 |
 | S003 | Wider simulation and bosses drawn as BG layers | missing (plan 0001 phase 3) | S002 | G001 |
 | S004 | Linux, Windows, macOS and Android | missing (plan 0001 phase 5) | S001 | G001 |
+| S008 | Saves persist across runs (battery RAM on disk) | verified | S001 | G001 |
 | S005 | Fast-forward hold (Tab, right trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | missing | S001 | G002 |
@@ -38,3 +39,8 @@ reaches Ceres gameplay with energy 99, no missiles, the Ceres music and working 
 during Ceres goes boom (entered with the stores `$82:83A7` makes, from a scratch probe on the
 shipping `CutsceneSkip`) and during the flight to Zebes lands on the Landing Site, matching the
 unskipped landing frame. Not seen through a real Ceres escape yet.
+
+### S008
+
+Verified (`docs/saves.md`): a new game written to slot A on entering Ceres is offered at the next
+run's file select (SAMUS A, energy 99); a run with an empty save directory shows NO DATA.

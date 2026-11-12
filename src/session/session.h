@@ -8,6 +8,7 @@
 #include "host/video_output.h"
 #include "mods/cutscene_skip.h"
 #include "rom/rom_image.h"
+#include "save/battery_save.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
 
@@ -38,6 +39,7 @@ class Session final {
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;
 	FramePacer _pacer;
+	BatterySave _save;
 	std::optional<InputScript> _script;
 	std::optional<FrameCapture> _capture;
 	std::vector<std::uint8_t> _frame;
