@@ -1,6 +1,7 @@
 #include "game/room_catalog.h"
 
 #include "game/room_names.h"
+#include "rom/lorom.h"
 
 #include <lucent/log.h>
 
@@ -25,27 +26,6 @@ inline constexpr std::size_t kMaxDoorsPerRoom = 64;
 
 inline constexpr std::array<std::string_view, RoomCatalog::kAreaCount> kAreaNames{
 	"Crateria", "Brinstar", "Norfair", "Wrecked Ship", "Maridia", "Tourian", "Ceres",
-};
-
-class LoRom final {
-  public:
-	explicit LoRom(std::span<const std::uint8_t> rom) : _rom(rom) {
-	}
-
-	std::uint8_t Byte(std::uint8_t bank, std::uint16_t address) const {
-		std::size_t offset = (static_cast<std::size_t>(bank & 0x7F) << 15) | (address & 0x7FFFU);
-		if (address < 0x8000 || offset >= _rom.size()) {
-			throw std::out_of_range("ROM read outside the image");
-		}
-		return _rom[offset];
-	}
-
-	std::uint16_t Word(std::uint8_t bank, std::uint16_t address) const {
-		return static_cast<std::uint16_t>(Byte(bank, address) | (Byte(bank, static_cast<std::uint16_t>(address + 1)) << 8));
-	}
-
-  private:
-	std::span<const std::uint8_t> _rom;
 };
 
 // room header: index, area, map x, map y, width, height, up/down scroller, CRE bitset, door list
