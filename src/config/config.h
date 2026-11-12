@@ -34,6 +34,8 @@ struct Config final {
 	bool FastDoors = false;
 	// elevator rides at twice the speed and half the downward wait
 	bool FastElevators = false;
+	// the save station flashes three times instead of 21 (docs/plans/0005-fast-save.md)
+	bool FastSave = false;
 
 	static Config Load(int argc, char **argv);
 };

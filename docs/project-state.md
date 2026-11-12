@@ -17,6 +17,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S009 | Wide rooms: one-screen rooms widened to two screens | partial | S001 | G002 |
 | S010 | Fast doors: door fades and scroll in about half the frames | verified | S001 | G002 |
 | S011 | Fast elevators: ride and downward wait in half the frames | verified | S001 | G002 |
+| S012 | Fast save: the station's flash after saving cut from 168 frames to 24 | verified | S001 | G002 |
 
 ## Current focus
 
@@ -89,3 +90,8 @@ gameplay frame. The real-time walk is with the player.
 
 Verified unattended (plan 0004, `docs/mods.md`): `--fast-elevators` halves the elevator ride both
 ways and the downward wait, ending at the same pixel. The real-time walk is with the player.
+
+### S012
+
+Verified unattended (plan 0005, `docs/mods.md`): `--fast-save` unlocks Samus 144 frames sooner
+with a byte-identical battery save. The real-time walk is with the player.

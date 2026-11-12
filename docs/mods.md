@@ -138,6 +138,21 @@ up. The ride out takes 57 frames without the mod and 29 with it, the wait 48 and
 Samus and the platform are at the same pixel; the picture after the ride back up is identical,
 and after the ride down only the animated lights on the elevator base differ.
 
+## Fast save (`--fast-save`)
+
+`--fast-save` (`SCHMIDT_FAST_SAVE`, scope `fast-save`, refused with `--faithful`), `FastSave`
+(`src/mods/fast_save.*`). After "Would you like to save?" the station PLM (`$84:AFE8`) saves to
+SRAM, then flashes for 21 passes of 8 frames (count set at `$84:AFF7`) before "save completed";
+the electricity projectile it spawns (`$86:E683`) runs 20 such passes. Two overrides at the RTS
+of the timer-setting instructions (`$84:8759` for PLMs, `$86:81DD` for projectiles) recognise
+those two counts by Y and set 3 and 2 passes. The save routine and both message boxes are
+untouched.
+
+Check: Crateria Save Room, A on "yes", a key on "save completed" 42 frames after it opens.
+Samus is locked from the A press for 249 frames without the mod and 105 with it. The battery
+save is byte-identical, and every frame after control returns is identical to the unmodded run
+144 frames later.
+
 ## Wide rooms (`--wide-rooms`)
 
 `WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDT_WIDE_ROOMS`) is an optional mod, off unless

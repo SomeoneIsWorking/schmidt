@@ -3,6 +3,7 @@
 #include "game/guest_ram.h"
 #include "mods/debug_equipment.h"
 #include "mods/fast_elevators.h"
+#include "mods/fast_save.h"
 #include "mods/wide_rooms.h"
 #include "widescreen/view_width.h"
 
@@ -36,6 +37,7 @@ snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomW
 	roomWarp.Register(registry);
 	fastDoors.Register(registry);
 	FastElevators::Register(registry);
+	FastSave::Register(registry);
 	return registry;
 }
 
@@ -50,6 +52,9 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	}
 	if (config.FastElevators) {
 		runtime.ActiveOverrideScopes.emplace_back(FastElevators::kScope);
+	}
+	if (config.FastSave) {
+		runtime.ActiveOverrideScopes.emplace_back(FastSave::kScope);
 	}
 	return runtime;
 }

@@ -21,6 +21,7 @@ add_executable(schmidt
 	src/mods/debug_equipment.cpp
 	src/mods/fast_doors.cpp
 	src/mods/fast_elevators.cpp
+	src/mods/fast_save.cpp
 	src/mods/room_warp.cpp
 	src/mods/wide_rooms.cpp
 	src/rom/lorom.cpp

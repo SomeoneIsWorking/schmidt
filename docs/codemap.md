@@ -22,6 +22,7 @@ modules never see each other; `session` wires them.
 - `src/mods/debug_equipment.*` — debug menu entry giving Samus every item, beam and tank (`docs/mods.md`).
 - `src/mods/fast_doors.*` — door fades and scroll at two steps a frame (`docs/mods.md`).
 - `src/mods/fast_elevators.*` — elevator ride at twice the speed, downward wait halved (`docs/mods.md`).
+- `src/mods/fast_save.*` — save station flashes 3 passes instead of 21 (`docs/mods.md`).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
