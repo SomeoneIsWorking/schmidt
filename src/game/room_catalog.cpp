@@ -73,8 +73,12 @@ std::vector<std::uint16_t> DoorsOf(const LoRom &rom, std::uint16_t header) {
 }
 
 // Some door lists hold entries whose cap and screen lie outside their destination room; a warp
-// through one leaves Samus outside it. Walk-in doors that fit come first, then fitting elevators.
-inline constexpr int kNoFittingDoor = 2;
+// through one leaves Samus outside it. A walk-in entry with cap 0,0 has no door shell, so its cap
+// does not say where Samus stands. Capped walk-in doors come first, then elevators, then capless.
+inline constexpr int kCappedDoor = 0;
+inline constexpr int kElevator = 1;
+inline constexpr int kCaplessDoor = 2;
+inline constexpr int kNoFittingDoor = 3;
 
 int EntryRank(const LoRom &rom, const Room &room, std::uint16_t door) {
 	std::uint8_t capX = rom.Byte(kDoorBank, door + 4);
@@ -85,7 +89,10 @@ int EntryRank(const LoRom &rom, const Room &room, std::uint16_t door) {
 	if (!fits) {
 		return kNoFittingDoor;
 	}
-	return (rom.Byte(kDoorBank, door + 2) & kElevatorDoor) == 0 ? 0 : 1;
+	if ((rom.Byte(kDoorBank, door + 2) & kElevatorDoor) != 0) {
+		return kElevator;
+	}
+	return capX == 0 && capY == 0 ? kCaplessDoor : kCappedDoor;
 }
 
 Room ReadRoom(const LoRom &rom, std::uint16_t header) {

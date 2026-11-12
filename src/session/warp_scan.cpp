@@ -11,6 +11,8 @@ inline constexpr std::uint32_t kGameState = 0x7E0998;
 inline constexpr std::uint32_t kRoomPointer = 0x7E079B;
 inline constexpr std::uint32_t kEnergy = 0x7E09C2;
 inline constexpr std::uint32_t kMaxEnergy = 0x7E09C4;
+// 14 energy tanks: the game's cap, enough to outlast any single hit while a room settles
+inline constexpr std::uint16_t kScanEnergy = 1499;
 inline constexpr std::uint32_t kSamusX = 0x7E0AF6;
 inline constexpr std::uint32_t kSamusY = 0x7E0AFA;
 inline constexpr std::uint8_t kStateMainGameplay = 0x08;
@@ -20,6 +22,11 @@ inline constexpr std::uint8_t kLastDeathState = 0x1A;
 
 std::uint16_t Peek16(const snesport::Machine &machine, std::uint32_t address) {
 	return static_cast<std::uint16_t>(machine.Peek(address) | (machine.Peek(address + 1) << 8));
+}
+
+void Poke16(snesport::Machine &machine, std::uint32_t address, std::uint16_t value) {
+	machine.Poke(address, static_cast<std::uint8_t>(value));
+	machine.Poke(address + 1, static_cast<std::uint8_t>(value >> 8));
 }
 } // namespace
 
@@ -40,9 +47,9 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 			}
 			return false;
 		}
-		// the scan judges rooms, not survival: every warp starts at full energy
-		machine.Poke(kEnergy, machine.Peek(kMaxEnergy));
-		machine.Poke(kEnergy + 1, machine.Peek(kMaxEnergy + 1));
+		// the scan judges rooms, not survival: every warp starts with every energy tank full
+		Poke16(machine, kMaxEnergy, kScanEnergy);
+		Poke16(machine, kEnergy, kScanEnergy);
 		_warp.Request(_rooms.Rooms()[_next]);
 		_inFlight = true;
 		_arrived = false;

@@ -13,7 +13,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S008 | Saves persist across runs (battery RAM on disk) | verified | S001 | G001 |
 | S005 | Fast-forward hold (Tab, right trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
-| S007 | Debug menu: warp to every room through a door | partial | S001 | G002 |
+| S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
 
 ## Current focus
 
@@ -47,9 +47,9 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S007
 
-Partial (`docs/mods.md`): the menu lists 261 rooms by area from the ROM's door graph. The warp
-scan (`tools/warp_scan.py`) ran rooms 0-139 (Crateria, Brinstar, Norfair to Crocomire Save Room)
-before the host stopped it for memory; every judged frame was looked at and shows Samus inside a
-fully drawn room. It found and fixed garbage tiles after Kraid's room and a door entry placing
-Samus outside Kraid Recharge Station. Rooms 140-260 (rest of Norfair, Wrecked Ship, Maridia,
-Tourian, Ceres) are not yet swept.
+Verified (`docs/mods.md`): the menu lists 261 rooms by area from the ROM's door graph, and the
+warp scan (`tools/warp_scan.py`, run in chunks 0-139, 140-200, 201-260) reaches every one of them
+in main gameplay with the room drawn whole and no garbage tiles (every sheet looked at). Fixed on
+the way: the common room elements after Kraid's room, and entry doors whose coordinates belong to
+another room or carry no cap. In about a dozen rooms Samus lands in a wall
+([0002](issues/0002-warp-placement.md), wontfix: the warp is for checking rooms, not playing).
