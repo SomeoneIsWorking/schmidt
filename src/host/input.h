@@ -6,7 +6,8 @@
 #include <cstdint>
 
 namespace schmidth {
-// Keyboard and gamepad state as a controller-1 button mask (bit n = snesport::Button n).
+// Keyboard and gamepad state: the controller-1 button mask (bit n = snesport::Button n) and the
+// host's fast-forward hold (Tab, right trigger).
 class Input final {
   public:
 	Input() = default;
@@ -21,11 +22,16 @@ class Input final {
 	std::uint16_t Buttons() const {
 		return _keyboard | _gamepadButtons;
 	}
+	bool FastForward() const {
+		return _fastForwardKey || _fastForwardTrigger;
+	}
 
   private:
 	SDL_Gamepad *_gamepad = nullptr;
 	std::uint16_t _keyboard = 0;
 	std::uint16_t _gamepadButtons = 0;
+	bool _fastForwardKey = false;
+	bool _fastForwardTrigger = false;
 };
 } // namespace schmidth
 

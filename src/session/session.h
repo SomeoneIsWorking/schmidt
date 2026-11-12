@@ -2,19 +2,51 @@
 #define SCHMIDTH_SESSION_SESSION_H
 
 #include "config/config.h"
+#include "host/audio_output.h"
+#include "host/frame_capture.h"
+#include "host/input.h"
+#include "host/video_output.h"
 #include "rom/rom_image.h"
+#include "session/frame_pacer.h"
+#include "session/input_script.h"
+
+#include <snesport/machine.h>
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <vector>
 
 namespace schmidth {
 // One run of the game: the machine, its host outputs, input and the frame loop.
 class Session final {
   public:
+	// emulated frames per presented frame while fast-forward is held
+	static constexpr int kFastForwardRatio = 4;
+
 	Session(const Config &config, const RomImage &rom);
 
 	void Run();
 
   private:
 	const Config &_config;
-	const RomImage &_rom;
+	snesport::NativeOverrideRegistry _overrides;
+	snesport::Machine _machine;
+	VideoOutput _video;
+	std::unique_ptr<AudioOutput> _audio;
+	Input _input;
+	FramePacer _pacer;
+	std::optional<InputScript> _script;
+	std::optional<FrameCapture> _capture;
+	std::vector<std::uint8_t> _frame;
+	std::vector<std::int16_t> _samples;
+	std::uint16_t _heldButtons = 0;
+	std::uint64_t _frameIndex = 0;
+
+	bool PollEvents();
+	bool FramesRemain() const;
+	void StepFrame(bool audible);
+	void ApplyButtons(std::uint16_t buttons);
 };
 } // namespace schmidth
 

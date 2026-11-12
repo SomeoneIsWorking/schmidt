@@ -8,13 +8,13 @@ modules never see each other; `session` wires them.
 - `src/rom/rom_image.*` — ROM resolution (argument, `SCHMIDTH_ROM`, drop-in beside the
   executable) and identity by SHA-256 against the known builds.
 - `src/session/session.*` — the frame loop: input to the machine, run a frame, capture, present,
-  audio.
+  audio, fast-forward (emulated frames per presented frame).
 - `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
   count.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/host/video_output.*` — the window, hidden mode, 4:3 presentation of the 512x480 core frame.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
-- `src/host/input.*` — keyboard and gamepad to the SNES button mask.
+- `src/host/input.*` — keyboard and gamepad to the SNES button mask and the fast-forward hold.
 - `src/host/frame_capture.*` — PNG of a core frame and its WRAM dump.
 - `run.sh`, `bootstrap.py`, `tools/schmidth_tools/launcher.py` — the player launch path.
 - `tools/schmidth_tools/shortcut.py`, `packaging/schmidth.svg` — desktop entry and icon.

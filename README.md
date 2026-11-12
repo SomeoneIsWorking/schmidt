@@ -5,3 +5,13 @@ A widescreen Super Metroid port, running the player's own ROM on `shared/snespor
 Status: boots to the intro story on snesport; no widescreen yet. See [the plan](docs/plans/0001-widescreen.md).
 
 Built with AI assistance (Claude and other LLMs).
+
+## Controls
+
+| SNES | Keyboard | Gamepad |
+|---|---|---|
+| D-pad | arrows | d-pad |
+| B / A / Y / X | Z / X / A / S | south / east / west / north |
+| L / R | Q / W | shoulders |
+| Start / Select | Enter / right Shift | start / back |
+| Fast-forward (hold, 4x, muted) | Tab | right trigger |

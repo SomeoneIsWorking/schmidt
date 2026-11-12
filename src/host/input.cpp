@@ -70,6 +70,9 @@ std::optional<Button> PadButton(Uint8 button) {
 	}
 }
 
+// half of the trigger's travel
+inline constexpr Sint16 kTriggerPressed = 16384;
+
 void SetBit(std::uint16_t &mask, Button button, bool pressed) {
 	auto bit = static_cast<std::uint16_t>(1U << static_cast<unsigned>(button));
 	mask = pressed ? static_cast<std::uint16_t>(mask | bit) : static_cast<std::uint16_t>(mask & ~bit);
@@ -86,7 +89,9 @@ void Input::Handle(const SDL_Event &event) {
 	switch (event.type) {
 	case SDL_EVENT_KEY_DOWN:
 	case SDL_EVENT_KEY_UP:
-		if (std::optional<Button> button = KeyButton(event.key.key)) {
+		if (event.key.key == SDLK_TAB) {
+			_fastForwardKey = event.type == SDL_EVENT_KEY_DOWN;
+		} else if (std::optional<Button> button = KeyButton(event.key.key)) {
 			SetBit(_keyboard, *button, event.type == SDL_EVENT_KEY_DOWN);
 		}
 		break;
@@ -100,6 +105,12 @@ void Input::Handle(const SDL_Event &event) {
 			SDL_CloseGamepad(_gamepad);
 			_gamepad = nullptr;
 			_gamepadButtons = 0;
+			_fastForwardTrigger = false;
+		}
+		break;
+	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+		if (event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+			_fastForwardTrigger = event.gaxis.value > kTriggerPressed;
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
