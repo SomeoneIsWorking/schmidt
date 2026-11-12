@@ -2,6 +2,7 @@
 #define SCHMIDT_MODS_WIDE_ROOMS_H
 
 #include "game/room_catalog.h"
+#include "mods/wide_room_map.h"
 
 #include <cstdint>
 #include <span>
@@ -13,7 +14,12 @@ namespace schmidt {
 // is not all data is left as it is and reported once, with the reason.
 class WideRooms final {
   public:
-	static std::vector<std::uint8_t> Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms);
+	struct Widened final {
+		std::vector<std::uint8_t> Rom;
+		WideRoomMap::Columns MapColumns;
+	};
+
+	static Widened Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms);
 };
 } // namespace schmidt
 

@@ -10,6 +10,7 @@
 #include "mods/cutscene_skip.h"
 #include "mods/fast_doors.h"
 #include "mods/room_warp.h"
+#include "mods/wide_rooms.h"
 #include "rom/rom_image.h"
 #include "save/autosave.h"
 #include "save/battery_save.h"
@@ -44,7 +45,8 @@ class Session final {
   private:
 	const Config &_config;
 	// the ROM image the machine runs: the player's, or with the room mods applied
-	std::vector<std::uint8_t> _program;
+	WideRooms::Widened _program;
+	WideRoomMap _wideRoomMap;
 	RoomCatalog _rooms;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;

@@ -32,8 +32,10 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 	return FrameCapture(*config.CaptureDirectory);
 }
 
-snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors) {
+snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
+											   WideRoomMap &wideRoomMap) {
 	snesport::NativeOverrideRegistry registry;
+	wideRoomMap.Register(registry);
 	cutsceneSkip.Register(registry);
 	roomWarp.Register(registry);
 	fastDoors.Register(registry);
@@ -44,6 +46,9 @@ snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomW
 
 snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	snesport::RuntimeConfig runtime;
+	if (config.WideRooms) {
+		runtime.ActiveOverrideScopes.emplace_back(WideRoomMap::kScope);
+	}
 	if (!config.Faithful) {
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
@@ -90,9 +95,9 @@ int Margin(const Config &config) {
 	return config.Aspect ? MarginFor(*config.Aspect) : 0;
 }
 
-std::vector<std::uint8_t> Program(const Config &config, const RomImage &rom) {
+WideRooms::Widened Program(const Config &config, const RomImage &rom) {
 	if (!config.WideRooms) {
-		return rom.Bytes();
+		return WideRooms::Widened{.Rom = rom.Bytes(), .MapColumns = {}};
 	}
 	return WideRooms::Widen(rom.Bytes(), RoomCatalog::FromRom(rom.Bytes()));
 }
@@ -104,11 +109,11 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _program(Program(config, rom)), _rooms(RoomCatalog::FromRom(_program)),
-	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors)), _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine),
-	  _video(config.Hidden, Margin(config)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _pacer(Loaded(_machine, _program).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
-	  _autosave(MakeAutosave(config, SaveDirectory(config), _program)), _script(LoadScript(config)), _capture(MakeCapture(config)),
+	: _config(config), _program(Program(config, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap)), _machine(MakeRuntimeConfig(config), _overrides),
+	  _margins(_machine), _video(config.Hidden, Margin(config)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()),
+	  _menu(_rooms), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
+	  _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)), _capture(MakeCapture(config)),
 	  _scan(MakeScan(config, _rooms, _roomWarp)),
 	  _frame(static_cast<std::size_t>(snesport::kFrameWidth + 4 * Margin(config)) * snesport::kFrameHeight * 4) {
 	_machine.SetMargins(Margin(config), [this](const snesport::MarginPixel &pixel) {

@@ -27,6 +27,7 @@ modules never see each other; `session` wires them.
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
+- `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
 - `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — margin columns for an aspect ratio at the 8:7 pixel shape (`docs/widescreen.md`).

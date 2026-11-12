@@ -35,6 +35,16 @@ inline constexpr std::size_t kOriginalSize = 0x300000;
 inline constexpr std::size_t kExpandedSize = 0x400000;
 // unused bytes at the end of bank $8F, where the room headers, scroll tables and scroll PLM lists live
 inline constexpr std::uint16_t kRoomBankFreeStart = 0xE99A;
+// $80:C437 places the camera at an entry's screen x and Samus at it + 128 + her x offset; one list
+// per area at $80:C4B5, the last ending where $80:CD07's code begins
+inline constexpr std::uint8_t kLoadStationBank = 0x80;
+inline constexpr std::uint16_t kLoadStationLists = 0xC4B5;
+inline constexpr std::uint16_t kLoadStationListsEnd = 0xCD07;
+inline constexpr std::uint16_t kLoadStationSize = 14;
+inline constexpr std::uint16_t kLoadStationScreenX = 6;
+inline constexpr std::uint16_t kLoadStationSamusX = 12;
+inline constexpr int kLoadStationSamusFromScreen = 128;
+inline constexpr int kAreas = 8;
 // Scrolls ($7E:CD20) holds one byte per screen
 inline constexpr int kMaxScreens = 50;
 
@@ -66,7 +76,6 @@ inline constexpr std::uint8_t kTravelLeft = 1;
 // bit 7 set ($84:8B55), and the save station, whose load point lives in the load-station table
 inline constexpr std::uint16_t kScrollPlm = 0xB703;
 inline constexpr std::uint16_t kSolidScrollPlm = 0xB707;
-inline constexpr std::uint16_t kSaveStationPlm = 0xB76F;
 inline constexpr std::uint8_t kScrollListEnd = 0x80;
 inline constexpr std::uint16_t kPlmEntrySize = 6;
 inline constexpr std::uint16_t kEnemyEntrySize = 16;
@@ -149,6 +158,15 @@ class Layout final {
 			local = std::max(Seam(column), local - kAddedBlocks);
 		}
 		return column * kScreenBlocks + local;
+	}
+
+	// the original screen column of each new one
+	std::vector<std::uint8_t> MapColumns() const {
+		std::vector<std::uint8_t> columns;
+		for (int column = 0; column < _width; column++) {
+			columns.insert(columns.end(), Widened(column) ? 2 : 1, static_cast<std::uint8_t>(column));
+		}
+		return columns;
 	}
 
 	// the new scroll indices of an original one: two for a widened screen
@@ -315,7 +333,7 @@ class Widener final {
 		_out.resize(kExpandedSize, kFreeByte);
 	}
 
-	std::vector<std::uint8_t> Run() {
+	WideRooms::Widened Run() {
 		std::map<std::uint16_t, std::pair<const Room *, Layout>> candidates;
 		std::size_t looksOneScreen = 0;
 		for (const Room &room : _rooms.Rooms()) {
@@ -337,8 +355,10 @@ class Widener final {
 			}
 		}
 		DropShared(candidates);
+		WideRoomMap::Columns mapColumns;
 		for (const auto &[header, candidate] : candidates) {
 			Widen(*candidate.first, candidate.second);
+			mapColumns.emplace(header, candidate.second.MapColumns());
 		}
 		ClearEnemyBg2TransferOnRoomLoad();
 		lucent::info("wide-rooms", "widened {} of {} rooms with a screen that looks like the whole room", candidates.size(),
@@ -350,7 +370,7 @@ class Widener final {
 			}
 			lucent::info("wide-rooms", "left native, {}: {}{}", reason, headers.size(), list);
 		}
-		return std::move(_out);
+		return WideRooms::Widened{.Rom = std::move(_out), .MapColumns = std::move(mapColumns)};
 	}
 
   private:
@@ -488,11 +508,6 @@ class Widener final {
 				!IsEmptyCode(_rom, _rom.Word(kRoomBank, state + kStateMainCode))) {
 				return "room code";
 			}
-			for (std::uint16_t entry : PlmEntries(_rom, _rom.Word(kRoomBank, state + kStatePlms))) {
-				if (_rom.Word(kRoomBank, entry) == kSaveStationPlm) {
-					return "a save station";
-				}
-			}
 			if (VerticalExitInWidenedScreen(room, layout, Level(state))) {
 				return "a floor, ceiling or elevator door in a widened screen";
 			}
@@ -570,6 +585,7 @@ class Widener final {
 			ShiftPlms(room, _rom.Word(kRoomBank, state + kStatePlms), layout);
 			ShiftEnemies(_rom.Word(kRoomBank, state + kStateEnemies), layout);
 		}
+		ShiftLoadStations(room, layout);
 		for (std::uint16_t door : room.Entries) {
 			int screen = std::min<int>(_rom.Byte(kDoorBank, door + kDoorScreenX), layout.Width() - 1);
 			bool rightWall = (_rom.Byte(kDoorBank, door + kDoorDirection) & 0x03) == kTravelLeft;
@@ -583,6 +599,31 @@ class Widener final {
 			if (capX != 0) {
 				Put(kDoorBank, door + kDoorCapX, static_cast<std::uint8_t>(layout.BlockX(capX)));
 			}
+		}
+	}
+
+	// Samus loads at her station's new x, as far into the view as before, the camera kept in the room
+	void ShiftLoadStations(const Room &room, const Layout &layout) {
+		std::uint16_t list = _rom.Word(kLoadStationBank, kLoadStationLists + (2 * room.Area));
+		std::uint16_t end = kLoadStationListsEnd;
+		for (int area = 0; area < kAreas; area++) {
+			std::uint16_t other = _rom.Word(kLoadStationBank, kLoadStationLists + (2 * area));
+			if (other > list && other < end) {
+				end = other;
+			}
+		}
+		for (std::uint16_t entry = list; entry + kLoadStationSize <= end; entry += kLoadStationSize) {
+			if (_rom.Word(kLoadStationBank, entry) != room.Header) {
+				continue;
+			}
+			auto offset = static_cast<std::int16_t>(_rom.Word(kLoadStationBank, entry + kLoadStationSamusX));
+			int samusX = _rom.Word(kLoadStationBank, entry + kLoadStationScreenX) + kLoadStationSamusFromScreen + offset;
+			int newSamusX = layout.PixelX(samusX);
+			int screenX =
+				std::clamp(newSamusX - kLoadStationSamusFromScreen - offset, 0, (layout.NewWidth() - 1) * kScreenBlocks * kBlockPixels);
+			PutWord(kLoadStationBank, entry + kLoadStationScreenX, static_cast<std::uint16_t>(screenX));
+			PutWord(kLoadStationBank, entry + kLoadStationSamusX,
+					static_cast<std::uint16_t>(newSamusX - kLoadStationSamusFromScreen - screenX));
 		}
 	}
 
@@ -764,7 +805,7 @@ class Widener final {
 };
 } // namespace
 
-std::vector<std::uint8_t> WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) {
+WideRooms::Widened WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) {
 	return Widener(rom, rooms).Run();
 }
 } // namespace schmidt

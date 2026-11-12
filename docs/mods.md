@@ -66,8 +66,10 @@ frame in game state 8 (`$82:8B44`): Samus's low position bytes are set to where 
 leaves her (the transition keeps them), then `DoorPointer` = the entry door,
 `DoorTransitionFunction` = `$E17D`, game state 9. Samus's frame handlers (`$0A42/$0A44`) get the
 pair `SamusCode_01_UnlockSamus` (`$90:F117`) sets, `$E695/$E725`, so a warp from the Ceres start
-(`SamusCode_08` locks her) leaves her free to move. Two fix-ups for doors that do not normally
-lead there:
+(`SamusCode_08` locks her) leaves her free to move. A warp to a room outside Ceres sets
+`LoadingGameState` (`$7E:D914`) to `$05` as the Ceres escape does, so a game saved after it loads
+at its station rather than at the Ceres start. Two fix-ups for doors that do not normally lead
+there:
 
 - changing area: `A` gets the door's area-change flag `$40` at `$82:DFAC` and `$82:DFBD`, so the
   game saves the old area's explored map and loads the new one's;
@@ -187,17 +189,23 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
   - PLMs and the enemy population move by the block map.
   - Door entries get the new cap x and screen x, the right half for a right-wall door of a
     widened screen.
+  - Load-station entries (`$80:C4B5`, one list per area, read by `$80:C437`) of a widened room
+    put Samus at her old x through the block map, with the camera as far left of her as before,
+    kept inside the room.
 
 A room is left native, and reported once at load with its reason, when:
 
 - a floor, ceiling or elevator door is in a widened screen (Samus's x carries through those);
 - door code on the way in does more than store scrolls, or room setup or main code is not an
   RTS;
-- it has a save station, whose load point lives in the load-station table;
 - its PLM or enemy list is shared with a native room;
 - it would have more than the 50 screens `Scrolls` holds.
 
-The report reads: widened 49 of 88 rooms with a screen that looks like the whole room.
+The report reads: widened 68 of 88 rooms with a screen that looks like the whole room.
+
+Save rooms check: Kraid's side save room (`$A734`, Brinstar room 37) with `--wide-rooms`. Its
+station moves one screen right; save there, then load slot A from the file select. Samus loads in
+the station's capsule at x 384 with the camera at 256.
 
 **Enemy BG2 upload.** `LoadEnemies` (`$A0:8A1E`) resets `EnemyBG2TilemapSize` but not
 `RequestEnemyBG2TilemapTransferFlag` (`$0E1E`). A boss that draws into BG2 (Crocomire, Kraid,
@@ -209,8 +217,13 @@ does. So the mod retargets `LoadEnemies`' `STZ $179E` (`$A0:8A4F`, a word nothin
 `--wide-rooms`. The frame's VRAM dump (`frame_<n>.vram`) holds the library tilemap at `$4800`
 (`$19E2...` on row 10), not CHR, and the room shows rock to its left edge.
 
-The pause map and the minimap still hold the room as one tile, so the screen to its right is
-marked explored.
+**Map.** The map keeps a widened room at its one-tile size. `WideRooms::Widen` returns, for each
+widened room, the original screen column of every new column, and `WideRoomMap`
+(`src/mods/wide_room_map.*`, scope `wide-rooms`) swaps it into A where the game has just turned
+Samus's x into a screen column, before adding the room's map x (`ADC $07A1`): the minimap
+(`$90:A94A`), the pause map's Samus icon (`$82:B9D8`) and the pause and file-select map scrolling
+(`$82:9E44`, `$82:9047`). Check: Crateria Save Room with `--wide-rooms`, in either half; the
+minimap and the pause map show only the save room's tile, with Samus on it.
 
 Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--aspect 16:9
 --wide-rooms`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256

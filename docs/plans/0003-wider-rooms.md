@@ -51,14 +51,14 @@ it. It is independent of `--aspect`, but most useful with it.
 
 Phase 1 is done for the Green Brinstar Beetom Room (`docs/mods.md`, check there). The rule is
 now "widen screen column c" and covers the rooms that only look like one screen: 49 of 88
-candidate rooms are widened. Left native: 16 with a floor, ceiling or elevator door in a widened
-screen, 19 with a save station, 3 with room code, and 1 whose door code does more than set
-scrolls. A scroll PLM opening a hidden screen works in play, downward in Construction Zone and sideways
+candidate rooms are widened. Save rooms are widened too: their load-station entries move with
+the station (68 of 88). Left native: 16 with a floor, ceiling or elevator door in a widened
+screen, 3 with room code, and 1 whose door code does more than set scrolls. A scroll PLM opening a hidden screen works in play, downward in Construction Zone and sideways
 into the 16:9 margin in Brinstar Reserve Tank Room (`docs/mods.md`). A wide-rooms warp scan of
 all 261 rooms shows every widened room drawn whole, with no repeated objects; it found and fixed
-a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. Open: the map's extra explored tile (the minimap and the pause
-map place Samus by `x / 256` against the room's one-tile map position), and save rooms, through
-the load-station table.
+a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. The map keeps each widened room at its one tile (`WideRoomMap`). Open: the 16 rooms with a
+floor, ceiling or elevator door in a widened screen, the 3 with room code, Oasis `$D48E`, and the
+Yoink Room warp placement.
 
 ## Rooms that look like one screen
 
