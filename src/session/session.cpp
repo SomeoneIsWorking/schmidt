@@ -29,10 +29,11 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 	return FrameCapture(*config.CaptureDirectory);
 }
 
-snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp) {
+snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors) {
 	snesport::NativeOverrideRegistry registry;
 	cutsceneSkip.Register(registry);
 	roomWarp.Register(registry);
+	fastDoors.Register(registry);
 	return registry;
 }
 
@@ -41,6 +42,9 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	if (!config.Faithful) {
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
+	}
+	if (config.FastDoors) {
+		runtime.ActiveOverrideScopes.emplace_back(FastDoors::kScope);
 	}
 	return runtime;
 }
@@ -83,7 +87,7 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _program(Program(config, rom)), _rooms(RoomCatalog::FromRom(_program)),
-	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp)), _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine),
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors)), _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine),
 	  _video(config.Hidden, Margin(config)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _pacer(Loaded(_machine, _program).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
 	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)),

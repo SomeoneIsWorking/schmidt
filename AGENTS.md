@@ -10,7 +10,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
   addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
-  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod on (`--aspect 16:9 --wide-rooms`), installed per
+  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod on (`--aspect 16:9 --wide-rooms --fast-doors`), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   prefix comes from snesport's `tools/deps.py`).
@@ -22,6 +22,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   user's session; input scripts are documented in `src/session/input_script.h`.
 - Wide rooms: `--wide-rooms` (`SCHMIDTH_WIDE_ROOMS`) widens the one-screen rooms; check in
   `docs/mods.md`.
+- Fast doors: `--fast-doors` (`SCHMIDTH_FAST_DOORS`); check in `docs/mods.md`.
 - Widescreen: `--aspect 16:9|21:9` on the executable (`SCHMIDTH_ASPECT`); how to check it is in
   `docs/widescreen.md`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K

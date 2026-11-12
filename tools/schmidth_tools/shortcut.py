@@ -9,7 +9,7 @@ from schmidth_tools import paths
 
 NAME = "schmidth"
 # the mods that are off unless asked for; the shortcut is the maintainer's test launch, so it turns them all on
-MOD_ARGUMENTS = ("--aspect", "16:9", "--wide-rooms")
+MOD_ARGUMENTS = ("--aspect", "16:9", "--wide-rooms", "--fast-doors")
 
 
 def _entry() -> str:

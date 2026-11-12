@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: Faster room transitions and elevators
-status: active (phase 1)
+status: active (phase 3)
 created: 2026-11-12
 ---
 
@@ -38,3 +38,9 @@ the room looks the same once it has faded in.
 2. Fast doors: same rooms, same Samus position and the same first gameplay frame after fade-in,
    in fewer frames.
 3. Fast elevators: the ride and the wait.
+
+## Progress
+
+Phases 1 and 2 are done for horizontal and downward doors (`docs/mods.md`): fades from 40
+frames to 8 each, the scroll at two steps a frame, a crossing from 164 frames to 82. The rest
+of a crossing waits on `$82:E3C0`'s tile loads. Next: an upward door, then elevators.

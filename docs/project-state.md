@@ -15,6 +15,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
 | S009 | Wide rooms: one-screen rooms widened to two screens | partial | S001 | G002 |
+| S010 | Fast doors: door fades and scroll in half the frames | partial | S001 | G002 |
 
 ## Current focus
 
@@ -62,7 +63,8 @@ Partial (plan 0003, `docs/mods.md`): `--wide-rooms`, an optional mod, widens 49 
 with a screen that looks like the whole room (1x1 rooms, and lone screens behind hidden ones),
 and the rest are reported with their reasons. In Construction Zone, breaking the shot-block floor fires the moved
 scroll PLM, which opens the hidden lower screen in the widened layout at 4:3 and 16:9 (frames
-looked at). Not yet seen: a hidden screen opening sideways into a 16:9 margin. In the Green Brinstar Beetom Room at 16:9, with scripted input
+looked at), and in Brinstar Reserve Tank Room the hidden screen opens sideways into the 16:9
+margin. In the Green Brinstar Beetom Room at 16:9, with scripted input
 and the frames looked at, both doors lead out and back in, the camera scrolls across both
 screens, and the pit and Beetoms sit centred. The other 38 rooms have not been looked at yet.
 Known: the map marks the tile right of a widened room explored.
@@ -75,3 +77,9 @@ in main gameplay with the room drawn whole and no garbage tiles (every sheet loo
 the way: the common room elements after Kraid's room, and entry doors whose coordinates belong to
 another room or carry no cap. In about a dozen rooms Samus lands in a wall
 ([0002](issues/0002-warp-placement.md), wontfix: the warp is for checking rooms, not playing).
+
+### S010
+
+Partial (plan 0004, `docs/mods.md`): `--fast-doors` halves a horizontal and a downward door
+crossing with the same first gameplay frame. Not yet seen: an upward door and an elevator;
+elevators keep their ride and wait (plan 0004 phase 3).

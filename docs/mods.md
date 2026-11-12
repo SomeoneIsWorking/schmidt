@@ -94,6 +94,28 @@ stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new ga
 judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod; each capture also writes
 `frame_<n>.vram`, the PPU's VRAM, next to its WRAM and DSP dumps.
 
+## Fast doors (`--fast-doors`)
+
+`--fast-doors` (`SCHMIDTH_FAST_DOORS`, scope `fast-doors`, refused with `--faithful`), `FastDoors`
+(`src/mods/fast_doors.*`). Two native overrides; every step they take is the game's own, so the
+transition ends in the same state:
+
+- **Fades.** `Advance_GradualColorChange_ofAllPalettes` (`$82:DA02`) in game state `$0B` runs
+  natively, two steps a call. It follows the guest's recurrence exactly (`$82:DA4A`/`$82:DAA6`:
+  8.8 fixed point, the hardware divide, DP `$12`/`$14` left as the guest leaves them) and keeps
+  the reset call that ends a fade. In the guest each step recomputes 256 colours and takes about
+  three frames, so a fade drops from 40 frames to 8.
+- **Scroll.** At `DoorTransitionScrolling`'s RTL (`$80:AE75`, run from the IRQ) the pass jumps
+  back to `$80:AE4E` once, so each frame scrolls two 4-pixel steps. The first pass, which draws
+  the new room's edge row on vertical doors, is never repeated, and neither is the finishing one.
+  The scroll then waits on the tile loads in `$82:E3C0` (38 frames).
+
+Check: the debug warp into Brinstar Reserve Tank Room (a horizontal door) takes 164 frames from
+game state 9 to 8 without the mod and 82 with it, and into Crocomire's Room (a downward door) 225
+and 140. The first gameplay frame has the same palettes, Samus position and layer positions. Its
+picture is identical for the horizontal door; for the downward door only the animated lava
+differs, since fewer frames have passed.
+
 ## Wide rooms (`--wide-rooms`)
 
 `WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDTH_WIDE_ROOMS`) is an optional mod, off unless

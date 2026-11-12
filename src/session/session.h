@@ -8,6 +8,7 @@
 #include "host/input.h"
 #include "host/video_output.h"
 #include "mods/cutscene_skip.h"
+#include "mods/fast_doors.h"
 #include "mods/room_warp.h"
 #include "rom/rom_image.h"
 #include "save/battery_save.h"
@@ -45,6 +46,7 @@ class Session final {
 	RoomCatalog _rooms;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;
+	FastDoors _fastDoors;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;

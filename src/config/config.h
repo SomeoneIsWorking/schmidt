@@ -30,6 +30,8 @@ struct Config final {
 	std::optional<double> Aspect;
 	// one-screen rooms widened to two screens (docs/plans/0003-wider-rooms.md)
 	bool WideRooms = false;
+	// door fades and scrolling at twice the steps per frame (docs/plans/0004-fast-transitions.md)
+	bool FastDoors = false;
 
 	static Config Load(int argc, char **argv);
 };
