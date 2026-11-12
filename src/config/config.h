@@ -28,6 +28,8 @@ struct Config final {
 	std::set<std::uint64_t> CaptureFrames;
 	// the picture's width over height; the original 4:3 when unset
 	std::optional<double> Aspect;
+	// one-screen rooms widened to two screens (docs/plans/0003-wider-rooms.md)
+	bool WideRooms = false;
 
 	static Config Load(int argc, char **argv);
 };

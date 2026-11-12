@@ -24,6 +24,9 @@ struct Room final {
 	std::uint8_t EntryDirection = 0;
 	std::uint8_t EntryCapX = 0;
 	std::uint8_t EntryCapY = 0;
+	// every door entry into this room, and every door in its own door list
+	std::vector<std::uint16_t> Entries;
+	std::vector<std::uint16_t> Exits;
 };
 
 // Every room reachable through doors from the Landing Site and the Ceres start, ordered by area

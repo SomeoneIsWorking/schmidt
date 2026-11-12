@@ -1,0 +1,70 @@
+---
+id: 0003
+title: Wider rooms
+status: active (phase 1)
+created: 2026-11-12
+---
+
+# Wider rooms
+
+## Request
+
+The user, 2026-11-12: "I also want a mod where rooms that are designed for 4:3 get widened",
+and, asked how far: "Really wider rooms". The room itself gains columns Samus can walk into.
+The camera, scroll limits, doors, enemies and items all move with it. It is more than extra
+scenery in the margins.
+
+## Which rooms
+
+A room one screen (16 blocks, 256 px) wide never scrolls sideways, so at 16:9 or 21:9 its margins
+are matte (`docs/widescreen.md`). 106 of the 258 reachable rooms are one screen wide. 69 of those
+are also one screen high, and the rest are vertical shafts. Phase 1 takes the 1x1 rooms. Shafts
+come later, because widening one changes how it plays.
+
+## Design: a data transform of the ROM
+
+The game code stays as it is. Before `Machine::LoadRom`, one owner (`src/mods/wide_rooms`)
+rewrites the room data in the player's ROM image. It works only on the bytes in memory, never
+on the file. A widened room is two screens wide:
+
+- **Level data** (layer 1, BTS, custom background). Each row keeps its edge column (wall or
+  door) at the new edge. The original interior stays centred, eight blocks in from each side.
+  The new columns repeat the first interior column next to each wall, so floors and ceilings run
+  on to the moved walls. The data is recompressed with the game's own LZ format (`$80:B119`) and
+  placed in ROM space past the original 3 MB image.
+- **Room header.** The width byte becomes 2, and the scroll table gains the second column of
+  screens, in free space in bank `$8F`.
+- **Positions.**
+  - PLMs (items, door caps, scroll PLMs): block x + 8; caps on the right wall + 16.
+  - Enemy population: x + 128 px.
+  - Door definitions that enter the room through its right wall: x screen + 1, cap x + 16.
+  - The left wall stays at x 0, so doors through it need no change.
+- **Residue.** Room setup and main code that hardcodes a coordinate (elevators, cutscene
+  rooms) is not data, so the transform cannot move it. Each such room is left native and listed
+  by the owner's report. It is widened only once its code is understood.
+
+The map keeps the original one-tile room. The mod is a gameplay change, so `--faithful` refuses
+it. It is independent of `--aspect`, but most useful with it.
+
+## Progress
+
+Phase 1 is done for the Green Brinstar Beetom Room (`docs/mods.md`, check there), and the rule
+already widens 39 of the 70 1x1 rooms. Left native: 9 with a floor or ceiling door, 19 with a
+save station, 3 with room code. Open: the map's extra explored tile (the minimap and the pause
+map place Samus by `x / 256` against the room's one-tile map position), and save rooms, through
+the load-station table.
+
+## Phases
+
+1. **One room.** RE the room-load data path:
+   - `LoadRoomHeader` `$82:DE6F`, `LoadStateHeader` `$82:DEF2`, `LoadLevelDataAndOtherThings`
+     `$82:E7D3`
+   - the PLM population and `SpawnRoomPLM`
+   - the enemy population, the door definition `LoadDoorHeader` `$82:DE12`, and the scroll table
+
+   Then widen one 1x1 room with a left and a right door, and prove it in the running product at
+   16:9: walk through it, both doors work, items and enemies sit where they belong, and the
+   camera scrolls inside the room.
+2. **All 1x1 rooms**, through the warp scan. The owner reports every room it left native, and
+   why.
+3. **Shafts** and the other one-screen-wide rooms, if the user wants them after playing phase 2.

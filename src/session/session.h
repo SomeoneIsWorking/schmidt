@@ -40,6 +40,8 @@ class Session final {
 
   private:
 	const Config &_config;
+	// the ROM image the machine runs: the player's, or with the room mods applied
+	std::vector<std::uint8_t> _program;
 	RoomCatalog _rooms;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;

@@ -1,6 +1,7 @@
 #include "session/session.h"
 
 #include "game/guest_ram.h"
+#include "mods/wide_rooms.h"
 #include "widescreen/view_width.h"
 
 #include <SDL3/SDL.h>
@@ -65,17 +66,24 @@ int Margin(const Config &config) {
 	return config.Aspect ? MarginFor(*config.Aspect) : 0;
 }
 
-snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
-	machine.LoadRom(rom.Bytes());
+std::vector<std::uint8_t> Program(const Config &config, const RomImage &rom) {
+	if (!config.WideRooms) {
+		return rom.Bytes();
+	}
+	return WideRooms::Widen(rom.Bytes(), RoomCatalog::FromRom(rom.Bytes()));
+}
+
+snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8_t> program) {
+	machine.LoadRom(program);
 	return machine;
 }
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _rooms(RoomCatalog::FromRom(rom.Bytes())), _overrides(MakeOverrides(_cutsceneSkip, _roomWarp)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine), _video(config.Hidden, Margin(config)),
-	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
+	: _config(config), _program(Program(config, rom)), _rooms(RoomCatalog::FromRom(_program)),
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp)), _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine),
+	  _video(config.Hidden, Margin(config)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
+	  _pacer(Loaded(_machine, _program).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
 	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)),
 	  _frame(static_cast<std::size_t>(snesport::kFrameWidth + 4 * Margin(config)) * snesport::kFrameHeight * 4) {
 	_machine.SetMargins(Margin(config), [this](const snesport::MarginPixel &pixel) {

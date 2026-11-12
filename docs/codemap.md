@@ -7,6 +7,8 @@ modules never see each other; `session` wires them.
 - `src/config/config.*` — `Config`: command line over `SCHMIDTH_*` environment, read once.
 - `src/rom/rom_image.*` — ROM resolution (argument, `SCHMIDTH_ROM`, drop-in beside the
   executable) and identity by SHA-256 against the known builds.
+- `src/rom/lorom.*` — `LoRom`: bank:address to file offset and reads of the ROM image.
+- `src/rom/lz.*` — the game's compression format (`$80:B119`): decompress, and compress with fills and literals.
 - `src/session/session.*` — the frame loop: input to the machine, run a frame, capture, present,
   audio, fast-forward (emulated frames per presented frame).
 - `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
@@ -19,6 +21,7 @@ modules never see each other; `session` wires them.
 - `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
+- `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — margin columns for an aspect ratio at the 8:7 pixel shape (`docs/widescreen.md`).
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).

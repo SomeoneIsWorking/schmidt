@@ -14,6 +14,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S005 | Fast-forward hold (Tab, right trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
+| S009 | Wide rooms: one-screen rooms widened to two screens | partial | S001 | G002 |
 
 ## Current focus
 
@@ -54,6 +55,14 @@ unskipped landing frame. Not seen through a real Ceres escape yet.
 
 Verified (`docs/saves.md`): a new game written to slot A on entering Ceres is offered at the next
 run's file select (SAMUS A, energy 99); a run with an empty save directory shows NO DATA.
+
+### S009
+
+Partial (plan 0003, `docs/mods.md`): `--wide-rooms` widens 39 of the 70 1x1 rooms, and the rest
+are reported with their reasons. In the Green Brinstar Beetom Room at 16:9, with scripted input
+and the frames looked at, both doors lead out and back in, the camera scrolls across both
+screens, and the pit and Beetoms sit centred. The other 38 rooms have not been looked at yet.
+Known: the map marks the tile right of a widened room explored.
 
 ### S007
 

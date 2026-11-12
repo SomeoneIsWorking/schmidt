@@ -1,6 +1,7 @@
 # Mods
 
-Title-owned native overrides that change the game on purpose (`src/mods/`). Each registers
+Title-owned changes to the game, made on purpose (`src/mods/`): native overrides, and one ROM
+data transform (wide rooms). Each registers
 in the session's `NativeOverrideRegistry` under its own scope; `Session` activates every mod
 scope unless `Config::Faithful` (`--faithful`, `SCHMIDTH_FAITHFUL`) is set. `tools/oracle.py`
 always runs faithful.
@@ -53,7 +54,9 @@ released (`Input::SuppressHeld`). The menu is off in faithful mode.
 `RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
 frame in game state 8 (`$82:8B44`): Samus's low position bytes are set to where touching that door
 leaves her (the transition keeps them), then `DoorPointer` = the entry door,
-`DoorTransitionFunction` = `$E17D`, game state 9. Two fix-ups for doors that do not normally
+`DoorTransitionFunction` = `$E17D`, game state 9. Samus's frame handlers (`$0A42/$0A44`) get the
+pair `SamusCode_01_UnlockSamus` (`$90:F117`) sets, `$E695/$E725`, so a warp from the Ceres start
+(`SamusCode_08` locks her) leaves her free to move. Two fix-ups for doors that do not normally
 lead there:
 
 - changing area: `A` gets the door's area-change flag `$40` at `$82:DFAC` and `$82:DFBD`, so the
@@ -79,3 +82,40 @@ stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new ga
 (`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
 judged by looking at the sheets.
+
+## Wide rooms (`--wide-rooms`)
+
+`WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDTH_WIDE_ROOMS`, refused with `--faithful`) rewrites
+the room data in the ROM image before `Machine::LoadRom`, never the file. The game's code is
+unchanged (`docs/plans/0003-wider-rooms.md`). Each 1x1 room becomes 2x1:
+
+- **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
+  the format of `$80:B119`). Each row keeps its two edge columns (door and door shell) at the new
+  edges, centres the original interior 8 blocks in, and repeats the first interior column on
+  each side out to the walls. The result is recompressed into the fourth megabyte the image is
+  expanded to (banks `$E0-$FF`).
+- **Room header and scroll table.** The header's width becomes 2. A scroll table is copied to
+  two screens in bank `$8F`'s free space from `$E99A`.
+- **Positions.**
+  - PLMs: block x + 8, edge columns + 16 on the right.
+  - Enemy population: the same shift, in pixels.
+  - Door entries through the right wall: screen x 1, cap x + 16.
+
+A room is left native, and reported once at load with its reason, when:
+
+- it has a door in the floor or ceiling, or an elevator (Samus's x carries through those);
+- door code runs on the way in, or room setup or main code is not an RTS;
+- it has scroll PLMs (`$B703`, `$B707`, `$B6FF`), which index the scroll table by screen, or a
+  save station, whose load point lives in the load-station table;
+- its PLM or enemy list is shared with a native room.
+
+The report reads: widened 39 of 70 one-screen rooms.
+
+The pause map and the minimap still hold the room as one tile, so the screen to its right is
+marked explored.
+
+Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--aspect 16:9
+--wide-rooms`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256
+to 0 as she walks left, past the centred pit and the Beetoms, to the left door at the new edge.
+Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, Green Brinstar
+Main Shaft `$9AD9`), and walking back in through the left door works too.

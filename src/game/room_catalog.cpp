@@ -130,6 +130,8 @@ RoomCatalog RoomCatalog::FromRom(std::span<const std::uint8_t> rom) {
 		room.EntryDirection = image.Byte(kDoorBank, room.EntryDoor + 3) & 0x03;
 		room.EntryCapX = image.Byte(kDoorBank, room.EntryDoor + 4);
 		room.EntryCapY = image.Byte(kDoorBank, room.EntryDoor + 5);
+		room.Entries = doors;
+		room.Exits = DoorsOf(image, header);
 		catalog._rooms.push_back(room);
 	}
 	std::ranges::sort(catalog._rooms, [](const Room &left, const Room &right) {

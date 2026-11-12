@@ -48,6 +48,7 @@ void ApplyEnvironment(Config &config) {
 	}
 	config.Hidden = lucent::config::flag("HIDDEN");
 	config.Faithful = lucent::config::flag("FAITHFUL");
+	config.WideRooms = lucent::config::flag("WIDE_ROOMS");
 	if (lucent::config::present("ASPECT")) {
 		config.Aspect = ParseAspect(lucent::config::text("ASPECT"));
 	}
@@ -92,6 +93,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.SaveDirectory = std::filesystem::path(value());
 		} else if (argument == "--aspect") {
 			config.Aspect = ParseAspect(value());
+		} else if (argument == "--wide-rooms") {
+			config.WideRooms = true;
 		} else if (argument == "--capture") {
 			config.CaptureFrames = ParseFrameList(value());
 		} else {
@@ -103,6 +106,9 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	}
 	if (config.Aspect && config.Faithful) {
 		throw std::invalid_argument("--aspect widens the picture, which --faithful turns off");
+	}
+	if (config.WideRooms && config.Faithful) {
+		throw std::invalid_argument("--wide-rooms changes the rooms, which --faithful turns off");
 	}
 	if (!config.CaptureFrames.empty() && !config.CaptureDirectory) {
 		throw std::invalid_argument("--capture needs --capture-dir");
