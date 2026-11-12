@@ -3,3 +3,5 @@ scratch/
 env-assets/
 *.sfc
 *.smc
+__pycache__/
+*.py[cod]
