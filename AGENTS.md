@@ -9,6 +9,9 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - The only accepted ROM is Super Metroid (Japan, USA) (En,Ja), sha256 `12b77c4b…ca72`
   (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
   addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.
+- Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
+  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it, installed per
+  machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   prefix comes from snesport's `tools/deps.py`).
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
