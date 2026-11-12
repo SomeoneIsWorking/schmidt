@@ -112,6 +112,10 @@ snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &ca
 	lucent::info("mods", "warp to {} room {:02X} (${:04X}) through door ${:04X}{}", RoomCatalog::AreaName(_requested->Area),
 				 _requested->Index, _requested->Header, _requested->EntryDoor, _crossingArea ? ", changing area" : "");
 	PlaceAtDoor(call, *_requested);
+	// the Ceres escape is what moves a game on to Zebes; a warp out of Ceres does the same
+	if (_requested->Area != guest::kAreaCeres) {
+		call.WriteWord(guest::kLoadingGameState, guest::kLoadingMain);
+	}
 	call.WriteWord(guest::kSamusFrameHandlerAlfa, kUnlockedFrameHandlerAlfa);
 	call.WriteWord(guest::kSamusFrameHandlerBeta, kUnlockedFrameHandlerBeta);
 	call.WriteWord(guest::kDoorPointer, _requested->EntryDoor);

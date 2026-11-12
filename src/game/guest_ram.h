@@ -61,6 +61,11 @@ inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;
 inline constexpr std::uint8_t kFirstDeathState = 0x13;
 inline constexpr std::uint8_t kLastDeathState = 0x1A;
 
+// where loading a save starts: $05 the save's load station, $1F Ceres; saved with the game
+inline constexpr std::uint32_t kLoadingGameState = 0x7ED914;
+inline constexpr std::uint16_t kLoadingMain = 0x05;
+inline constexpr std::uint8_t kAreaCeres = 6;
+
 inline bool InMainGameplay(const snesport::Machine &machine) {
 	return machine.Peek(kGameState) == kStateMainGameplay;
 }
