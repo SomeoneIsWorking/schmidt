@@ -44,6 +44,9 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
 
 1. **Run the game.** Super Metroid boots and plays on `shared/snesport` from the player's ROM,
    compared against an emulator oracle (dynarec-port). The ROM's identity is checked first.
+   snesport runs the ROM itself, on Mesen's 65816 core with native overrides by guest address.
+   There is never a static recompilation: SMRecomp's snesrecomp approach is not taken, only its
+   widescreen design.
 2. **Widen the renderer** for items 1, 3 and 5, in the starting rooms, checked against the
    original at 4:3.
 3. **Widen the simulation** for item 2, then the bosses for item 4.
