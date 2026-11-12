@@ -11,16 +11,19 @@ find_package(SDL3 3.4 REQUIRED CONFIG)
 add_executable(schmidth
 	src/app/main.cpp
 	src/config/config.cpp
+	src/game/room_catalog.cpp
 	src/host/audio_output.cpp
 	src/host/frame_capture.cpp
 	src/host/input.cpp
 	src/host/video_output.cpp
 	src/mods/cutscene_skip.cpp
+	src/mods/room_warp.cpp
 	src/rom/rom_image.cpp
 	src/save/battery_save.cpp
 	src/session/frame_pacer.cpp
 	src/session/input_script.cpp
 	src/session/session.cpp
+	src/ui/debug_menu.cpp
 )
 target_compile_features(schmidth PRIVATE cxx_std_20)
 target_include_directories(schmidth PRIVATE src)

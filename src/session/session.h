@@ -2,15 +2,18 @@
 #define SCHMIDTH_SESSION_SESSION_H
 
 #include "config/config.h"
+#include "game/room_catalog.h"
 #include "host/audio_output.h"
 #include "host/frame_capture.h"
 #include "host/input.h"
 #include "host/video_output.h"
 #include "mods/cutscene_skip.h"
+#include "mods/room_warp.h"
 #include "rom/rom_image.h"
 #include "save/battery_save.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
+#include "ui/debug_menu.h"
 
 #include <snesport/machine.h>
 
@@ -20,7 +23,10 @@
 #include <vector>
 
 namespace schmidth {
-// One run of the game: the machine, its host outputs, input and the frame loop.
+// One run of the game: the machine, its host outputs, input, the debug menu and the frame loop.
+// A session frame is one presented frame: one emulated frame, none while the debug menu pauses
+// the game, kFastForwardRatio while fast-forward is held. Scripts, captures and --frames count
+// session frames.
 class Session final {
   public:
 	// emulated frames per presented frame while fast-forward is held
@@ -32,12 +38,15 @@ class Session final {
 
   private:
 	const Config &_config;
+	RoomCatalog _rooms;
 	CutsceneSkip _cutsceneSkip;
+	RoomWarp _roomWarp;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;
+	DebugMenu _menu;
 	FramePacer _pacer;
 	BatterySave _save;
 	std::optional<InputScript> _script;
@@ -47,9 +56,12 @@ class Session final {
 	std::uint16_t _heldButtons = 0;
 	std::uint64_t _frameIndex = 0;
 
+	void PushScriptKeys() const;
 	bool PollEvents();
+	void HandleMenu(const SDL_Event &event);
 	bool FramesRemain() const;
 	void StepFrame(bool audible);
+	void Present();
 	void ApplyButtons(std::uint16_t buttons);
 };
 } // namespace schmidth

@@ -16,7 +16,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   prefix comes from snesport's `tools/deps.py`).
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
   [--input script.txt] [--faithful]` writes PNGs to `scratch/<name>/`; `--faithful` turns the
-  mods off (`docs/mods.md`). Each run saves to `scratch/<name>/save`, emptied first unless
+  mods off (`docs/mods.md`). Captures also write `screen_<n>.png`, the window as shown,
+  overlays included. Each run saves to `scratch/<name>/save`, emptied first unless
   `--save-dir` is given (`docs/saves.md`). The run is a hidden window on the
   user's session; input scripts are documented in `src/session/input_script.h`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K

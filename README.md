@@ -18,3 +18,4 @@ Saves live in the per-user data directory (`~/.config/schmidth/super-metroid.srm
 | Start / Select | Enter / right Shift | start / back |
 | Fast-forward (hold, 4x, muted) | Tab | right trigger |
 | Skip a cutscene (intro, Ceres) | Start | start |
+| Debug menu: warp to any room | F1 | left stick button |

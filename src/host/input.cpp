@@ -122,5 +122,6 @@ void Input::Handle(const SDL_Event &event) {
 	default:
 		break;
 	}
+	_suppressed &= _keyboard | _gamepadButtons;
 }
 } // namespace schmidth

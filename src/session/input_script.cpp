@@ -69,9 +69,27 @@ InputScript InputScript::Load(const std::filesystem::path &path) {
 		if (!(fields >> buttons)) {
 			throw std::invalid_argument("input script line has no buttons: " + line);
 		}
+		if (buttons == "key") {
+			std::string name;
+			SDL_Keycode key = fields >> name ? SDL_GetKeyFromName(name.c_str()) : SDLK_UNKNOWN;
+			if (key == SDLK_UNKNOWN) {
+				throw std::invalid_argument("input script line names no known key: " + line);
+			}
+			script._keys.emplace(frame, key);
+			continue;
+		}
 		script._changes[frame] = ParseButtons(buttons, line);
 	}
 	return script;
+}
+
+std::vector<SDL_Keycode> InputScript::KeysAt(std::uint64_t frame) const {
+	std::vector<SDL_Keycode> keys;
+	auto [first, last] = _keys.equal_range(frame);
+	for (auto entry = first; entry != last; ++entry) {
+		keys.push_back(entry->second);
+	}
+	return keys;
 }
 
 std::uint16_t InputScript::ButtonsAt(std::uint64_t frame) const {

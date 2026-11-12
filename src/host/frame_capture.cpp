@@ -31,7 +31,8 @@ void WriteWram(const std::filesystem::path &path, const snesport::Machine &machi
 }
 } // namespace
 
-void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine) const {
+void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine,
+						 SDL_Surface &screen) const {
 	std::filesystem::path path = _directory / std::format("frame_{:06}.png", frame);
 	WriteWram(_directory / std::format("frame_{:06}.wram", frame), machine);
 	// SDL reads the pixels only; the surface does not own or modify them
@@ -44,6 +45,10 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	SDL_DestroySurface(surface);
 	if (!saved) {
 		throw std::runtime_error("cannot write " + path.string() + ": " + SDL_GetError());
+	}
+	std::filesystem::path screenPath = _directory / std::format("screen_{:06}.png", frame);
+	if (!SDL_SavePNG(&screen, screenPath.string().c_str())) {
+		throw std::runtime_error("cannot write " + screenPath.string() + ": " + SDL_GetError());
 	}
 	lucent::info("capture", "frame {} -> {}", frame, path.string());
 }

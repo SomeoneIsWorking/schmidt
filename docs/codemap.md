@@ -13,11 +13,14 @@ modules never see each other; `session` wires them.
   count.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
+- `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
+- `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
+- `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/host/video_output.*` — the window, hidden mode, 4:3 presentation of the 512x480 core frame.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad to the SNES button mask and the fast-forward hold.
-- `src/host/frame_capture.*` — PNG of a core frame and its WRAM dump.
+- `src/host/frame_capture.*` — PNG of a core frame, its WRAM dump and the window as shown.
 - `run.sh`, `bootstrap.py`, `tools/schmidth_tools/launcher.py` — the player launch path.
 - `tools/schmidth_tools/shortcut.py`, `packaging/schmidth.svg` — desktop entry and icon.
 - `tools/schmidth_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;

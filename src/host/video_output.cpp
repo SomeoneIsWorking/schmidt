@@ -11,6 +11,11 @@ namespace {
 inline constexpr SDL_FRect kVisibleSource{0.0F, 16.0F, 512.0F, 448.0F};
 inline constexpr int kLogicalWidth = 1024;
 inline constexpr int kLogicalHeight = 768;
+// the overlay: 8x8 debug font drawn at 2x, 64 columns by about 40 lines
+inline constexpr float kTextScale = 2.0F;
+inline constexpr float kTextMargin = 8.0F;
+inline constexpr float kLineGap = 1.0F;
+inline constexpr Uint8 kOverlayShade = 210;
 
 [[noreturn]] void ThrowSdl(const char *what) {
 	throw std::runtime_error(std::string(what) + ": " + SDL_GetError());
@@ -43,13 +48,38 @@ VideoOutput::~VideoOutput() {
 	SDL_DestroyWindow(_window);
 }
 
-void VideoOutput::Present(std::span<const std::uint8_t> xrgb) {
+void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, std::span<const std::string> overlay) {
 	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), snesport::kFrameWidth * 4)) {
 		ThrowSdl("cannot upload the frame");
 	}
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
 	SDL_RenderClear(_renderer);
 	SDL_RenderTexture(_renderer, _texture, &kVisibleSource, nullptr);
+	if (overlay.empty()) {
+		return;
+	}
+	SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
+	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, kOverlayShade);
+	SDL_RenderFillRect(_renderer, nullptr);
+	SDL_SetRenderScale(_renderer, kTextScale, kTextScale);
+	SDL_SetRenderDrawColor(_renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);
+	float y = kTextMargin;
+	for (const std::string &line : overlay) {
+		SDL_RenderDebugText(_renderer, kTextMargin, y, line.c_str());
+		y += SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE + kLineGap;
+	}
+	SDL_SetRenderScale(_renderer, 1.0F, 1.0F);
+}
+
+VideoOutput::Surface VideoOutput::ReadScreen() const {
+	Surface screen(SDL_RenderReadPixels(_renderer, nullptr));
+	if (!screen) {
+		ThrowSdl("cannot read the screen");
+	}
+	return screen;
+}
+
+void VideoOutput::Show() {
 	SDL_RenderPresent(_renderer);
 }
 } // namespace schmidth

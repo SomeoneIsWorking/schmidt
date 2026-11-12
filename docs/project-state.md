@@ -13,7 +13,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S008 | Saves persist across runs (battery RAM on disk) | verified | S001 | G001 |
 | S005 | Fast-forward hold (Tab, right trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
-| S007 | Debug menu: warp to every room through a door | missing | S001 | G002 |
+| S007 | Debug menu: warp to every room through a door | partial | S001 | G002 |
 
 ## Current focus
 
@@ -44,3 +44,10 @@ unskipped landing frame. Not seen through a real Ceres escape yet.
 
 Verified (`docs/saves.md`): a new game written to slot A on entering Ceres is offered at the next
 run's file select (SAMUS A, energy 99); a run with an empty save directory shows NO DATA.
+
+### S007
+
+Partial (`docs/mods.md`): the menu lists 261 rooms by area from the ROM's door graph; warps
+from Ceres to Brinstar (left door) and Brinstar to Norfair (top door) land Samus correctly in a
+fully drawn room with the new area's map (screens looked at). Not yet swept: every room, up
+doors, elevator-only entries, boss rooms and Ceres targets.

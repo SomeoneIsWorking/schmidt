@@ -28,3 +28,36 @@ Check: `tools/capture.py` with a script pressing Start during the intro reaches 
 (state 08, room `$DF45`) about 300 frames later, with energy 99, no missiles and the Ceres
 music; a skip during Ceres goes boom lands on the Landing Site (room `$91F8`) and matches the
 unskipped landing.
+
+## Debug warp (`debug-warp`)
+
+`RoomCatalog` (`src/game/room_catalog.*`) walks the door graph from the Landing Site (`$91F8`)
+and the Ceres start (`$DF45`): room headers in `$8F` (index, area, map x/y, width, height,
+scrollers, CRE bitset, door list at +9) and door entries in `$83` (room, flags, direction, cap
+x/y, screen x/y, distance, setup code). A door list ends at the first word that is not a door
+entry pointer; an entry whose room is 0 is an elevator platform. It finds 261 rooms (Crateria 34,
+Brinstar 54, Norfair 76, Wrecked Ship 16, Maridia 56, Tourian 19, Ceres 6); each keeps the first
+non-elevator door into it. Rooms have no names in the ROM; the menu shows index, header, map
+position, size and door.
+
+`DebugMenu` (`src/ui/debug_menu.*`): F1 or the left stick button opens it over the paused game
+(no emulated frames run while it is open); up/down, page up/down (shoulders), enter or right
+(south) picks, escape, backspace or left (east) goes back. Picking a room outside main gameplay
+does nothing; the footer says so. Buttons held when the menu closes stay away from the game until
+released (`Input::SuppressHeld`). The menu is off in faithful mode.
+
+`RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
+frame in game state 8 (`$82:8B44`): Samus's low position bytes are set to where touching that door
+leaves her (the transition keeps them), then `DoorPointer` = the entry door,
+`DoorTransitionFunction` = `$E17D`, game state 9. Two fix-ups for doors that do not normally
+lead there:
+
+- changing area: `A` gets the door's area-change flag `$40` at `$82:DFAC` and `$82:DFBD`, so the
+  game saves the old area's explored map and loads the new one's;
+- leaving Ceres: CRE bitset bit `$02` is set at `$82:E1DC` (after Load_Destination_RoomCRE_Bitset),
+  so the load uploads the common room elements a game started in Ceres never loaded.
+
+Check: `tools/capture.py` with a script using `key` lines (`src/session/input_script.h`) captures
+`screen_<n>.png` with the menu; Ceres to Brinstar `$9BC8` lands Samus on the floor inside its
+left door with the room drawn whole, and Brinstar to Norfair `$A98D` drops her through its top
+door with Norfair's own explored map.

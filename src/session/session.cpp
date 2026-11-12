@@ -5,6 +5,7 @@
 #include <lucent/platform.h>
 
 #include <stdexcept>
+#include <string>
 
 namespace schmidth {
 namespace {
@@ -22,9 +23,10 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 	return FrameCapture(*config.CaptureDirectory);
 }
 
-snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip) {
+snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp) {
 	snesport::NativeOverrideRegistry registry;
 	cutsceneSkip.Register(registry);
+	roomWarp.Register(registry);
 	return registry;
 }
 
@@ -32,6 +34,7 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	snesport::RuntimeConfig runtime;
 	if (!config.Faithful) {
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
+		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
 	}
 	return runtime;
 }
@@ -54,30 +57,53 @@ snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _overrides(MakeOverrides(_cutsceneSkip)), _machine(MakeRuntimeConfig(config), _overrides), _video(config.Hidden),
-	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate),
-	  _save(SaveDirectory(config)), _script(LoadScript(config)), _capture(MakeCapture(config)), _frame(snesport::kFrameBytes) {
+	: _config(config), _rooms(RoomCatalog::FromRom(rom.Bytes())), _overrides(MakeOverrides(_cutsceneSkip, _roomWarp)),
+	  _machine(MakeRuntimeConfig(config), _overrides), _video(config.Hidden),
+	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
+	  _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
+	  _capture(MakeCapture(config)), _frame(snesport::kFrameBytes) {
 	_save.Restore(_machine);
 }
 
 void Session::Run() {
 	while (FramesRemain()) {
+		PushScriptKeys();
 		if (!PollEvents()) {
-			return;
+			break;
 		}
-		bool fastForward = _input.FastForward();
-		int steps = fastForward ? kFastForwardRatio : 1;
-		for (int step = 0; step < steps && FramesRemain(); step++) {
-			StepFrame(!fastForward);
+		if (!_menu.IsOpen()) {
+			bool fastForward = _input.FastForward();
+			int steps = fastForward ? kFastForwardRatio : 1;
+			for (int step = 0; step < steps; step++) {
+				StepFrame(!fastForward);
+			}
 		}
-		_machine.CopyFrame(_frame);
-		_video.Present(_frame);
+		Present();
 		if (_audio) {
 			_pacer.WaitForNextFrame();
 		}
+		_frameIndex++;
 	}
 	_save.Persist(_machine);
 	lucent::info("session", "stopped after {} frames", _frameIndex);
+}
+
+void Session::PushScriptKeys() const {
+	if (!_script) {
+		return;
+	}
+	for (SDL_Keycode key : _script->KeysAt(_frameIndex)) {
+		for (Uint32 type : {SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP}) {
+			SDL_Event event{};
+			event.type = type;
+			event.key.key = key;
+			event.key.scancode = SDL_GetScancodeFromKey(key, nullptr);
+			event.key.down = type == SDL_EVENT_KEY_DOWN;
+			if (!SDL_PushEvent(&event)) {
+				throw std::runtime_error(std::string("cannot queue a scripted key: ") + SDL_GetError());
+			}
+		}
+	}
 }
 
 bool Session::PollEvents() {
@@ -87,8 +113,21 @@ bool Session::PollEvents() {
 			return false;
 		}
 		_input.Handle(event);
+		if (!_config.Faithful) {
+			HandleMenu(event);
+		}
 	}
 	return true;
+}
+
+void Session::HandleMenu(const SDL_Event &event) {
+	bool wasOpen = _menu.IsOpen();
+	if (std::optional<Room> room = _menu.Handle(event, RoomWarp::InGameplay(_machine))) {
+		_roomWarp.Request(*room);
+	}
+	if (wasOpen && !_menu.IsOpen()) {
+		_input.SuppressHeld();
+	}
 }
 
 bool Session::FramesRemain() const {
@@ -99,17 +138,26 @@ void Session::StepFrame(bool audible) {
 	ApplyButtons(_input.Buttons() | (_script ? _script->ButtonsAt(_frameIndex) : 0));
 	_machine.RunFrame();
 	_save.Persist(_machine);
-	if (_capture && _config.CaptureFrames.contains(_frameIndex)) {
-		_machine.CopyFrame(_frame);
-		_capture->Write(_frameIndex, _frame, _machine);
-	}
 	// the DSP is drained every emulated frame so a fast-forward leaves no backlog behind
 	_samples.resize(static_cast<std::size_t>(_pacer.SamplesThisFrame()) * 2);
 	_machine.ReadAudio(_samples);
 	if (_audio && audible) {
 		_audio->Queue(_samples);
 	}
-	_frameIndex++;
+}
+
+void Session::Present() {
+	_machine.CopyFrame(_frame);
+	std::vector<std::string> overlay;
+	if (_menu.IsOpen()) {
+		overlay = _menu.Lines(RoomWarp::InGameplay(_machine));
+	}
+	_video.Draw(_frame, overlay);
+	if (_capture && _config.CaptureFrames.contains(_frameIndex)) {
+		VideoOutput::Surface screen = _video.ReadScreen();
+		_capture->Write(_frameIndex, _frame, _machine, *screen);
+	}
+	_video.Show();
 }
 
 void Session::ApplyButtons(std::uint16_t buttons) {
