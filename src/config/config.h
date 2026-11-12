@@ -12,6 +12,8 @@ struct Config final {
 	std::optional<std::filesystem::path> RomPath;
 	// unmapped window, no vsync, no audio device, unpaced: for tools
 	bool Hidden = false;
+	// no mods: the game as the ROM plays it, for oracle compares
+	bool Faithful = false;
 	// 0 runs until the window closes
 	std::uint64_t FrameLimit = 0;
 	std::optional<std::filesystem::path> InputScript;

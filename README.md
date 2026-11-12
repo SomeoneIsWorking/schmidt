@@ -15,3 +15,4 @@ Built with AI assistance (Claude and other LLMs).
 | L / R | Q / W | shoulders |
 | Start / Select | Enter / right Shift | start / back |
 | Fast-forward (hold, 4x, muted) | Tab | right trigger |
+| Skip a cutscene (intro, Ceres) | Start | start |

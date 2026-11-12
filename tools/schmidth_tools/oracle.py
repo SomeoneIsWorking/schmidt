@@ -73,7 +73,7 @@ def main() -> int:
     parser.add_argument("--input", type=Path)
     args = parser.parse_args()
     frames = list(range(0, args.frames, args.every))
-    ours = capture.run(f"{args.name}-ours", args.frames, frames, args.rom, args.input)
+    ours = capture.run(f"{args.name}-ours", args.frames, frames, args.rom, args.input, faithful=True)
     theirs = paths.SCRATCH / f"{args.name}-oracle"
     command = [str(ensure_oracle()), "--rom", str(args.rom), "--out", str(theirs), "--frames", str(args.frames),
                "--capture", ",".join(str(frame) for frame in frames)]

@@ -15,7 +15,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   prefix comes from snesport's `tools/deps.py`).
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
-  [--input script.txt]` writes PNGs to `scratch/<name>/`. The run is a hidden window on the
+  [--input script.txt] [--faithful]` writes PNGs to `scratch/<name>/`; `--faithful` turns the
+  mods off (`docs/mods.md`). The run is a hidden window on the
   user's session; input scripts are documented in `src/session/input_script.h`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K
   [--input script.txt]` runs the product and Mesen's `snes_oracle` (MesenCE fork, branch

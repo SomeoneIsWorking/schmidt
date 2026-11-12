@@ -15,3 +15,13 @@ The user: "I'd rather keep my port and copy widescreen".
 
 - MIT. No code from noncommercial or unlicensed ports (`docs/prior-art.md`).
 - The ROM never enters git.
+
+## G002 — Player conveniences
+
+The user asked for them directly: "a 'start button to skip cutscene' mod", "a turbo button" (a
+fast-forward hold), "a debug menu with debug warp to rooms" (every room, entered by a door).
+
+### Success conditions
+
+- Each one works in the running product and is off in faithful mode (`--faithful`), so oracle
+  compares see the game as the ROM plays it.

@@ -10,6 +10,9 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S002 | Widescreen renderer: margins, HUD, room edges | missing (plan 0001 phase 2) | S001 | G001 |
 | S003 | Wider simulation and bosses drawn as BG layers | missing (plan 0001 phase 3) | S002 | G001 |
 | S004 | Linux, Windows, macOS and Android | missing (plan 0001 phase 5) | S001 | G001 |
+| S005 | Fast-forward hold (Tab, right trigger) | verified | S001 | G002 |
+| S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
+| S007 | Debug menu: warp to every room through a door | missing | S001 | G002 |
 
 ## Current focus
 
@@ -27,3 +30,11 @@ button (`$8B:AEB8` and its siblings), as on hardware. Against the Mesen oracle (
 same input script) every sampled frame from power-on to frame 14000 in Ceres is pixel-identical,
 and WRAM matches apart from dead stack and the APU poll counter `$0641`. Not yet checked:
 real-time play past the Ceres elevator, and audio by ear or against the oracle's DSP voices.
+
+### S006
+
+Verified (`docs/mods.md`): Start on an intro text page and during the Old Mother Brain demo
+reaches Ceres gameplay with energy 99, no missiles, the Ceres music and working input; Start
+during Ceres goes boom (entered with the stores `$82:83A7` makes, from a scratch probe on the
+shipping `CutsceneSkip`) and during the flight to Zebes lands on the Landing Site, matching the
+unskipped landing frame. Not seen through a real Ceres escape yet.

@@ -12,6 +12,7 @@ modules never see each other; `session` wires them.
 - `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
   count.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
+- `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/host/video_output.*` — the window, hidden mode, 4:3 presentation of the 512x480 core frame.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad to the SNES button mask and the fast-forward hold.

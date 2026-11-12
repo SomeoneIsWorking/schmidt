@@ -6,6 +6,7 @@
 #include "host/frame_capture.h"
 #include "host/input.h"
 #include "host/video_output.h"
+#include "mods/cutscene_skip.h"
 #include "rom/rom_image.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
@@ -30,6 +31,7 @@ class Session final {
 
   private:
 	const Config &_config;
+	CutsceneSkip _cutsceneSkip;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	VideoOutput _video;

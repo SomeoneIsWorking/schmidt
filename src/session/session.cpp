@@ -19,6 +19,20 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 	return FrameCapture(*config.CaptureDirectory);
 }
 
+snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip) {
+	snesport::NativeOverrideRegistry registry;
+	cutsceneSkip.Register(registry);
+	return registry;
+}
+
+snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
+	snesport::RuntimeConfig runtime;
+	if (!config.Faithful) {
+		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
+	}
+	return runtime;
+}
+
 snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 	machine.LoadRom(rom.Bytes());
 	return machine;
@@ -26,7 +40,7 @@ snesport::Machine &Loaded(snesport::Machine &machine, const RomImage &rom) {
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _machine(snesport::RuntimeConfig{}, _overrides), _video(config.Hidden),
+	: _config(config), _overrides(MakeOverrides(_cutsceneSkip)), _machine(MakeRuntimeConfig(config), _overrides), _video(config.Hidden),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _pacer(Loaded(_machine, rom).IsPal(), AudioOutput::kSampleRate),
 	  _script(LoadScript(config)), _capture(MakeCapture(config)), _frame(snesport::kFrameBytes) {
 }

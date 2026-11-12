@@ -34,6 +34,7 @@ void ApplyEnvironment(Config &config) {
 		config.RomPath = lucent::config::text("ROM");
 	}
 	config.Hidden = lucent::config::flag("HIDDEN");
+	config.Faithful = lucent::config::flag("FAITHFUL");
 }
 
 void ApplyArguments(Config &config, int argc, char **argv) {
@@ -49,6 +50,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.RomPath = std::filesystem::path(value());
 		} else if (argument == "--hidden") {
 			config.Hidden = true;
+		} else if (argument == "--faithful") {
+			config.Faithful = true;
 		} else if (argument == "--frames") {
 			config.FrameLimit = ParseCount(value(), "--frames");
 		} else if (argument == "--input") {
