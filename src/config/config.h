@@ -32,6 +32,8 @@ struct Config final {
 	bool WideRooms = false;
 	// door fades and scrolling at twice the steps per frame (docs/plans/0004-fast-transitions.md)
 	bool FastDoors = false;
+	// elevator rides at twice the speed and half the downward wait
+	bool FastElevators = false;
 
 	static Config Load(int argc, char **argv);
 };

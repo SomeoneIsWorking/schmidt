@@ -50,6 +50,7 @@ void ApplyEnvironment(Config &config) {
 	config.Faithful = lucent::config::flag("FAITHFUL");
 	config.WideRooms = lucent::config::flag("WIDE_ROOMS");
 	config.FastDoors = lucent::config::flag("FAST_DOORS");
+	config.FastElevators = lucent::config::flag("FAST_ELEVATORS");
 	if (lucent::config::present("ASPECT")) {
 		config.Aspect = ParseAspect(lucent::config::text("ASPECT"));
 	}
@@ -98,6 +99,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.WideRooms = true;
 		} else if (argument == "--fast-doors") {
 			config.FastDoors = true;
+		} else if (argument == "--fast-elevators") {
+			config.FastElevators = true;
 		} else if (argument == "--capture") {
 			config.CaptureFrames = ParseFrameList(value());
 		} else {
@@ -115,6 +118,9 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	}
 	if (config.FastDoors && config.Faithful) {
 		throw std::invalid_argument("--fast-doors changes door timing, which --faithful turns off");
+	}
+	if (config.FastElevators && config.Faithful) {
+		throw std::invalid_argument("--fast-elevators changes elevator timing, which --faithful turns off");
 	}
 	if (!config.CaptureFrames.empty() && !config.CaptureDirectory) {
 		throw std::invalid_argument("--capture needs --capture-dir");

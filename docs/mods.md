@@ -112,9 +112,31 @@ transition ends in the same state:
 
 Check: the debug warp into Brinstar Reserve Tank Room (a horizontal door) takes 164 frames from
 game state 9 to 8 without the mod and 82 with it, and into Crocomire's Room (a downward door) 225
-and 140. The first gameplay frame has the same palettes, Samus position and layer positions. Its
-picture is identical for the horizontal door; for the downward door only the animated lava
-differs, since fewer frames have passed.
+and 140, and into Spore Spawn Room (an upward door) 208 and 132. The first gameplay frame has the
+same palettes, Samus position and layer positions. Its picture is identical for the horizontal
+and upward doors; for the downward door only the animated lava differs, since fewer frames have
+passed.
+
+## Fast elevators (`--fast-elevators`)
+
+`--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`, scope `fast-elevators`, refused with `--faithful`),
+`FastElevators` (`src/mods/fast_elevators.*`). Three native overrides, each adding one of the
+game's own steps before the game takes its own:
+
+- **Ride.** At the entry of the elevator enemy's leaving ride (`$A3:9579`) and arriving ride
+  (`$A3:95BC`, also reached through `$A3:95B9`) the platform's y moves another 1.5 px, in the
+  direction the game's step goes (init parameter 1, nonzero for an elevator that leaves upward).
+  The game's step, its stop test and its placing of Samus follow; on arrival the test snaps the
+  platform to its stop, so the extra step cannot overshoot it.
+- **Wait.** At the entry of `$82:E19F`, which counts down the downward elevator's 48-frame wait
+  (`$7E:092F`), the timer drops once more unless it is zero, so the wait takes 24 frames and
+  ends at `$FFFF` as it does without the mod.
+
+Check: from Crateria's Green Brinstar Elevator Room down to Green Brinstar Main Shaft and back
+up. The ride out takes 57 frames without the mod and 29 with it, the wait 48 and 24, the ride in
+455 and 228; back up, the ride out 459 and 230, the ride in 105 and 53. Once the platform stops,
+Samus and the platform are at the same pixel; the picture after the ride back up is identical,
+and after the ride down only the animated lights on the elevator base differ.
 
 ## Wide rooms (`--wide-rooms`)
 

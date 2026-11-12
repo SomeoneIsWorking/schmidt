@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: Faster room transitions and elevators
-status: active (phase 3)
+status: done
 created: 2026-11-12
 ---
 
@@ -43,4 +43,6 @@ the room looks the same once it has faded in.
 
 Phases 1 and 2 are done for horizontal and downward doors (`docs/mods.md`): fades from 40
 frames to 8 each, the scroll at two steps a frame, a crossing from 164 frames to 82. The rest
-of a crossing waits on `$82:E3C0`'s tile loads. Next: an upward door, then elevators.
+of a crossing waits on `$82:E3C0`'s tile loads. An upward door goes from 208 frames to 132.
+Phase 3 is done (`--fast-elevators`): the ride both ways and the downward wait take half the
+frames.

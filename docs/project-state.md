@@ -15,7 +15,8 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
 | S009 | Wide rooms: one-screen rooms widened to two screens | partial | S001 | G002 |
-| S010 | Fast doors: door fades and scroll in half the frames | partial | S001 | G002 |
+| S010 | Fast doors: door fades and scroll in about half the frames | verified | S001 | G002 |
+| S011 | Fast elevators: ride and downward wait in half the frames | verified | S001 | G002 |
 
 ## Current focus
 
@@ -80,6 +81,11 @@ another room or carry no cap. In about a dozen rooms Samus lands in a wall
 
 ### S010
 
-Partial (plan 0004, `docs/mods.md`): `--fast-doors` halves a horizontal and a downward door
-crossing with the same first gameplay frame. Not yet seen: an upward door and an elevator;
-elevators keep their ride and wait (plan 0004 phase 3).
+Verified unattended (plan 0004, `docs/mods.md`): `--fast-doors` cuts a horizontal, a downward
+and an upward door crossing to between half and two thirds of the frames, with the same first
+gameplay frame. The real-time walk is with the player.
+
+### S011
+
+Verified unattended (plan 0004, `docs/mods.md`): `--fast-elevators` halves the elevator ride both
+ways and the downward wait, ending at the same pixel. The real-time walk is with the player.
