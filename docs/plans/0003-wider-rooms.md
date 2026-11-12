@@ -28,9 +28,10 @@ rewrites the room data in the player's ROM image. It works only on the bytes in 
 on the file. A widened room is two screens wide:
 
 - **Level data** (layer 1, BTS, custom background). Each row keeps its edge column (wall or
-  door) at the new edge. The original interior stays centred, eight blocks in from each side.
-  The new columns repeat the first interior column next to each wall, so floors and ceilings run
-  on to the moved walls. The data is recompressed with the game's own LZ format (`$80:B119`) and
+  door) at the new edge. One interior column, the seam, repeats a screen's width over: the one
+  most like its right neighbour, so the copies read as the room going on (`docs/mods.md`).
+  Repeating the column next to each wall smeared whatever stood there, such as the Chozo in
+  Brinstar Reserve Tank Room. The data is recompressed with the game's own LZ format (`$80:B119`) and
   placed in ROM space past the original 3 MB image.
 - **Room header.** The width byte becomes 2, and the scroll table gains the second column of
   screens, in free space in bank `$8F`.
@@ -52,7 +53,10 @@ Phase 1 is done for the Green Brinstar Beetom Room (`docs/mods.md`, check there)
 now "widen screen column c" and covers the rooms that only look like one screen: 49 of 88
 candidate rooms are widened. Left native: 16 with a floor, ceiling or elevator door in a widened
 screen, 19 with a save station, 3 with room code, and 1 whose door code does more than set
-scrolls. A scroll PLM opening a hidden screen works in play in Construction Zone (`docs/mods.md`). Open: the map's extra explored tile (the minimap and the pause
+scrolls. A scroll PLM opening a hidden screen works in play, downward in Construction Zone and sideways
+into the 16:9 margin in Brinstar Reserve Tank Room (`docs/mods.md`). A wide-rooms warp scan of
+all 261 rooms shows every widened room drawn whole, with no repeated objects; it found and fixed
+a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. Open: the map's extra explored tile (the minimap and the pause
 map place Samus by `x / 256` against the room's one-tile map position), and save rooms, through
 the load-station table.
 
