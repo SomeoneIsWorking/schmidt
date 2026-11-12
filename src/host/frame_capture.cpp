@@ -19,22 +19,27 @@ namespace {
 inline constexpr std::uint32_t kWramStart = 0x7E0000;
 inline constexpr std::uint32_t kWramSize = 0x20000;
 
-void WriteWram(const std::filesystem::path &path, const snesport::Machine &machine) {
-	std::vector<char> wram(kWramSize);
-	for (std::uint32_t offset = 0; offset < kWramSize; offset++) {
-		wram[offset] = static_cast<char>(machine.Peek(kWramStart + offset));
-	}
+void WriteBytes(const std::filesystem::path &path, std::span<const std::uint8_t> bytes) {
 	std::ofstream file(path, std::ios::binary);
-	if (!file.write(wram.data(), static_cast<std::streamsize>(wram.size()))) {
+	if (!file.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()))) {
 		throw std::runtime_error("cannot write " + path.string());
 	}
+}
+
+std::vector<std::uint8_t> ReadWram(const snesport::Machine &machine) {
+	std::vector<std::uint8_t> wram(kWramSize);
+	for (std::uint32_t offset = 0; offset < kWramSize; offset++) {
+		wram[offset] = machine.Peek(kWramStart + offset);
+	}
+	return wram;
 }
 } // namespace
 
 void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine,
 						 SDL_Surface &screen) const {
 	std::filesystem::path path = _directory / std::format("frame_{:06}.png", frame);
-	WriteWram(_directory / std::format("frame_{:06}.wram", frame), machine);
+	WriteBytes(_directory / std::format("frame_{:06}.wram", frame), ReadWram(machine));
+	WriteBytes(_directory / std::format("frame_{:06}.dsp", frame), machine.DspRegisters());
 	// SDL reads the pixels only; the surface does not own or modify them
 	SDL_Surface *surface = SDL_CreateSurfaceFrom(snesport::kFrameWidth, snesport::kFrameHeight, SDL_PIXELFORMAT_XRGB8888,
 												 const_cast<std::uint8_t *>(xrgb.data()), snesport::kFrameWidth * 4);

@@ -29,8 +29,10 @@ Brain cross-fade, into Ceres Station gameplay (Samus on the elevator, HUD and mi
 11400 with scripted presses (frames looked at, `tools/capture.py`). The intro pages wait for a
 button (`$8B:AEB8` and its siblings), as on hardware. Against the Mesen oracle (`tools/oracle.py`,
 same input script) every sampled frame from power-on to frame 14000 in Ceres is pixel-identical,
-and WRAM matches apart from dead stack and the APU poll counter `$0641`. Not yet checked:
-real-time play past the Ceres elevator, and audio by ear or against the oracle's DSP voices.
+and WRAM matches apart from dead stack and the APU poll counter `$0641`. The S-DSP voices match
+too: in 140 frames sampled to frame 14000 (130 with sound, 12 samples), SRCN, ADSR and GAIN never
+differ and no voice sounds on one side only; 5 frames catch a volume or pitch byte mid-slide.
+Not yet checked: real-time play past the Ceres elevator, by the player.
 
 ### S006
 

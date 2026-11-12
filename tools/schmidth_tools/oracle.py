@@ -1,4 +1,4 @@
-"""Differential run against the Mesen oracle: same ROM, same input script, frames and WRAM compared.
+"""Differential run against the Mesen oracle: same ROM, same input script, frames, WRAM and DSP voices compared.
 
 The oracle is the `snes_oracle` tool on SomeoneIsWorking/MesenCE branch `snes-oracle`, GPL, run as a
 separate process and never linked into the product.
@@ -39,6 +39,26 @@ class FrameDiff:
     wram_bytes: int
     first_wram: list[int]
     pixels: int
+    voices: list[str]
+
+
+# per-voice S-DSP registers at voice * 0x10 + offset
+VOICE_FIELDS = {"voll": 0x0, "volr": 0x1, "pitchl": 0x2, "pitchh": 0x3, "srcn": 0x4, "adsr1": 0x5, "adsr2": 0x6,
+                "gain": 0x7}
+ENVX = 0x8
+
+
+def voice_differences(ours: bytes, theirs: bytes) -> list[str]:
+    differences = []
+    for voice in range(8):
+        base = voice * 0x10
+        for field, offset in VOICE_FIELDS.items():
+            if ours[base + offset] != theirs[base + offset]:
+                differences.append(f"v{voice} {field} {ours[base + offset]:02X}/{theirs[base + offset]:02X}")
+        envelope_ours, envelope_theirs = ours[base + ENVX], theirs[base + ENVX]
+        if (envelope_ours == 0) != (envelope_theirs == 0):
+            differences.append(f"v{voice} {'sounding' if envelope_ours else 'silent'} envx {envelope_ours:02X}/{envelope_theirs:02X}")
+    return differences
 
 
 def compare(ours: Path, theirs: Path, frame: int) -> FrameDiff:
@@ -49,7 +69,8 @@ def compare(ours: Path, theirs: Path, frame: int) -> FrameDiff:
     picture_ours = png.visible_picture(ours / f"{name}.png")
     _, _, picture_theirs = png.read_ppm(theirs / f"{name}.ppm")
     pixels = sum(1 for i in range(0, len(picture_ours), 3) if picture_ours[i:i + 3] != picture_theirs[i:i + 3])
-    return FrameDiff(frame, len(differing), differing[:8], pixels)
+    voices = voice_differences((ours / f"{name}.dsp").read_bytes(), (theirs / f"{name}.dsp").read_bytes())
+    return FrameDiff(frame, len(differing), differing[:8], pixels, voices)
 
 
 def main() -> int:
@@ -72,4 +93,6 @@ def main() -> int:
         diff = compare(ours, theirs, frame)
         addresses = " ".join(f"{0x7E0000 + a:06X}" for a in diff.first_wram)
         print(f"frame {diff.frame:6}  wram {diff.wram_bytes:6} bytes differ  pixels {diff.pixels:6}  {addresses}")
+        if diff.voices:
+            print(f"             voices: {', '.join(diff.voices)}")
     return 0
