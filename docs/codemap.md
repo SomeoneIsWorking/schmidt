@@ -14,6 +14,7 @@ modules never see each other; `session` wires them.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
+- `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).

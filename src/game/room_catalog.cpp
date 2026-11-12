@@ -1,5 +1,7 @@
 #include "game/room_catalog.h"
 
+#include "game/room_names.h"
+
 #include <lucent/log.h>
 
 #include <algorithm>
@@ -111,6 +113,10 @@ RoomCatalog RoomCatalog::FromRom(std::span<const std::uint8_t> rom) {
 			throw std::runtime_error("no door leads into room " + std::to_string(header));
 		}
 		Room room = ReadRoom(image, header);
+		room.Name = RoomName(header);
+		if (room.Name.empty()) {
+			throw std::runtime_error("room " + std::to_string(header) + " has no name in the room name table");
+		}
 		auto walkIn = std::ranges::find_if(doors, [&](std::uint16_t door) {
 			return (image.Byte(kDoorBank, door + 2) & kElevatorDoor) == 0;
 		});

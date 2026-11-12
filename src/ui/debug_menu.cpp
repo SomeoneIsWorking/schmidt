@@ -128,13 +128,13 @@ std::vector<std::string> DebugMenu::Lines(bool canWarp) const {
 	} else {
 		std::span<const Room> rooms = _rooms.RoomsIn(*_area);
 		lines.push_back(std::format("DEBUG WARP - {} ({} rooms)", RoomCatalog::AreaName(*_area), rooms.size()));
-		lines.emplace_back("  room header  map    size  door");
+		lines.emplace_back("   # name                             header  map   size");
 		std::size_t first = _selectedRoom < kVisibleRooms ? 0 : _selectedRoom - kVisibleRooms + 1;
 		std::size_t end = std::min(rooms.size(), first + kVisibleRooms);
 		for (std::size_t i = first; i < end; i++) {
 			const Room &room = rooms[i];
-			lines.push_back(std::format("{} {:02X}   ${:04X}   {:2},{:2}  {}x{}   ${:04X}", i == _selectedRoom ? '>' : ' ', room.Index,
-										room.Header, room.MapX, room.MapY, room.Width, room.Height, room.EntryDoor));
+			lines.push_back(std::format("{} {:02X} {:<32} ${:04X}  {:2},{:2} {}x{}", i == _selectedRoom ? '>' : ' ', room.Index, room.Name,
+										room.Header, room.MapX, room.MapY, room.Width, room.Height));
 		}
 	}
 	lines.emplace_back("");

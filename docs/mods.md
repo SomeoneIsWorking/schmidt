@@ -37,8 +37,9 @@ scrollers, CRE bitset, door list at +9) and door entries in `$83` (room, flags, 
 x/y, screen x/y, distance, setup code). A door list ends at the first word that is not a door
 entry pointer; an entry whose room is 0 is an elevator platform. It finds 261 rooms (Crateria 34,
 Brinstar 54, Norfair 76, Wrecked Ship 16, Maridia 56, Tourian 19, Ceres 6); each keeps the first
-non-elevator door into it. Rooms have no names in the ROM; the menu shows index, header, map
-position, size and door.
+non-elevator door into it. Rooms have no names in the ROM; the menu shows each room's index,
+its community name (sm-json-data, CC BY 4.0, `src/game/room_names.cpp`), header, map position and
+size.
 
 `DebugMenu` (`src/ui/debug_menu.*`): F1 or the left stick button opens it over the paused game
 (no emulated frames run while it is open); up/down, page up/down (shoulders), enter or right

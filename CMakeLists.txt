@@ -12,6 +12,7 @@ add_executable(schmidth
 	src/app/main.cpp
 	src/config/config.cpp
 	src/game/room_catalog.cpp
+	src/game/room_names.cpp
 	src/host/audio_output.cpp
 	src/host/frame_capture.cpp
 	src/host/input.cpp

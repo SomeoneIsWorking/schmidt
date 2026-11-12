@@ -11,6 +11,7 @@ namespace schmidth {
 // entries ($83).
 struct Room final {
 	std::uint16_t Header = 0;
+	std::string_view Name;
 	std::uint8_t Area = 0;
 	std::uint8_t Index = 0;
 	std::uint8_t MapX = 0;

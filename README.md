@@ -19,3 +19,9 @@ Saves live in the per-user data directory (`~/.config/schmidth/super-metroid.srm
 | Fast-forward (hold, 4x, muted) | Tab | right trigger |
 | Skip a cutscene (intro, Ceres) | Start | start |
 | Debug menu: warp to any room | F1 | left stick button |
+
+## Credits
+
+Room names in the debug menu come from [sm-json-data](https://github.com/vg-json-data/sm-json-data)
+by the A Link to the Past Randomizer and Super Metroid Randomizer communities, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); only the names are used, unchanged.
