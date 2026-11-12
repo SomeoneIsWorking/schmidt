@@ -8,6 +8,8 @@ from pathlib import Path
 from schmidth_tools import paths
 
 NAME = "schmidth"
+# the mods that are off unless asked for; the shortcut is the maintainer's test launch, so it turns them all on
+MOD_ARGUMENTS = ("--aspect", "16:9", "--wide-rooms")
 
 
 def _entry() -> str:
@@ -19,7 +21,7 @@ def _entry() -> str:
         "Type=Application\n"
         "Name=Schmidth (Super Metroid)\n"
         "Comment=Super Metroid from your own ROM on snesport\n"
-        f"Exec={paths.ROOT / 'run.sh'} --prebuilt\n"
+        f"Exec={paths.ROOT / 'run.sh'} --prebuilt {' '.join(MOD_ARGUMENTS)}\n"
         f"Path={paths.ROOT}\n"
         f"Icon={NAME}\n"
         "Terminal=false\n"

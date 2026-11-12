@@ -10,7 +10,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
   addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
-  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it, installed per
+  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod on (`--aspect 16:9 --wide-rooms`), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   prefix comes from snesport's `tools/deps.py`).
