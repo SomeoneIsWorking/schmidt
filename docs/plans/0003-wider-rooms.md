@@ -52,7 +52,7 @@ Phase 1 is done for the Green Brinstar Beetom Room (`docs/mods.md`, check there)
 now "widen screen column c" and covers the rooms that only look like one screen: 49 of 88
 candidate rooms are widened. Left native: 16 with a floor, ceiling or elevator door in a widened
 screen, 19 with a save station, 3 with room code, and 1 whose door code does more than set
-scrolls. Not yet seen in play: a scroll PLM opening a hidden screen in a widened room. Open: the map's extra explored tile (the minimap and the pause
+scrolls. A scroll PLM opening a hidden screen works in play in Construction Zone (`docs/mods.md`). Open: the map's extra explored tile (the minimap and the pause
 map place Samus by `x / 256` against the room's one-tile map position), and save rooms, through
 the load-station table.
 

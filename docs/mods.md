@@ -137,3 +137,12 @@ Main Shaft `$9AD9`), and walking back in through the left door works too. In the
 Reserve Tank Room (`$9C07`, 2x1 with screen 1 hidden), the game loads a room 48 blocks wide.
 `Scrolls` reads blue, blue, red, so the matte keeps the hidden screen black. The scroll PLM is
 at block (30,11), with its list moved to `$8F:E9B4`.
+
+A scroll PLM opening a hidden screen in play: Construction Zone (`$9F11`, 1x2, the lower screen
+hidden), F1, Brinstar, room 15. Samus enters through the left door, jumps onto the row-8 ledge
+and shoots down through the shot-block floor. The scroll PLM at (4,11) then fires and the camera
+scrolls down into the lower screen. Without the mod, at 4:3 and at 16:9, `Scrolls` goes from
+[1,0] to [2,1] at frame 4150. With `--wide-rooms` (room 32 blocks wide), the same moves 128 px
+further right fire the moved PLM: `Scrolls` goes from [1,1,0,0] to [2,2,1,1] at frame 4190, both
+halves of each widened screen. The camera reaches y 213 in all four runs, and the frames show the
+lower screen widened.

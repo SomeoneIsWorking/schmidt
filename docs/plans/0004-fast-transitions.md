@@ -1,0 +1,40 @@
+---
+id: 0004
+title: Faster room transitions and elevators
+status: active (phase 1)
+created: 2026-11-12
+---
+
+# Faster room transitions and elevators
+
+## Request
+
+The user, 2026-11-12: "Oh two more mods, faster room transition and faster elevator and faster
+save". Both are optional mods, off unless asked for, like every mod (`docs/mods.md`).
+
+## Design
+
+A door transition is game states 9-B, driven by `DoorTransitionFunction` (`$7E:099C`) through
+bank `$82`:
+
+- hit door block, elevator wait (`$82:E17D`, 48 frames for a downward elevator)
+- wait for sounds, fade out (`$82:E2DB`)
+- load the door header, then scroll the screen to alignment, one pixel a frame (`$82:E310`)
+- set up the new room, scrolling and tiles (`$82:E36E` to `$82:E3C0`), then load more things
+- the door scroll, wait for the music, then fade in (`$82:E737`)
+
+Each part is measured in frames on a real crossing first. A mod then removes the waiting the game
+does for effect: fades, alignment scrolling and the camera's slide into the new room. The steps
+that load data stay untouched. Elevators share this path and add the ride and the 48-frame wait,
+so the ride speed and the wait are the elevator mod's.
+
+The overrides go through the game's own transition functions by guest address
+(`dynarec-overrides`). A fade cut short ends at the same palette the full fade would reach, so
+the room looks the same once it has faded in.
+
+## Phases
+
+1. Measure a horizontal, a vertical and an elevator crossing, frame by frame.
+2. Fast doors: same rooms, same Samus position and the same first gameplay frame after fade-in,
+   in fewer frames.
+3. Fast elevators: the ride and the wait.
