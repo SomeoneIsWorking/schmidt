@@ -54,6 +54,22 @@ save station, 3 with room code. Open: the map's extra explored tile (the minimap
 map place Samus by `x / 256` against the room's one-tile map position), and save rooms, through
 the load-station table.
 
+## Rooms that look like one screen
+
+The user, 2026-11-12: "There is also the case where a room looks single screen but you break a
+block and it turns out it's not a single room, those should also be widened." These rooms are
+wider or taller than one screen, but their scroll table leaves one screen reachable on its own,
+walled off by red screens until a scroll PLM opens the rest. In 26 rooms, one state has such a
+screen. Examples: Brinstar Reserve Tank Room, Green Bubbles Tunnel, Construction Zone, Bat Cave,
+Botwoon's Room. The transform then becomes "widen screen column c":
+
+- Insert 16 columns at that screen. Its edge columns stay against its neighbours, so a breakable
+  wall still joins the hidden part.
+- The scroll table gains a copy of column c.
+- Everything right of the insertion moves 16 blocks.
+- Scroll PLM arguments (screen index and value lists in bank `$8F`) are rewritten for the new
+  width and moved to free space. A PLM that sets screen c sets both of its halves.
+
 ## Phases
 
 1. **One room.** RE the room-load data path:
