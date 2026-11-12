@@ -1,4 +1,20 @@
 # Codemap
 
-No modules yet. The SNES CPU, PPU and APU runtime is `shared/snesport`; this repo will own Super
-Metroid's adapter and its widescreen renderer and simulation (plan 0001).
+Dependency direction: `app` -> `session` -> `host`, `rom`, `config`, snesport `Machine`. Host
+modules never see each other; `session` wires them.
+
+- `src/app/main.cpp` — entry point: config, SDL init, ROM, session; the error dialog.
+- `src/config/config.*` — `Config`: command line over `SCHMIDTH_*` environment, read once.
+- `src/rom/rom_image.*` — ROM resolution (argument, `SCHMIDTH_ROM`, drop-in beside the
+  executable) and identity by SHA-256 against the known builds.
+- `src/session/session.*` — the frame loop: input to the machine, run a frame, capture, present,
+  audio.
+- `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
+  count.
+- `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
+- `src/host/video_output.*` — the window, hidden mode, 4:3 presentation of the 512x480 core frame.
+- `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
+- `src/host/input.*` — keyboard and gamepad to the SNES button mask.
+- `src/host/frame_capture.*` — PNG of a core frame.
+- `tools/schmidth_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
+  `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths.

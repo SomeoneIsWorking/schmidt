@@ -1,0 +1,55 @@
+#include "host/video_output.h"
+
+#include <snesport/machine.h>
+
+#include <stdexcept>
+#include <string>
+
+namespace schmidth {
+namespace {
+// 224 visible SNES lines start at core line 8, doubled
+inline constexpr SDL_FRect kVisibleSource{0.0F, 16.0F, 512.0F, 448.0F};
+inline constexpr int kLogicalWidth = 1024;
+inline constexpr int kLogicalHeight = 768;
+
+[[noreturn]] void ThrowSdl(const char *what) {
+	throw std::runtime_error(std::string(what) + ": " + SDL_GetError());
+}
+} // namespace
+
+VideoOutput::VideoOutput(bool hidden) {
+	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+	if (hidden) {
+		flags |= SDL_WINDOW_HIDDEN;
+	}
+	if (!SDL_CreateWindowAndRenderer("Super Metroid", kLogicalWidth, kLogicalHeight, flags, &_window, &_renderer)) {
+		ThrowSdl("cannot create the window");
+	}
+	SDL_SetRenderVSync(_renderer, hidden ? 0 : 1);
+	if (!SDL_SetRenderLogicalPresentation(_renderer, kLogicalWidth, kLogicalHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+		ThrowSdl("cannot set the 4:3 presentation");
+	}
+	_texture =
+		SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, snesport::kFrameWidth, snesport::kFrameHeight);
+	if (!_texture) {
+		ThrowSdl("cannot create the frame texture");
+	}
+	SDL_SetTextureScaleMode(_texture, SDL_SCALEMODE_NEAREST);
+}
+
+VideoOutput::~VideoOutput() {
+	SDL_DestroyTexture(_texture);
+	SDL_DestroyRenderer(_renderer);
+	SDL_DestroyWindow(_window);
+}
+
+void VideoOutput::Present(std::span<const std::uint8_t> xrgb) {
+	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), snesport::kFrameWidth * 4)) {
+		ThrowSdl("cannot upload the frame");
+	}
+	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
+	SDL_RenderClear(_renderer);
+	SDL_RenderTexture(_renderer, _texture, &kVisibleSource, nullptr);
+	SDL_RenderPresent(_renderer);
+}
+} // namespace schmidth

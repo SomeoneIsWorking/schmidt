@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(schmidth LANGUAGES C CXX)
+
+set(SCHMIDTH_SNESPORT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/snesport" CACHE PATH "snesport checkout")
+set(SNESPORT_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${SCHMIDTH_SNESPORT_DIR}" "${CMAKE_BINARY_DIR}/snesport" EXCLUDE_FROM_ALL)
+
+find_package(SDL3 3.4 REQUIRED CONFIG)
+
+add_executable(schmidth
+	src/app/main.cpp
+	src/config/config.cpp
+	src/host/audio_output.cpp
+	src/host/frame_capture.cpp
+	src/host/input.cpp
+	src/host/video_output.cpp
+	src/rom/rom_image.cpp
+	src/session/frame_pacer.cpp
+	src/session/input_script.cpp
+	src/session/session.cpp
+)
+target_compile_features(schmidth PRIVATE cxx_std_20)
+target_include_directories(schmidth PRIVATE src)
+target_link_libraries(schmidth PRIVATE snesport::snesport SDL3::SDL3)

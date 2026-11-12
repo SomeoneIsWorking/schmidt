@@ -1,0 +1,25 @@
+#ifndef SCHMIDTH_CONFIG_CONFIG_H
+#define SCHMIDTH_CONFIG_CONFIG_H
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <set>
+
+namespace schmidth {
+// Everything a run is told, from the command line over SCHMIDTH_* variables. Read once.
+struct Config final {
+	std::optional<std::filesystem::path> RomPath;
+	// unmapped window, no vsync, no audio device, unpaced: for tools
+	bool Hidden = false;
+	// 0 runs until the window closes
+	std::uint64_t FrameLimit = 0;
+	std::optional<std::filesystem::path> InputScript;
+	std::optional<std::filesystem::path> CaptureDirectory;
+	std::set<std::uint64_t> CaptureFrames;
+
+	static Config Load(int argc, char **argv);
+};
+} // namespace schmidth
+
+#endif // SCHMIDTH_CONFIG_CONFIG_H

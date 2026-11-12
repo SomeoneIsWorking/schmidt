@@ -1,0 +1,76 @@
+#include "config/config.h"
+
+#include <lucent/config.h>
+
+#include <charconv>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+namespace schmidth {
+namespace {
+std::uint64_t ParseCount(std::string_view text, std::string_view what) {
+	std::uint64_t value = 0;
+	auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+	if (error != std::errc() || end != text.data() + text.size()) {
+		throw std::invalid_argument(std::string(what) + " is not a whole number: " + std::string(text));
+	}
+	return value;
+}
+
+std::set<std::uint64_t> ParseFrameList(std::string_view text) {
+	std::set<std::uint64_t> frames;
+	while (!text.empty()) {
+		std::size_t comma = text.find(',');
+		frames.insert(ParseCount(text.substr(0, comma), "capture frame"));
+		text = comma == std::string_view::npos ? std::string_view() : text.substr(comma + 1);
+	}
+	return frames;
+}
+
+void ApplyEnvironment(Config &config) {
+	lucent::config::set_prefix("SCHMIDTH_");
+	if (lucent::config::present("ROM")) {
+		config.RomPath = lucent::config::text("ROM");
+	}
+	config.Hidden = lucent::config::flag("HIDDEN");
+}
+
+void ApplyArguments(Config &config, int argc, char **argv) {
+	for (int i = 1; i < argc; i++) {
+		std::string_view argument = argv[i];
+		auto value = [&]() -> std::string_view {
+			if (i + 1 >= argc) {
+				throw std::invalid_argument(std::string(argument) + " needs a value");
+			}
+			return argv[++i];
+		};
+		if (argument == "--rom") {
+			config.RomPath = std::filesystem::path(value());
+		} else if (argument == "--hidden") {
+			config.Hidden = true;
+		} else if (argument == "--frames") {
+			config.FrameLimit = ParseCount(value(), "--frames");
+		} else if (argument == "--input") {
+			config.InputScript = std::filesystem::path(value());
+		} else if (argument == "--capture-dir") {
+			config.CaptureDirectory = std::filesystem::path(value());
+		} else if (argument == "--capture") {
+			config.CaptureFrames = ParseFrameList(value());
+		} else {
+			throw std::invalid_argument("unknown argument: " + std::string(argument));
+		}
+	}
+	if (!config.CaptureFrames.empty() && !config.CaptureDirectory) {
+		throw std::invalid_argument("--capture needs --capture-dir");
+	}
+}
+} // namespace
+
+Config Config::Load(int argc, char **argv) {
+	Config config;
+	ApplyEnvironment(config);
+	ApplyArguments(config, argc, argv);
+	return config;
+}
+} // namespace schmidth

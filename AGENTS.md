@@ -1,7 +1,18 @@
 # schmidth
 
-Widescreen Super Metroid on `shared/snesport`. Plan: docs/plans/0001-widescreen.md.
+Widescreen Super Metroid on `shared/snesport` (`../../shared/snesport`). Plan:
+docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 
-- `env-assets/` (gitignored) holds the ROM and the prior-art reference copies. Nothing in it is
-  copied into source; see docs/prior-art.md for licences.
-- Nothing is built yet, so there are no build commands or focused tests.
+- `env-assets/` (gitignored) holds the ROM drop-in `super-metroid.sfc` (a link to the player's
+  file is fine) and the prior-art reference copies. Nothing in it is copied into source; see
+  docs/prior-art.md for licences.
+- The only accepted ROM is Super Metroid (Japan, USA) (En,Ja), sha256 `12b77c4b…ca72`
+  (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
+  addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.
+- Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
+  prefix comes from snesport's `tools/deps.py`).
+- Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
+  [--input script.txt]` writes PNGs to `scratch/<name>/`. The run is a hidden window on the
+  user's session; input scripts are documented in `src/session/input_script.h`.
+- Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
+  `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.

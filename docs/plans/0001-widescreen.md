@@ -1,7 +1,7 @@
 ---
 id: 0001
 title: Widescreen Super Metroid
-status: future (not started; PSX is the active project)
+status: active (phase 1)
 created: 2026-11-12
 ---
 
@@ -44,8 +44,8 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
 
 1. **Run the game.** Super Metroid boots and plays on `shared/snesport` from the player's ROM,
    compared against an emulator oracle (dynarec-port). The ROM's identity is checked first.
-   snesport runs the ROM itself, on Mesen's 65816 interpreter core with native overrides by guest
-   address. An interpreter is enough for the SNES (user, 2026-11-12), so there is no dynarec.
+   snesport runs the ROM itself, on the LakeSnes interpreter core (MIT) with native overrides by
+   guest address. Mesen is the oracle, as a separate process. An interpreter is enough for the SNES (user, 2026-11-12), so there is no dynarec.
    There is never a static recompilation: SMRecomp's snesrecomp approach is not taken, only its
    widescreen design.
 2. **Widen the renderer** for items 1, 3 and 5, in the starting rooms, checked against the
@@ -57,5 +57,6 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
 
 ## Open
 
-- `shared/snesport` exists only locally, with no git repo and no docs. It needs an origin and
-  its own goals before this starts.
+- The target is the Japan/USA ROM (user, 2026-11-12), the build SMRecomp, snesrev/sm and the
+  disassembly default to. The Europe 1.0 release is a later second revision: its guest addresses
+  follow the disassembly's `!PAL` build, and it runs at 50 Hz.

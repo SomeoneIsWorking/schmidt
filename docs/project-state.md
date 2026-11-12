@@ -6,11 +6,22 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 | ID | Capability | State | Depends on | Goals |
 |---|---|---|---|---|
-| S001 | Boots and plays from the player's ROM on snesport | missing (plan 0001 phase 1) | — | G001 |
+| S001 | Boots and plays from the player's ROM on snesport | partial | — | G001 |
 | S002 | Widescreen renderer: margins, HUD, room edges | missing (plan 0001 phase 2) | S001 | G001 |
 | S003 | Wider simulation and bosses drawn as BG layers | missing (plan 0001 phase 3) | S002 | G001 |
 | S004 | Linux, Windows, macOS and Android | missing (plan 0001 phase 5) | S001 | G001 |
 
 ## Current focus
 
-none (planned for the future; PSX is the active project)
+S001 — Super Metroid on snesport against the Mesen oracle (plan 0001, phase 1).
+
+## Capability details
+
+### S001
+
+Partial: the Japan/USA ROM boots on snesport's LakeSnes core and runs, unpaced, the Nintendo
+logo, title intro, title screen, file select, option mode, the intro story and its old Mother
+Brain cross-fade, into Ceres Station gameplay (Samus on the elevator, HUD and minimap) by frame
+11400 with scripted presses (frames looked at, `tools/capture.py`). The intro pages wait for a
+button (`$8B:AEB8` and its siblings), as on hardware. Not yet checked: real-time play, audio by
+ear, and any comparison against the oracle.
