@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace schmidt {
@@ -342,12 +343,12 @@ class Widener final {
 				continue;
 			}
 			looksOneScreen++;
-			std::optional<std::vector<int>> seams = Seams(room, *widened);
-			if (!seams) {
-				_native["level data not the room's size"].push_back(room.Header);
+			std::variant<std::vector<int>, std::string> seams = Seams(room, *widened);
+			if (const std::string *reason = std::get_if<std::string>(&seams)) {
+				_native[*reason].push_back(room.Header);
 				continue;
 			}
-			Layout layout(room, std::move(*widened), std::move(*seams));
+			Layout layout(room, std::move(*widened), std::get<std::vector<int>>(std::move(seams)));
 			if (std::optional<std::string> reason = Refusal(room, layout)) {
 				_native[*reason].push_back(room.Header);
 			} else {
@@ -427,24 +428,26 @@ class Widener final {
 	}
 
 	// Each widened screen's seam: the interior column most like the one to its right in every
-	// state and plane, so its copies read as the room going on; nearest the centre on a tie, and
-	// never a column with a door block. Empty when a state's level data is not the room's size.
-	std::optional<std::vector<int>> Seams(const Room &room, const std::vector<bool> &widened) const {
+	// state and plane, so its copies read as the room going on; nearest the centre on a tie,
+	// never a column with a door block, and right of every floor, ceiling or elevator door, which
+	// keep their x since Samus's x carries through them. Otherwise the reason the room stays native.
+	std::variant<std::vector<int>, std::string> Seams(const Room &room, const std::vector<bool> &widened) const {
 		std::size_t blocks = kBlocksPerScreen * static_cast<std::size_t>(room.Width * room.Height);
 		std::vector<std::vector<std::uint8_t>> levels;
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
 			levels.push_back(Level(state));
 			if (LayerBytes(levels.back()) != 2 * blocks) {
-				return std::nullopt;
+				return std::string("level data not the room's size");
 			}
 		}
+		std::vector<int> first = FirstSeams(room, levels);
 		std::vector<int> seams(widened.size(), 0);
 		for (std::size_t screen = 0; screen < widened.size(); screen++) {
 			if (!widened[screen]) {
 				continue;
 			}
 			std::optional<std::pair<int, int>> best;
-			for (int local = kEdgeColumns; local < kScreenBlocks - kEdgeColumns - 1; local++) {
+			for (int local = first[screen]; local < kScreenBlocks - kEdgeColumns; local++) {
 				std::size_t column = (screen * kScreenBlocks) + static_cast<std::size_t>(local);
 				std::optional<int> cost = SeamCost(room, levels, column);
 				int fromCentre = std::abs((2 * local) + 1 - kScreenBlocks);
@@ -452,6 +455,9 @@ class Widener final {
 					best = std::pair{*cost, fromCentre};
 					seams[screen] = local;
 				}
+			}
+			if (!best && first[screen] > kEdgeColumns) {
+				return std::string("a floor, ceiling or elevator door right of every interior column");
 			}
 			if (!best) {
 				throw std::logic_error(std::format("room ${:04X} has a door block in every interior column", room.Header));
@@ -498,18 +504,11 @@ class Widener final {
 			if (!IsEmptyCode(_rom, code) && !ReadScrollCode(_rom, code)) {
 				return "door code on the way in that does more than set scrolls";
 			}
-			int screen = std::min<int>(_rom.Byte(kDoorBank, door + kDoorScreenX), layout.Width() - 1);
-			if (!IsHorizontal(door) && layout.Widened(screen)) {
-				return "a floor, ceiling or elevator door in a widened screen";
-			}
 		}
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
 			if (!IsEmptyCode(_rom, _rom.Word(kRoomBank, state + kStateSetupCode)) ||
 				!IsEmptyCode(_rom, _rom.Word(kRoomBank, state + kStateMainCode))) {
 				return "room code";
-			}
-			if (VerticalExitInWidenedScreen(room, layout, Level(state))) {
-				return "a floor, ceiling or elevator door in a widened screen";
 			}
 		}
 		return std::nullopt;
@@ -520,21 +519,25 @@ class Widener final {
 			   (_rom.Byte(kDoorBank, door + kDoorDirection) & 0x03) <= kTravelLeft;
 	}
 
-	// a door block's BTS is its index in the room's door list
-	bool VerticalExitInWidenedScreen(const Room &room, const Layout &layout, std::span<const std::uint8_t> level) const {
-		std::size_t layerBytes = LayerBytes(level);
-		int widthBlocks = layout.Width() * kScreenBlocks;
-		for (std::size_t block = 0; block < layerBytes / 2; block++) {
-			int type = level[2 + 2 * block + 1] >> 4;
-			std::size_t index = level[2 + layerBytes + block];
-			if (type != kDoorBlockType || index >= room.Exits.size() || IsHorizontal(room.Exits[index])) {
-				continue;
-			}
-			if (layout.Widened(static_cast<int>(block % static_cast<std::size_t>(widthBlocks)) / kScreenBlocks)) {
-				return true;
+	// per screen, the first column a seam may take: right of the floor, ceiling and elevator door
+	// blocks in it; a door block's BTS is its index in the room's door list
+	std::vector<int> FirstSeams(const Room &room, const std::vector<std::vector<std::uint8_t>> &levels) const {
+		std::vector<int> first(static_cast<std::size_t>(room.Width), kEdgeColumns);
+		int widthBlocks = room.Width * kScreenBlocks;
+		for (const std::vector<std::uint8_t> &level : levels) {
+			std::size_t layerBytes = LayerBytes(level);
+			for (std::size_t block = 0; block < layerBytes / 2; block++) {
+				int type = level[2 + (2 * block) + 1] >> 4;
+				std::size_t index = level[2 + layerBytes + block];
+				if (type != kDoorBlockType || index >= room.Exits.size() || IsHorizontal(room.Exits[index])) {
+					continue;
+				}
+				int x = static_cast<int>(block % static_cast<std::size_t>(widthBlocks));
+				int &screenFirst = first[static_cast<std::size_t>(x / kScreenBlocks)];
+				screenFirst = std::max(screenFirst, (x % kScreenBlocks) + 1);
 			}
 		}
-		return false;
+		return first;
 	}
 
 	std::vector<std::uint8_t> Level(std::uint16_t state) const {

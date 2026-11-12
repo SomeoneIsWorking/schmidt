@@ -175,6 +175,8 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
   at each edge, that differs from the column to its right in the fewest blocks over layer 1,
   BTS and the custom background in every state, so its copies read as the room going on. A
   column with a door block is never the seam, and a tie goes to the column nearest the centre.
+  The seam is also right of every floor, ceiling and elevator door block in its screen: Samus's
+  x carries through those doors, so they and the elevator keep their x in the screen's left half.
   Columns right of a widened screen move 16 blocks per widened column. The result is recompressed into the fourth megabyte the image is expanded to
   (banks `$E0-$FF`).
 - **Room header.** The header's width grows by one per widened column.
@@ -195,13 +197,21 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
 
 A room is left native, and reported once at load with its reason, when:
 
-- a floor, ceiling or elevator door is in a widened screen (Samus's x carries through those);
+- a floor, ceiling or elevator door is right of every interior column of a widened screen;
 - door code on the way in does more than store scrolls, or room setup or main code is not an
   RTS;
 - its PLM or enemy list is shared with a native room;
 - it would have more than the 50 screens `Scrolls` holds.
 
-The report reads: widened 68 of 88 rooms with a screen that looks like the whole room.
+The report reads: widened 83 of 88 rooms with a screen that looks like the whole room.
+
+Elevator check: Green Brinstar Elevator Room `$9938` with `--wide-rooms`; walk onto the elevator
+at x 128, ride down to Green Brinstar Main Shaft and back up. Samus arrives on the platform at x
+128 with the camera at 0, the added screen to the right.
+
+Floor door check: `tools/warp_scan.py <name> --wide-rooms --rooms 226-226` enters Plasma Beach
+Quicksand Room `$D86E` down through door `$A624`; the arrival frame is pixel-identical to the
+native room, the shaft's right wall solid with no repeated edge.
 
 Save rooms check: Kraid's side save room (`$A734`, Brinstar room 37) with `--wide-rooms`. Its
 station moves one screen right; save there, then load slot A from the file select. Samus loads in
