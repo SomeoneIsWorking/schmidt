@@ -85,31 +85,46 @@ judged by looking at the sheets.
 
 ## Wide rooms (`--wide-rooms`)
 
-`WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDTH_WIDE_ROOMS`, refused with `--faithful`) rewrites
-the room data in the ROM image before `Machine::LoadRom`, never the file. The game's code is
-unchanged (`docs/plans/0003-wider-rooms.md`). Each 1x1 room becomes 2x1:
+`WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDTH_WIDE_ROOMS`) is an optional mod, off unless
+asked for and refused with `--faithful`. It rewrites the room data in the ROM image before
+`Machine::LoadRom`, never the file. The game's code is unchanged
+(`docs/plans/0003-wider-rooms.md`); without the option the machine runs the player's ROM byte
+for byte.
+
+**Which screens.** A screen column is widened when, in every room state, each screen in it the
+scroll table shows is red on all four sides. That is a screen that looks like the whole room
+until a scroll PLM or door opens a neighbour. Every 1x1 room qualifies, and so do rooms like the
+Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
 
 - **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
-  the format of `$80:B119`). Each row keeps its two edge columns (door and door shell) at the new
-  edges, centres the original interior 8 blocks in, and repeats the first interior column on
-  each side out to the walls. The result is recompressed into the fourth megabyte the image is
-  expanded to (banks `$E0-$FF`).
-- **Room header and scroll table.** The header's width becomes 2. A scroll table is copied to
-  two screens in bank `$8F`'s free space from `$E99A`.
+  the format of `$80:B119`). In a widened screen, each row keeps its two edge columns (wall, door
+  shell, breakable wall) at the new edges, centres the interior 8 blocks in, and repeats the
+  first interior column on each side out to the edges. Columns right of it move 16 blocks per
+  widened column. The result is recompressed into the fourth megabyte the image is expanded to
+  (banks `$E0-$FF`).
+- **Room header.** The header's width grows by one per widened column.
+- **Scroll data.** The new copies go in bank `$8F`'s free space from `$E99A`, and every screen
+  index is remapped, a widened screen to both of its halves:
+  - the scroll table;
+  - the lists of the scroll PLMs `$B703` and `$B707`: (screen, value) pairs ended by bit 7,
+    `$84:8B55`;
+  - door code on the way in that only stores immediates into `Scrolls`. It is rewritten as
+    `PHP; SEP #$20; LDA #v : STA $7E:CD20+i ...; PLP; RTS`.
 - **Positions.**
-  - PLMs: block x + 8, edge columns + 16 on the right.
-  - Enemy population: the same shift, in pixels.
-  - Door entries through the right wall: screen x 1, cap x + 16.
+  - PLMs and the enemy population move by the block map.
+  - Door entries get the new cap x and screen x, the right half for a right-wall door of a
+    widened screen.
 
 A room is left native, and reported once at load with its reason, when:
 
-- it has a door in the floor or ceiling, or an elevator (Samus's x carries through those);
-- door code runs on the way in, or room setup or main code is not an RTS;
-- it has scroll PLMs (`$B703`, `$B707`, `$B6FF`), which index the scroll table by screen, or a
-  save station, whose load point lives in the load-station table;
-- its PLM or enemy list is shared with a native room.
+- a floor, ceiling or elevator door is in a widened screen (Samus's x carries through those);
+- door code on the way in does more than store scrolls, or room setup or main code is not an
+  RTS;
+- it has a save station, whose load point lives in the load-station table;
+- its PLM or enemy list is shared with a native room;
+- it would have more than the 50 screens `Scrolls` holds.
 
-The report reads: widened 39 of 70 one-screen rooms.
+The report reads: widened 49 of 88 rooms with a screen that looks like the whole room.
 
 The pause map and the minimap still hold the room as one tile, so the screen to its right is
 marked explored.
@@ -118,4 +133,7 @@ Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--aspect
 --wide-rooms`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256
 to 0 as she walks left, past the centred pit and the Beetoms, to the left door at the new edge.
 Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, Green Brinstar
-Main Shaft `$9AD9`), and walking back in through the left door works too.
+Main Shaft `$9AD9`), and walking back in through the left door works too. In the Brinstar
+Reserve Tank Room (`$9C07`, 2x1 with screen 1 hidden), the game loads a room 48 blocks wide.
+`Scrolls` reads blue, blue, red, so the matte keeps the hidden screen black. The scroll PLM is
+at block (30,11), with its list moved to `$8F:E9B4`.

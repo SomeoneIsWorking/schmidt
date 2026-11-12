@@ -12,6 +12,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace schmidth {
 namespace {
@@ -19,12 +20,15 @@ inline constexpr std::uint8_t kRoomBank = 0x8F;
 inline constexpr std::uint8_t kDoorBank = 0x83;
 inline constexpr std::uint8_t kEnemyBank = 0xA1;
 inline constexpr std::uint8_t kRts = 0x60;
+inline constexpr std::uint8_t kFreeByte = 0xFF;
 inline constexpr std::size_t kBankSize = 0x8000;
 // the game fills 3 MB; widened level data goes in the fourth, banks $E0-$FF
 inline constexpr std::size_t kOriginalSize = 0x300000;
 inline constexpr std::size_t kExpandedSize = 0x400000;
-// unused $FF bytes at the end of bank $8F, where the room headers and scroll tables live
+// unused bytes at the end of bank $8F, where the room headers, scroll tables and scroll PLM lists live
 inline constexpr std::uint16_t kRoomBankFreeStart = 0xE99A;
+// Scrolls ($7E:CD20) holds one byte per screen
+inline constexpr int kMaxScreens = 50;
 
 // room state selection ($8F:E5D2): each condition's code pointer, then its argument and state
 inline constexpr std::uint16_t kStateDefault = 0xE5E6;
@@ -49,27 +53,39 @@ inline constexpr std::uint16_t kDoorCapX = 4;
 inline constexpr std::uint16_t kDoorScreenX = 6;
 inline constexpr std::uint16_t kDoorSetupCode = 10;
 inline constexpr std::uint8_t kElevatorDoor = 0x80;
-inline constexpr std::uint8_t kTravelRight = 0;
 inline constexpr std::uint8_t kTravelLeft = 1;
-// PLMs that index the scroll table by screen, and the save station, whose load point is code
+// PLMs whose argument is a list of (screen, scroll) byte pairs in bank $8F ended by a byte with
+// bit 7 set ($84:8B55), and the save station, whose load point lives in the load-station table
 inline constexpr std::uint16_t kScrollPlm = 0xB703;
 inline constexpr std::uint16_t kSolidScrollPlm = 0xB707;
-inline constexpr std::uint16_t kScrollBlockPlm = 0xB6FF;
 inline constexpr std::uint16_t kSaveStationPlm = 0xB76F;
+inline constexpr std::uint8_t kScrollListEnd = 0x80;
 inline constexpr std::uint16_t kPlmEntrySize = 6;
 inline constexpr std::uint16_t kEnemyEntrySize = 16;
 inline constexpr std::uint16_t kEnemyListEnd = 0xFFFF;
+inline constexpr std::uint8_t kScrollRed = 0x00;
+inline constexpr std::uint16_t kScrollsAddress = 0xCD20;
+inline constexpr std::uint8_t kWramBank = 0x7E;
+// the 65816 instructions scroll-setting door code is made of
+inline constexpr std::uint8_t kPhp = 0x08;
+inline constexpr std::uint8_t kPlp = 0x28;
+inline constexpr std::uint8_t kSep = 0xE2;
+inline constexpr std::uint8_t kRep = 0xC2;
+inline constexpr std::uint8_t kLdaImmediate = 0xA9;
+inline constexpr std::uint8_t kStaLong = 0x8F;
+inline constexpr std::uint8_t kAccumulator8 = 0x20;
+inline constexpr int kDoorBlockType = 0x9;
 
 inline constexpr int kScreenBlocks = 16;
 inline constexpr int kWideBlocks = 2 * kScreenBlocks;
 inline constexpr int kBlockPixels = 16;
-// the wall and door shell columns at each edge stay at the room's new edges
+// the wall and door shell columns at each edge of a widened screen stay at its new edges
 inline constexpr int kEdgeColumns = 2;
 inline constexpr int kShiftBlocks = (kWideBlocks - kScreenBlocks) / 2;
-inline constexpr std::size_t kScreenLayerBytes = std::size_t{2} * kScreenBlocks * kScreenBlocks;
+inline constexpr std::size_t kBlocksPerScreen = std::size_t{kScreenBlocks} * kScreenBlocks;
 
-// the original column a widened column shows: edges at the edges, the interior centred, the first
-// interior column on each side repeated out to the walls
+// within a widened screen, the original column a new column shows: edges at the edges, the
+// interior centred, the first interior column on each side repeated out to the edges
 int SourceColumn(int column) {
 	if (column < kEdgeColumns) {
 		return column;
@@ -80,12 +96,78 @@ int SourceColumn(int column) {
 	return std::clamp(column - kShiftBlocks, kEdgeColumns, kScreenBlocks - 1 - kEdgeColumns);
 }
 
-int WideBlockX(int x) {
-	if (x < kEdgeColumns) {
-		return x;
+int WideColumn(int column) {
+	if (column < kEdgeColumns) {
+		return column;
 	}
-	return x >= kScreenBlocks - kEdgeColumns ? x + (kWideBlocks - kScreenBlocks) : x + kShiftBlocks;
+	return column >= kScreenBlocks - kEdgeColumns ? column + (kWideBlocks - kScreenBlocks) : column + kShiftBlocks;
 }
+
+// Where a room's screen columns go when some of them are widened to two screens.
+class Layout final {
+  public:
+	Layout(const Room &room, std::vector<bool> widened) : _width(room.Width), _height(room.Height), _widened(std::move(widened)) {
+		int next = 0;
+		for (bool wide : _widened) {
+			_start.push_back(next);
+			next += wide ? 2 : 1;
+		}
+		_newWidth = next;
+	}
+
+	int Width() const {
+		return _width;
+	}
+	int Height() const {
+		return _height;
+	}
+	int NewWidth() const {
+		return _newWidth;
+	}
+	bool Widened(int column) const {
+		return _widened.at(static_cast<std::size_t>(column));
+	}
+	int NewColumn(int column) const {
+		return _start.at(static_cast<std::size_t>(column));
+	}
+
+	int BlockX(int x) const {
+		int column = std::clamp(x / kScreenBlocks, 0, _width - 1);
+		int local = x - column * kScreenBlocks;
+		return NewColumn(column) * kScreenBlocks + (Widened(column) ? WideColumn(local) : local);
+	}
+
+	int PixelX(int x) const {
+		if (x < 0) {
+			return x;
+		}
+		return BlockX(x / kBlockPixels) * kBlockPixels + x % kBlockPixels;
+	}
+
+	int SourceBlockX(int x) const {
+		int column = _width - 1;
+		while (NewColumn(column) * kScreenBlocks > x) {
+			column--;
+		}
+		int local = x - NewColumn(column) * kScreenBlocks;
+		return column * kScreenBlocks + (Widened(column) ? SourceColumn(local) : local);
+	}
+
+	// the new scroll indices of an original one: two for a widened screen
+	std::vector<int> ScreenIndices(int index) const {
+		int row = index / _width;
+		int column = index % _width;
+		int first = row * _newWidth + NewColumn(column);
+		return Widened(column) ? std::vector<int>{first, first + 1} : std::vector<int>{first};
+	}
+
+  private:
+	int _width;
+	int _height;
+	std::vector<bool> _widened;
+	std::vector<int> _start;
+	int _newWidth = 0;
+};
 
 std::vector<std::uint16_t> StatesOf(const LoRom &rom, std::uint16_t header) {
 	std::vector<std::uint16_t> states;
@@ -117,6 +199,10 @@ bool IsEmptyCode(const LoRom &rom, std::uint16_t code) {
 	return code == 0 || rom.Byte(kRoomBank, code) == kRts;
 }
 
+bool IsScrollPlm(std::uint16_t plm) {
+	return plm == kScrollPlm || plm == kSolidScrollPlm;
+}
+
 std::vector<std::uint16_t> PlmEntries(const LoRom &rom, std::uint16_t list) {
 	std::vector<std::uint16_t> entries;
 	if (list == 0) {
@@ -136,34 +222,117 @@ std::vector<std::uint16_t> EnemyEntries(const LoRom &rom, std::uint16_t list) {
 	return entries;
 }
 
+std::uint32_t LevelDataPointer(const LoRom &rom, std::uint16_t state) {
+	return rom.Word(kRoomBank, state + kStateLevelData) |
+		   (static_cast<std::uint32_t>(rom.Byte(kRoomBank, state + kStateLevelData + 2)) << 16);
+}
+
+std::size_t LayerBytes(std::span<const std::uint8_t> level) {
+	return level.size() < 2 ? 0 : level[0] | (level[1] << 8);
+}
+
+// The room's scroll table in one state: a pointer below $8000 fills every screen with a scrolling
+// value ($82:E7D3), so none is red.
+std::vector<std::uint8_t> ScrollTable(const LoRom &rom, const Room &room, std::uint16_t state) {
+	int screens = room.Width * room.Height;
+	std::uint16_t table = rom.Word(kRoomBank, state + kStateScrolls);
+	std::vector<std::uint8_t> scrolls(static_cast<std::size_t>(screens), 1);
+	if (table >= 0x8000) {
+		for (int i = 0; i < screens; i++) {
+			scrolls[static_cast<std::size_t>(i)] = rom.Byte(kRoomBank, static_cast<std::uint16_t>(table + i));
+		}
+	}
+	return scrolls;
+}
+
+struct ScrollWrite final {
+	int Index = 0;
+	std::uint8_t Value = 0;
+};
+
+// Door code that only stores immediates into Scrolls, as the code doors run into rooms with
+// hidden screens does; nothing when it does anything else.
+std::optional<std::vector<ScrollWrite>> ReadScrollCode(const LoRom &rom, std::uint16_t code) {
+	std::vector<ScrollWrite> writes;
+	std::optional<bool> narrow;
+	std::uint16_t value = 0;
+	std::uint16_t at = code;
+	auto next = [&]() {
+		return rom.Byte(kRoomBank, at++);
+	};
+	while (true) {
+		std::uint8_t opcode = next();
+		switch (opcode) {
+		case kRts:
+			return writes;
+		case kPhp:
+		case kPlp:
+			break;
+		case kSep:
+		case kRep:
+			if ((next() & kAccumulator8) != 0) {
+				narrow = opcode == kSep;
+			}
+			break;
+		case kLdaImmediate:
+			if (!narrow) {
+				return std::nullopt;
+			}
+			value = next();
+			if (!*narrow) {
+				value |= static_cast<std::uint16_t>(next() << 8);
+			}
+			break;
+		case kStaLong: {
+			std::uint16_t address = next();
+			address |= static_cast<std::uint16_t>(next() << 8);
+			int index = address - kScrollsAddress;
+			int bytes = narrow.value_or(true) ? 1 : 2;
+			if (next() != kWramBank || index < 0 || index + bytes > kMaxScreens) {
+				return std::nullopt;
+			}
+			writes.push_back({index, static_cast<std::uint8_t>(value)});
+			if (bytes == 2) {
+				writes.push_back({index + 1, static_cast<std::uint8_t>(value >> 8)});
+			}
+			break;
+		}
+		default:
+			return std::nullopt;
+		}
+	}
+}
+
 class Widener final {
   public:
 	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) : _source(rom), _rooms(rooms), _out(rom.begin(), rom.end()) {
 		if (rom.size() != kOriginalSize) {
 			throw std::runtime_error("wide rooms expects the 3 MB ROM");
 		}
-		_out.resize(kExpandedSize, 0xFF);
+		_out.resize(kExpandedSize, kFreeByte);
 	}
 
 	std::vector<std::uint8_t> Run() {
-		std::map<std::uint16_t, const Room *> candidates;
-		std::size_t oneScreen = 0;
+		std::map<std::uint16_t, std::pair<const Room *, Layout>> candidates;
+		std::size_t looksOneScreen = 0;
 		for (const Room &room : _rooms.Rooms()) {
-			if (room.Width != 1 || room.Height != 1) {
+			std::optional<Layout> layout = LoneScreens(room);
+			if (!layout) {
 				continue;
 			}
-			oneScreen++;
-			if (std::optional<std::string> reason = Refusal(room)) {
+			looksOneScreen++;
+			if (std::optional<std::string> reason = Refusal(room, *layout)) {
 				_native[*reason].push_back(room.Header);
 			} else {
-				candidates.emplace(room.Header, &room);
+				candidates.emplace(room.Header, std::pair{&room, *layout});
 			}
 		}
 		DropShared(candidates);
-		for (const auto &[header, room] : candidates) {
-			Widen(*room);
+		for (const auto &[header, candidate] : candidates) {
+			Widen(*candidate.first, candidate.second);
 		}
-		lucent::info("wide-rooms", "widened {} of {} one-screen rooms", candidates.size(), oneScreen);
+		lucent::info("wide-rooms", "widened {} of {} rooms with a screen that looks like the whole room", candidates.size(),
+					 looksOneScreen);
 		for (const auto &[reason, headers] : _native) {
 			std::string list;
 			for (std::uint16_t header : headers) {
@@ -180,23 +349,65 @@ class Widener final {
 	const RoomCatalog &_rooms;
 	std::vector<std::uint8_t> _out;
 	std::map<std::string, std::vector<std::uint16_t>> _native;
-	std::map<std::uint32_t, std::uint32_t> _movedLevelData;
-	std::map<std::uint16_t, std::uint16_t> _movedScrolls;
+	// moved copies by room and original pointer: rooms sharing data may be widened differently
+	std::map<std::pair<std::uint16_t, std::uint32_t>, std::uint32_t> _movedLevelData;
+	std::map<std::pair<std::uint16_t, std::uint16_t>, std::uint16_t> _movedScrolls;
+	std::map<std::pair<std::uint16_t, std::uint16_t>, std::uint16_t> _movedScrollLists;
+	std::map<std::pair<std::uint16_t, std::uint16_t>, std::uint16_t> _movedDoorCode;
 	std::set<std::uint16_t> _shiftedPlmLists;
 	std::set<std::uint16_t> _shiftedEnemyLists;
 	std::size_t _levelDataEnd = kOriginalSize;
 	std::uint16_t _roomBankFree = kRoomBankFreeStart;
 
-	std::optional<std::string> Refusal(const Room &room) const {
-		for (std::uint16_t door : room.Exits) {
-			if ((_rom.Byte(kDoorBank, door + kDoorFlags) & kElevatorDoor) != 0 ||
-				(_rom.Byte(kDoorBank, door + kDoorDirection) & 0x03) > kTravelLeft) {
-				return "a door in the floor or ceiling";
+	// The screen columns to widen: those whose every shown screen, in every state, is shown alone,
+	// red on all four sides, so the camera never leaves it until a scroll PLM opens a neighbour.
+	std::optional<Layout> LoneScreens(const Room &room) const {
+		int width = room.Width;
+		int height = room.Height;
+		std::vector<bool> lone(static_cast<std::size_t>(width), true);
+		std::vector<bool> shown(static_cast<std::size_t>(width), false);
+		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
+			std::vector<std::uint8_t> scrolls = ScrollTable(_rom, room, state);
+			auto red = [&](int x, int y) {
+				return x < 0 || y < 0 || x >= width || y >= height ||
+					   scrolls[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(x)] == kScrollRed;
+			};
+			for (int x = 0; x < width; x++) {
+				for (int y = 0; y < height; y++) {
+					if (red(x, y)) {
+						continue;
+					}
+					shown[static_cast<std::size_t>(x)] = true;
+					if (!red(x - 1, y) || !red(x + 1, y) || !red(x, y - 1) || !red(x, y + 1)) {
+						lone[static_cast<std::size_t>(x)] = false;
+					}
+				}
 			}
 		}
+		std::vector<bool> widened(static_cast<std::size_t>(width));
+		bool any = false;
+		for (std::size_t x = 0; x < widened.size(); x++) {
+			widened[x] = lone[x] && shown[x];
+			any = any || widened[x];
+		}
+		if (!any) {
+			return std::nullopt;
+		}
+		return Layout(room, std::move(widened));
+	}
+
+	std::optional<std::string> Refusal(const Room &room, const Layout &layout) const {
+		if (layout.NewWidth() * layout.Height() > kMaxScreens) {
+			return "more screens than the scroll table holds";
+		}
 		for (std::uint16_t door : room.Entries) {
-			if (!IsEmptyCode(_rom, _rom.Word(kDoorBank, door + kDoorSetupCode))) {
-				return "door code on the way in";
+			std::uint16_t code = _rom.Word(kDoorBank, door + kDoorSetupCode);
+			if (!IsEmptyCode(_rom, code) && !ReadScrollCode(_rom, code)) {
+				return "door code on the way in that does more than set scrolls";
+			}
+			int screen = std::min<int>(_rom.Byte(kDoorBank, door + kDoorScreenX), layout.Width() - 1);
+			if (!IsHorizontal(door) && layout.Widened(screen)) {
+				return "a floor, ceiling or elevator door in a widened screen";
 			}
 		}
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
@@ -205,34 +416,50 @@ class Widener final {
 				return "room code";
 			}
 			for (std::uint16_t entry : PlmEntries(_rom, _rom.Word(kRoomBank, state + kStatePlms))) {
-				std::uint16_t plm = _rom.Word(kRoomBank, entry);
-				if (plm == kScrollPlm || plm == kSolidScrollPlm || plm == kScrollBlockPlm) {
-					return "scroll PLMs";
-				}
-				if (plm == kSaveStationPlm) {
+				if (_rom.Word(kRoomBank, entry) == kSaveStationPlm) {
 					return "a save station";
 				}
 			}
-			std::vector<std::uint8_t> level = lz::Decompress(_source, LevelDataOffset(state));
-			if (LayerBytes(level) != kScreenLayerBytes) {
-				return "level data not one screen";
+			std::vector<std::uint8_t> level = Level(state);
+			if (LayerBytes(level) != 2 * kBlocksPerScreen * static_cast<std::size_t>(layout.Width() * layout.Height())) {
+				return "level data not the room's size";
+			}
+			if (VerticalExitInWidenedScreen(room, layout, level)) {
+				return "a floor, ceiling or elevator door in a widened screen";
 			}
 		}
 		return std::nullopt;
 	}
 
-	std::size_t LevelDataOffset(std::uint16_t state) const {
-		std::uint32_t pointer = _rom.Word(kRoomBank, state + kStateLevelData) |
-								(static_cast<std::uint32_t>(_rom.Byte(kRoomBank, state + kStateLevelData + 2)) << 16);
-		return LoRom::Offset(static_cast<std::uint8_t>(pointer >> 16), static_cast<std::uint16_t>(pointer));
+	bool IsHorizontal(std::uint16_t door) const {
+		return (_rom.Byte(kDoorBank, door + kDoorFlags) & kElevatorDoor) == 0 &&
+			   (_rom.Byte(kDoorBank, door + kDoorDirection) & 0x03) <= kTravelLeft;
 	}
 
-	static std::size_t LayerBytes(std::span<const std::uint8_t> level) {
-		return level.size() < 2 ? 0 : level[0] | (level[1] << 8);
+	// a door block's BTS is its index in the room's door list
+	bool VerticalExitInWidenedScreen(const Room &room, const Layout &layout, std::span<const std::uint8_t> level) const {
+		std::size_t layerBytes = LayerBytes(level);
+		int widthBlocks = layout.Width() * kScreenBlocks;
+		for (std::size_t block = 0; block < layerBytes / 2; block++) {
+			int type = level[2 + 2 * block + 1] >> 4;
+			std::size_t index = level[2 + layerBytes + block];
+			if (type != kDoorBlockType || index >= room.Exits.size() || IsHorizontal(room.Exits[index])) {
+				continue;
+			}
+			if (layout.Widened(static_cast<int>(block % static_cast<std::size_t>(widthBlocks)) / kScreenBlocks)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	std::vector<std::uint8_t> Level(std::uint16_t state) const {
+		std::uint32_t pointer = LevelDataPointer(_rom, state);
+		return lz::Decompress(_source, LoRom::Offset(static_cast<std::uint8_t>(pointer >> 16), static_cast<std::uint16_t>(pointer)));
 	}
 
 	// PLM and enemy lists are shifted in place, so a list another room also reads keeps both native
-	void DropShared(std::map<std::uint16_t, const Room *> &candidates) {
+	void DropShared(std::map<std::uint16_t, std::pair<const Room *, Layout>> &candidates) {
 		std::map<std::pair<int, std::uint16_t>, std::set<std::uint16_t>> readers;
 		for (const Room &room : _rooms.Rooms()) {
 			for (std::uint16_t state : StatesOf(_rom, room.Header)) {
@@ -266,50 +493,56 @@ class Widener final {
 		}
 	}
 
-	void Widen(const Room &room) {
-		Put(kRoomBank, room.Header + kHeaderWidth, 2);
+	void Widen(const Room &room, const Layout &layout) {
+		Put(kRoomBank, room.Header + kHeaderWidth, static_cast<std::uint8_t>(layout.NewWidth()));
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
-			MoveLevelData(state);
-			MoveScrolls(state);
-			ShiftPlms(_rom.Word(kRoomBank, state + kStatePlms));
-			ShiftEnemies(_rom.Word(kRoomBank, state + kStateEnemies));
+			MoveLevelData(room, state, layout);
+			MoveScrolls(room, state, layout);
+			ShiftPlms(room, _rom.Word(kRoomBank, state + kStatePlms), layout);
+			ShiftEnemies(_rom.Word(kRoomBank, state + kStateEnemies), layout);
 		}
 		for (std::uint16_t door : room.Entries) {
-			if ((_rom.Byte(kDoorBank, door + kDoorDirection) & 0x03) != kTravelLeft) {
-				continue;
+			int screen = std::min<int>(_rom.Byte(kDoorBank, door + kDoorScreenX), layout.Width() - 1);
+			bool rightWall = (_rom.Byte(kDoorBank, door + kDoorDirection) & 0x03) == kTravelLeft;
+			int newScreen = layout.NewColumn(screen) + (layout.Widened(screen) && rightWall ? 1 : 0);
+			Put(kDoorBank, door + kDoorScreenX, static_cast<std::uint8_t>(newScreen));
+			std::uint16_t code = _rom.Word(kDoorBank, door + kDoorSetupCode);
+			if (!IsEmptyCode(_rom, code)) {
+				PutWord(kDoorBank, door + kDoorSetupCode, MoveScrollCode(room, code, layout));
 			}
-			Put(kDoorBank, door + kDoorScreenX, 1);
 			std::uint8_t capX = _rom.Byte(kDoorBank, door + kDoorCapX);
 			if (capX != 0) {
-				Put(kDoorBank, door + kDoorCapX, static_cast<std::uint8_t>(WideBlockX(capX)));
+				Put(kDoorBank, door + kDoorCapX, static_cast<std::uint8_t>(layout.BlockX(capX)));
 			}
 		}
 	}
 
-	void MoveLevelData(std::uint16_t state) {
-		std::uint32_t pointer = _rom.Word(kRoomBank, state + kStateLevelData) |
-								(static_cast<std::uint32_t>(_rom.Byte(kRoomBank, state + kStateLevelData + 2)) << 16);
-		auto [moved, added] = _movedLevelData.try_emplace(pointer);
+	void MoveLevelData(const Room &room, std::uint16_t state, const Layout &layout) {
+		std::uint32_t pointer = LevelDataPointer(_rom, state);
+		auto [moved, added] = _movedLevelData.try_emplace(std::pair{room.Header, pointer});
 		if (added) {
-			moved->second = Place(lz::Compress(WideLevel(lz::Decompress(_source, LevelDataOffset(state)))));
+			moved->second = Place(lz::Compress(WideLevel(Level(state), layout)));
 		}
-		Put(kRoomBank, state + kStateLevelData, static_cast<std::uint8_t>(moved->second));
-		Put(kRoomBank, state + kStateLevelData + 1, static_cast<std::uint8_t>(moved->second >> 8));
+		PutWord(kRoomBank, state + kStateLevelData, static_cast<std::uint16_t>(moved->second));
 		Put(kRoomBank, state + kStateLevelData + 2, static_cast<std::uint8_t>(moved->second >> 16));
 	}
 
 	// layer 1 words, BTS bytes, then layer 2 words when the room has a custom background
-	static std::vector<std::uint8_t> WideLevel(std::span<const std::uint8_t> level) {
+	static std::vector<std::uint8_t> WideLevel(std::span<const std::uint8_t> level, const Layout &layout) {
 		std::size_t layerBytes = LayerBytes(level);
 		bool customBackground = level.size() >= 2 + 2 * layerBytes + layerBytes / 2;
-		std::size_t wideLayerBytes = 2 * layerBytes;
+		int widthBlocks = layout.Width() * kScreenBlocks;
+		int newWidthBlocks = layout.NewWidth() * kScreenBlocks;
+		int heightBlocks = layout.Height() * kScreenBlocks;
+		std::size_t wideLayerBytes = 2 * kBlocksPerScreen * static_cast<std::size_t>(layout.NewWidth() * layout.Height());
 		std::vector<std::uint8_t> wide;
 		wide.push_back(static_cast<std::uint8_t>(wideLayerBytes));
 		wide.push_back(static_cast<std::uint8_t>(wideLayerBytes >> 8));
 		auto widenPlane = [&](std::size_t start, std::size_t bytesPerBlock) {
-			for (int row = 0; row < kScreenBlocks; row++) {
-				for (int column = 0; column < kWideBlocks; column++) {
-					std::size_t source = start + (static_cast<std::size_t>(row * kScreenBlocks + SourceColumn(column)) * bytesPerBlock);
+			for (int row = 0; row < heightBlocks; row++) {
+				for (int column = 0; column < newWidthBlocks; column++) {
+					std::size_t source =
+						start + (static_cast<std::size_t>(row * widthBlocks + layout.SourceBlockX(column)) * bytesPerBlock);
 					wide.insert(wide.end(), level.begin() + static_cast<std::ptrdiff_t>(source),
 								level.begin() + static_cast<std::ptrdiff_t>(source + bytesPerBlock));
 				}
@@ -338,53 +571,115 @@ class Widener final {
 		return (bank << 16) | address;
 	}
 
+	std::uint16_t AllocateInRoomBank(std::span<const std::uint8_t> bytes) {
+		if (_roomBankFree + bytes.size() > 0x10000) {
+			throw std::runtime_error("bank $8F has no free space left for widened scroll data");
+		}
+		std::uint16_t at = _roomBankFree;
+		for (std::size_t i = 0; i < bytes.size(); i++) {
+			auto address = static_cast<std::uint16_t>(at + i);
+			if (_rom.Byte(kRoomBank, address) != kFreeByte) {
+				throw std::runtime_error(std::format("bank $8F is not free at ${:04X}", address));
+			}
+			Put(kRoomBank, address, bytes[i]);
+		}
+		_roomBankFree = static_cast<std::uint16_t>(at + bytes.size());
+		return at;
+	}
+
 	// a pointer below $8000 fills the table with one value, which serves any width
-	void MoveScrolls(std::uint16_t state) {
+	void MoveScrolls(const Room &room, std::uint16_t state, const Layout &layout) {
 		std::uint16_t table = _rom.Word(kRoomBank, state + kStateScrolls);
 		if (table < 0x8000) {
 			return;
 		}
-		auto [moved, added] = _movedScrolls.try_emplace(table);
+		auto [moved, added] = _movedScrolls.try_emplace(std::pair{room.Header, table});
 		if (added) {
-			if (_roomBankFree > 0xFFFE || _rom.Byte(kRoomBank, _roomBankFree) != 0xFF || _rom.Byte(kRoomBank, _roomBankFree + 1) != 0xFF) {
-				throw std::runtime_error("bank $8F has no free space left for widened scroll tables");
+			std::vector<std::uint8_t> scrolls = ScrollTable(_rom, room, state);
+			std::vector<std::uint8_t> wide(static_cast<std::size_t>(layout.NewWidth() * layout.Height()));
+			for (std::size_t index = 0; index < scrolls.size(); index++) {
+				for (int target : layout.ScreenIndices(static_cast<int>(index))) {
+					wide[static_cast<std::size_t>(target)] = scrolls[index];
+				}
 			}
-			moved->second = _roomBankFree;
-			std::uint8_t scroll = _rom.Byte(kRoomBank, table);
-			Put(kRoomBank, _roomBankFree, scroll);
-			Put(kRoomBank, _roomBankFree + 1, scroll);
-			_roomBankFree += 2;
+			moved->second = AllocateInRoomBank(wide);
 		}
-		Put(kRoomBank, state + kStateScrolls, static_cast<std::uint8_t>(moved->second));
-		Put(kRoomBank, state + kStateScrolls + 1, static_cast<std::uint8_t>(moved->second >> 8));
+		PutWord(kRoomBank, state + kStateScrolls, moved->second);
 	}
 
 	// PLM entry: header, x block, y block, argument
-	void ShiftPlms(std::uint16_t list) {
+	void ShiftPlms(const Room &room, std::uint16_t list, const Layout &layout) {
 		if (!_shiftedPlmLists.insert(list).second) {
 			return;
 		}
 		for (std::uint16_t entry : PlmEntries(_rom, list)) {
-			Put(kRoomBank, entry + 2, static_cast<std::uint8_t>(WideBlockX(_rom.Byte(kRoomBank, entry + 2))));
+			Put(kRoomBank, entry + 2, static_cast<std::uint8_t>(layout.BlockX(_rom.Byte(kRoomBank, entry + 2))));
+			if (IsScrollPlm(_rom.Word(kRoomBank, entry))) {
+				PutWord(kRoomBank, entry + 4, MoveScrollList(room, _rom.Word(kRoomBank, entry + 4), layout));
+			}
 		}
 	}
 
+	std::uint16_t MoveScrollList(const Room &room, std::uint16_t list, const Layout &layout) {
+		auto [moved, added] = _movedScrollLists.try_emplace(std::pair{room.Header, list});
+		if (!added) {
+			return moved->second;
+		}
+		std::vector<std::uint8_t> wide;
+		std::uint16_t at = list;
+		for (std::uint8_t index = _rom.Byte(kRoomBank, at); (index & kScrollListEnd) == 0; index = _rom.Byte(kRoomBank, at)) {
+			std::uint8_t scroll = _rom.Byte(kRoomBank, static_cast<std::uint16_t>(at + 1));
+			for (int target : layout.ScreenIndices(index)) {
+				wide.push_back(static_cast<std::uint8_t>(target));
+				wide.push_back(scroll);
+			}
+			at = static_cast<std::uint16_t>(at + 2);
+		}
+		wide.push_back(kScrollListEnd);
+		moved->second = AllocateInRoomBank(wide);
+		return moved->second;
+	}
+
+	// the same stores at the widened screen indices, in 8-bit mode, flags restored
+	std::uint16_t MoveScrollCode(const Room &room, std::uint16_t code, const Layout &layout) {
+		auto [moved, added] = _movedDoorCode.try_emplace(std::pair{room.Header, code});
+		if (!added) {
+			return moved->second;
+		}
+		std::vector<std::uint8_t> wide{kPhp, kSep, kAccumulator8};
+		std::optional<std::vector<ScrollWrite>> writes = ReadScrollCode(_rom, code);
+		if (!writes) {
+			throw std::logic_error(std::format("door code ${:04X} was accepted but is not scroll stores", code));
+		}
+		for (ScrollWrite write : *writes) {
+			for (int target : layout.ScreenIndices(write.Index)) {
+				auto address = static_cast<std::uint16_t>(kScrollsAddress + target);
+				wide.insert(wide.end(), {kLdaImmediate, write.Value, kStaLong, static_cast<std::uint8_t>(address),
+										 static_cast<std::uint8_t>(address >> 8), kWramBank});
+			}
+		}
+		wide.insert(wide.end(), {kPlp, kRts});
+		moved->second = AllocateInRoomBank(wide);
+		return moved->second;
+	}
+
 	// enemy entry: enemy, x, y, then its parameters
-	void ShiftEnemies(std::uint16_t list) {
+	void ShiftEnemies(std::uint16_t list, const Layout &layout) {
 		if (!_shiftedEnemyLists.insert(list).second) {
 			return;
 		}
 		for (std::uint16_t entry : EnemyEntries(_rom, list)) {
-			int x = _rom.Word(kEnemyBank, entry + 2);
-			int block = x / kBlockPixels;
-			int wide = x + ((WideBlockX(std::clamp(block, 0, kScreenBlocks - 1)) - std::clamp(block, 0, kScreenBlocks - 1)) * kBlockPixels);
-			Put(kEnemyBank, entry + 2, static_cast<std::uint8_t>(wide));
-			Put(kEnemyBank, entry + 3, static_cast<std::uint8_t>(wide >> 8));
+			PutWord(kEnemyBank, entry + 2, static_cast<std::uint16_t>(layout.PixelX(_rom.Word(kEnemyBank, entry + 2))));
 		}
 	}
 
 	void Put(std::uint8_t bank, std::uint16_t address, std::uint8_t value) {
 		_out.at(LoRom::Offset(bank, address)) = value;
+	}
+
+	void PutWord(std::uint8_t bank, std::uint16_t address, std::uint16_t value) {
+		Put(bank, address, static_cast<std::uint8_t>(value));
+		Put(bank, static_cast<std::uint16_t>(address + 1), static_cast<std::uint8_t>(value >> 8));
 	}
 };
 } // namespace

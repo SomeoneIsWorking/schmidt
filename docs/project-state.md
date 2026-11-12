@@ -58,8 +58,10 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S009
 
-Partial (plan 0003, `docs/mods.md`): `--wide-rooms` widens 39 of the 70 1x1 rooms, and the rest
-are reported with their reasons. In the Green Brinstar Beetom Room at 16:9, with scripted input
+Partial (plan 0003, `docs/mods.md`): `--wide-rooms`, an optional mod, widens 49 of the 88 rooms
+with a screen that looks like the whole room (1x1 rooms, and lone screens behind hidden ones),
+and the rest are reported with their reasons. Not yet seen in play: a scroll PLM opening a
+hidden screen in a widened room. In the Green Brinstar Beetom Room at 16:9, with scripted input
 and the frames looked at, both doors lead out and back in, the camera scrolls across both
 screens, and the pit and Beetoms sit centred. The other 38 rooms have not been looked at yet.
 Known: the map marks the tile right of a widened room explored.
