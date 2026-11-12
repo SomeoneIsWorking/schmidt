@@ -91,7 +91,8 @@ returned to gameplay, left for another room, or put Samus outside the room's bou
 stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new game
 (`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
-judged by looking at the sheets.
+judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod; each capture also writes
+`frame_<n>.vram`, the PPU's VRAM, next to its WRAM and DSP dumps.
 
 ## Wide rooms (`--wide-rooms`)
 
@@ -107,10 +108,13 @@ until a scroll PLM or door opens a neighbour. Every 1x1 room qualifies, and so d
 Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
 
 - **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
-  the format of `$80:B119`). In a widened screen, each row keeps its two edge columns (wall, door
-  shell, breakable wall) at the new edges, centres the interior 8 blocks in, and repeats the
-  first interior column on each side out to the edges. Columns right of it move 16 blocks per
-  widened column. The result is recompressed into the fourth megabyte the image is expanded to
+  the format of `$80:B119`). A widened screen repeats one interior column, its seam, 17 times;
+  the columns after it move 16 blocks right, so the two edge columns (wall, door shell,
+  breakable wall) end up at the new edges. The seam is the interior column, not one of the two
+  at each edge, that differs from the column to its right in the fewest blocks over layer 1,
+  BTS and the custom background in every state, so its copies read as the room going on. A
+  column with a door block is never the seam, and a tie goes to the column nearest the centre.
+  Columns right of a widened screen move 16 blocks per widened column. The result is recompressed into the fourth megabyte the image is expanded to
   (banks `$E0-$FF`).
 - **Room header.** The header's width grows by one per widened column.
 - **Scroll data.** The new copies go in bank `$8F`'s free space from `$E99A`, and every screen
@@ -136,6 +140,16 @@ A room is left native, and reported once at load with its reason, when:
 
 The report reads: widened 49 of 88 rooms with a screen that looks like the whole room.
 
+**Enemy BG2 upload.** `LoadEnemies` (`$A0:8A1E`) resets `EnemyBG2TilemapSize` but not
+`RequestEnemyBG2TilemapTransferFlag` (`$0E1E`). A boss that draws into BG2 (Crocomire, Kraid,
+Draygon, Ridley) leaves the request pending through the door. On the next room's first enemy
+frame, `$A0:9726` then copies the reused `$7E:2000` buffer over BG2 `$4800-$4BFF`, the left half
+of the library background. A one-screen room never scrolls layer 2 into that half; a widened room
+does. So the mod retargets `LoadEnemies`' `STZ $179E` (`$A0:8A4F`, a word nothing reads) to
+`STZ $0E1E`. Check: Crocomire's Room, then Hi Jump Boots Room through the debug warp with
+`--wide-rooms`. The frame's VRAM dump (`frame_<n>.vram`) holds the library tilemap at `$4800`
+(`$19E2...` on row 10), not CHR, and the room shows rock to its left edge.
+
 The pause map and the minimap still hold the room as one tile, so the screen to its right is
 marked explored.
 
@@ -156,3 +170,11 @@ scrolls down into the lower screen. Without the mod, at 4:3 and at 16:9, `Scroll
 further right fire the moved PLM: `Scrolls` goes from [1,1,0,0] to [2,2,1,1] at frame 4190, both
 halves of each widened screen. The camera reaches y 213 in all four runs, and the frames show the
 lower screen widened.
+
+A sideways reveal into the 16:9 margin: Brinstar Reserve Tank Room, equip everything, then F1,
+Brinstar, room 4. Samus walks right off the ledge, morphs and rolls into the tunnel under the
+Chozo platform. Without the mod, `Scrolls` goes from [1,0] to [1,1] between frames 4120 and
+4140. The right margin is black before; after, the hidden reserve tank screen opens into it and
+the camera follows. With `--wide-rooms` the room reads as a longer corridor with one Chozo. The
+camera stops at 256 until `Scrolls` goes from [1,1,0] to [1,1,1] (frames 4200 to 4220), and the
+hidden screen then opens into the margin the same way.
