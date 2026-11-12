@@ -15,8 +15,9 @@ modules never see each other; `session` wires them.
 - `src/host/video_output.*` — the window, hidden mode, 4:3 presentation of the 512x480 core frame.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad to the SNES button mask.
-- `src/host/frame_capture.*` — PNG of a core frame.
+- `src/host/frame_capture.*` — PNG of a core frame and its WRAM dump.
 - `run.sh`, `bootstrap.py`, `tools/schmidth_tools/launcher.py` — the player launch path.
 - `tools/schmidth_tools/shortcut.py`, `packaging/schmidth.svg` — desktop entry and icon.
 - `tools/schmidth_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
-  `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths.
+  `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths;
+  `oracle.py` — oracle checkout, build and frame/WRAM compare; `png.py` — PNG and PPM reading.

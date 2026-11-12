@@ -21,7 +21,7 @@ def _require_tools() -> None:
         )
 
 
-def _lakesnes_prefix() -> str:
+def _lakesnes_config_dir() -> str:
     tool = paths.SNESPORT / "tools" / "deps.py"
     out = subprocess.run(
         ["uv", "run", "--frozen", "--project", str(paths.SNESPORT), "python", str(tool)],
@@ -37,7 +37,7 @@ def build(purpose: str) -> Path:
         ["cmake", "-S", str(paths.ROOT), "-B", str(tree), "-G", "Ninja",
          "-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++",
          "-DCMAKE_BUILD_TYPE=RelWithDebInfo", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-         f"-DCMAKE_PREFIX_PATH={_lakesnes_prefix()}"],
+         f"-Dlakesnes_DIR={_lakesnes_config_dir()}"],
         check=True,
     )
     compiler_files = list((tree / "CMakeFiles").glob("*/CMakeCXXCompiler.cmake"))

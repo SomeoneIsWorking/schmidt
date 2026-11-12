@@ -60,7 +60,7 @@ void Session::Run() {
 		machine.RunFrame();
 		machine.CopyFrame(frame);
 		if (capture && _config.CaptureFrames.contains(index)) {
-			capture->Write(index, frame);
+			capture->Write(index, frame, machine);
 		}
 		video.Present(frame);
 		if (audio) {

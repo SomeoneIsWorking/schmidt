@@ -17,5 +17,10 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
   [--input script.txt]` writes PNGs to `scratch/<name>/`. The run is a hidden window on the
   user's session; input scripts are documented in `src/session/input_script.h`.
+- Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K
+  [--input script.txt]` runs the product and Mesen's `snes_oracle` (MesenCE fork, branch
+  `snes-oracle`, checkout `../../shared/mesence-oracle`, GPL, a separate process) on the same
+  script and prints WRAM bytes and pixels that differ per sampled frame. Expected residue: dead
+  stack around `$1FD5-$1FF8` and the APU poll-timeout counter `$0641`.
 - Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
   `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.
