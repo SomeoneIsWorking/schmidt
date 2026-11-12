@@ -1,7 +1,7 @@
 ---
 id: 0006
 title: Autosave snapshot at room entry
-status: planned
+status: done
 created: 2026-11-12
 ---
 
@@ -25,3 +25,9 @@ still reloads the last save station as normal. An optional mod, off unless asked
   (`docs/saves.md`).
 - **Resume.** Boot offers Continue from it. The file carries the ROM build and the mods that
   change ROM data (`--wide-rooms`), and a mismatched snapshot is refused with its reason.
+
+## Progress
+
+Done (`docs/saves.md`). The snapshot is taken after the frame that ends a door transition, the
+prompt is a host overlay over the paused machine, and the battery file is restored after a resume
+so a later station save survives.

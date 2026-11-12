@@ -16,3 +16,26 @@ owner-only.
 
 Check: run `tools/capture.py` once into a new game (the game writes slot A on entering Ceres),
 then again with the same `--save-dir` to the file select screen; it shows SAMUS A, energy 99.
+
+## Autosave (`--autosave`)
+
+`Autosave` (`src/save/autosave.*`, `SCHMIDT_AUTOSAVE`, refused with `--faithful`) is an optional
+mod. After each emulated frame in which the game state goes from `$0B` (door transition) to `$08`
+(main gameplay), it writes the whole machine (`Machine::SaveState`) to `super-metroid.autosave`
+in the save directory, atomically like the battery save. The file is `schmidt-autosave-1`, the
+SHA-256 of the program image the machine runs (the player's ROM, or the ROM with `--wide-rooms`
+applied), the room header, then the state.
+
+- Boot: with `--autosave` and a snapshot that has this program's digest and this build's state
+  size, `ContinuePrompt` (`src/ui/continue_prompt.*`) pauses the machine and names the room.
+  Enter or the gamepad's south button resumes the snapshot; Escape or the east button boots as
+  usual. A snapshot from a different ROM, room mod or build is not offered, with the reason in the
+  log.
+- Resume: after the state loads, the battery file is restored again, so a station save made after
+  the snapshot is kept, and dying still returns to the last station.
+- The game's save slots are never written by the autosave.
+
+Check: warp into Brinstar Reserve Tank Room with `--autosave`, then start again in the same save
+directory and press Enter at the prompt. Every frame after the resume has the pixels, WRAM and
+VRAM of the first run's matching frame. With `--wide-rooms` added the snapshot is refused; after a
+station save in the snapshot's room, resuming leaves the battery file byte-identical.

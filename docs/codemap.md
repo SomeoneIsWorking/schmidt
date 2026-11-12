@@ -15,6 +15,7 @@ modules never see each other; `session` wires them.
   count.
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
+- `src/save/autosave.*` — machine snapshot at each room entry, resumed from the boot prompt (`docs/saves.md`).
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
 - `src/game/guest_ram.h` — Super Metroid's WRAM addresses and game states, by disassembly label.
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
@@ -24,6 +25,7 @@ modules never see each other; `session` wires them.
 - `src/mods/fast_elevators.*` — elevator ride at twice the speed, downward wait halved (`docs/mods.md`).
 - `src/mods/fast_save.*` — save station flashes 3 passes instead of 21 (`docs/mods.md`).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
+- `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).

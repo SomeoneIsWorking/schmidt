@@ -27,11 +27,13 @@ add_executable(schmidt
 	src/rom/lorom.cpp
 	src/rom/lz.cpp
 	src/rom/rom_image.cpp
+	src/save/autosave.cpp
 	src/save/battery_save.cpp
 	src/session/frame_pacer.cpp
 	src/session/input_script.cpp
 	src/session/session.cpp
 	src/session/warp_scan.cpp
+	src/ui/continue_prompt.cpp
 	src/ui/debug_menu.cpp
 	src/widescreen/room_margins.cpp
 	src/widescreen/view_width.cpp

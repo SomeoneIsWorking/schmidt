@@ -1,6 +1,7 @@
 #include "session/session.h"
 
 #include "game/guest_ram.h"
+#include "game/room_names.h"
 #include "mods/debug_equipment.h"
 #include "mods/fast_elevators.h"
 #include "mods/fast_save.h"
@@ -67,6 +68,13 @@ std::optional<WarpScan> MakeScan(const Config &config, const RoomCatalog &rooms,
 	return std::optional<WarpScan>(std::in_place, rooms, warp, first, last + 1);
 }
 
+std::optional<Autosave> MakeAutosave(const Config &config, const std::filesystem::path &directory, std::span<const std::uint8_t> program) {
+	if (!config.Autosave) {
+		return std::nullopt;
+	}
+	return std::optional<Autosave>(std::in_place, directory, program);
+}
+
 std::filesystem::path SaveDirectory(const Config &config) {
 	if (config.SaveDirectory) {
 		return *config.SaveDirectory;
@@ -99,13 +107,17 @@ Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _program(Program(config, rom)), _rooms(RoomCatalog::FromRom(_program)),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors)), _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine),
 	  _video(config.Hidden, Margin(config)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _pacer(Loaded(_machine, _program).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)), _script(LoadScript(config)),
-	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)),
+	  _pacer(Loaded(_machine, _program).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
+	  _autosave(MakeAutosave(config, SaveDirectory(config), _program)), _script(LoadScript(config)), _capture(MakeCapture(config)),
+	  _scan(MakeScan(config, _rooms, _roomWarp)),
 	  _frame(static_cast<std::size_t>(snesport::kFrameWidth + 4 * Margin(config)) * snesport::kFrameHeight * 4) {
 	_machine.SetMargins(Margin(config), [this](const snesport::MarginPixel &pixel) {
 		return _margins.Tile(pixel);
 	});
 	_save.Restore(_machine);
+	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine) : std::nullopt) {
+		_prompt.emplace(RoomName(*room));
+	}
 }
 
 void Session::Run() {
@@ -114,7 +126,7 @@ void Session::Run() {
 		if (!PollEvents()) {
 			break;
 		}
-		if (!_menu.IsOpen()) {
+		if (!_menu.IsOpen() && !_prompt) {
 			bool fastForward = _input.FastForward();
 			int steps = fastForward ? kFastForwardRatio : 1;
 			for (int step = 0; step < steps; step++) {
@@ -163,6 +175,10 @@ bool Session::PollEvents() {
 		if (event.type == SDL_EVENT_QUIT) {
 			return false;
 		}
+		if (_prompt) {
+			HandlePrompt(event);
+			continue;
+		}
 		_input.Handle(event);
 		if (!_config.Faithful) {
 			HandleMenu(event);
@@ -185,6 +201,22 @@ void Session::HandleMenu(const SDL_Event &event) {
 	}
 }
 
+void Session::HandlePrompt(const SDL_Event &event) {
+	std::optional<ContinuePrompt::Choice> choice = ContinuePrompt::Handle(event);
+	if (!choice) {
+		return;
+	}
+	if (!_autosave) {
+		throw std::logic_error("the continue prompt is open without an autosave");
+	}
+	if (*choice == ContinuePrompt::Choice::Continue) {
+		_autosave->Resume(_machine);
+		// the battery file stays authoritative: a station save after the snapshot is kept
+		_save.Restore(_machine);
+	}
+	_prompt.reset();
+}
+
 bool Session::FramesRemain() const {
 	return _config.FrameLimit == 0 || _frameIndex < _config.FrameLimit;
 }
@@ -193,6 +225,9 @@ void Session::StepFrame(bool audible) {
 	ApplyButtons(_input.Buttons() | (_script ? _script->ButtonsAt(_frameIndex) : 0));
 	_machine.RunFrame();
 	_save.Persist(_machine);
+	if (_autosave) {
+		_autosave->AfterFrame(_machine);
+	}
 	// the DSP is drained every emulated frame so a fast-forward leaves no backlog behind
 	_samples.resize(static_cast<std::size_t>(_pacer.SamplesThisFrame()) * 2);
 	_machine.ReadAudio(_samples);
@@ -204,7 +239,9 @@ void Session::StepFrame(bool audible) {
 void Session::Present(bool capture) {
 	_machine.CopyWideFrame(_frame);
 	std::vector<std::string> overlay;
-	if (_menu.IsOpen()) {
+	if (_prompt) {
+		overlay = _prompt->Lines();
+	} else if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
 	_video.Draw(_frame, overlay);

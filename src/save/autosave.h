@@ -1,0 +1,39 @@
+#ifndef SCHMIDT_SAVE_AUTOSAVE_H
+#define SCHMIDT_SAVE_AUTOSAVE_H
+
+#include <lucent/content.h>
+#include <snesport/machine.h>
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <span>
+#include <vector>
+
+namespace schmidt {
+// A snapshot of the whole machine each time a door transition hands back to gameplay, written
+// atomically to the save directory; boot can resume from it. The snapshot names the program
+// image it was taken on, so a different ROM or room mod refuses it.
+class Autosave final {
+  public:
+	static constexpr const char *kFileName = "super-metroid.autosave";
+
+	Autosave(const std::filesystem::path &directory, std::span<const std::uint8_t> program);
+
+	// reads the snapshot on disk; returns the room it resumes in when it fits this program and
+	// machine, and logs why when it does not
+	std::optional<std::uint16_t> Load(const snesport::Machine &machine);
+	// puts the machine in the loaded snapshot's state
+	void Resume(snesport::Machine &machine);
+	// takes a snapshot when this frame ended a door transition
+	void AfterFrame(const snesport::Machine &machine);
+
+  private:
+	std::filesystem::path _path;
+	lucent::content::Sha256 _program;
+	std::vector<std::uint8_t> _loaded;
+	std::uint8_t _gameState = 0;
+};
+} // namespace schmidt
+
+#endif // SCHMIDT_SAVE_AUTOSAVE_H

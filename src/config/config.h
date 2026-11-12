@@ -36,6 +36,8 @@ struct Config final {
 	bool FastElevators = false;
 	// the save station flashes three times instead of 21 (docs/plans/0005-fast-save.md)
 	bool FastSave = false;
+	// a machine snapshot at each room entry, offered as Continue at boot (docs/plans/0006-autosave.md)
+	bool Autosave = false;
 
 	static Config Load(int argc, char **argv);
 };

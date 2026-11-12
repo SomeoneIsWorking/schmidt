@@ -11,10 +11,12 @@
 #include "mods/fast_doors.h"
 #include "mods/room_warp.h"
 #include "rom/rom_image.h"
+#include "save/autosave.h"
 #include "save/battery_save.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
 #include "session/warp_scan.h"
+#include "ui/continue_prompt.h"
 #include "ui/debug_menu.h"
 #include "widescreen/room_margins.h"
 
@@ -56,6 +58,8 @@ class Session final {
 	DebugMenu _menu;
 	FramePacer _pacer;
 	BatterySave _save;
+	std::optional<Autosave> _autosave;
+	std::optional<ContinuePrompt> _prompt;
 	std::optional<InputScript> _script;
 	std::optional<FrameCapture> _capture;
 	std::optional<WarpScan> _scan;
@@ -67,6 +71,7 @@ class Session final {
 	void PushScriptKeys() const;
 	bool PollEvents();
 	void HandleMenu(const SDL_Event &event);
+	void HandlePrompt(const SDL_Event &event);
 	bool FramesRemain() const;
 	void StepFrame(bool audible);
 	void Present(bool capture);
