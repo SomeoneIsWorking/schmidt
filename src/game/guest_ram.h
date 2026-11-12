@@ -27,6 +27,9 @@ inline constexpr std::uint32_t kGameState = 0x7E0998;
 inline constexpr std::uint32_t kDoorTransitionFunction = 0x7E099C;
 inline constexpr std::uint32_t kEnergy = 0x7E09C2;
 inline constexpr std::uint32_t kMaxEnergy = 0x7E09C4;
+// bank $90 handlers run before and after Samus's movement each frame; the pair also locks her
+inline constexpr std::uint32_t kSamusFrameHandlerAlfa = 0x7E0A42;
+inline constexpr std::uint32_t kSamusFrameHandlerBeta = 0x7E0A44;
 inline constexpr std::uint32_t kSamusXPosition = 0x7E0AF6;
 inline constexpr std::uint32_t kSamusYPosition = 0x7E0AFA;
 inline constexpr std::uint32_t kSamusPreviousXPosition = 0x7E0B10;

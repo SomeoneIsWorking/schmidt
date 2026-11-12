@@ -33,6 +33,10 @@ inline constexpr std::uint8_t kStandingInDoor = 0x40 - 0x15;
 // across the middle of a 4-block-wide door cap
 inline constexpr std::uint8_t kCentredInDoor = 0x20;
 
+// the frame handlers SamusCode_01_UnlockSamus ($90:F117) sets, freeing her from a start or cutscene lock
+inline constexpr std::uint16_t kUnlockedFrameHandlerAlfa = 0xE695;
+inline constexpr std::uint16_t kUnlockedFrameHandlerBeta = 0xE725;
+
 // DoorTransitionFunction_HandleElevator, what a door block collision sets
 inline constexpr std::uint16_t kHandleElevator = 0xE17D;
 
@@ -108,6 +112,8 @@ snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &ca
 	lucent::info("mods", "warp to {} room {:02X} (${:04X}) through door ${:04X}{}", RoomCatalog::AreaName(_requested->Area),
 				 _requested->Index, _requested->Header, _requested->EntryDoor, _crossingArea ? ", changing area" : "");
 	PlaceAtDoor(call, *_requested);
+	call.WriteWord(guest::kSamusFrameHandlerAlfa, kUnlockedFrameHandlerAlfa);
+	call.WriteWord(guest::kSamusFrameHandlerBeta, kUnlockedFrameHandlerBeta);
 	call.WriteWord(guest::kDoorPointer, _requested->EntryDoor);
 	call.WriteWord(guest::kDoorTransitionFunction, kHandleElevator);
 	call.WriteWord(guest::kGameState, guest::kStateHitDoorBlock);
