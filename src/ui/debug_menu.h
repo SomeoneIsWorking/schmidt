@@ -9,13 +9,17 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace schmidth {
 // The debug menu: F1 or the left stick button opens it over the paused game; it lists the areas,
-// then an area's rooms, and picks one to warp to.
+// then an area's rooms, and picks one to warp to; the entry after the areas equips Samus fully.
 class DebugMenu final {
   public:
+	struct EquipEverything {};
+	using Pick = std::variant<Room, EquipEverything>;
+
 	static constexpr std::size_t kVisibleRooms = 36;
 
 	explicit DebugMenu(const RoomCatalog &rooms);
@@ -23,8 +27,8 @@ class DebugMenu final {
 	bool IsOpen() const {
 		return _open;
 	}
-	// returns the room picked by this event; the menu closes when one is picked
-	std::optional<Room> Handle(const SDL_Event &event, bool canWarp);
+	// returns what this event picked; the menu closes on a pick
+	std::optional<Pick> Handle(const SDL_Event &event, bool canWarp);
 	std::vector<std::string> Lines(bool canWarp) const;
 
   private:
@@ -48,7 +52,7 @@ class DebugMenu final {
 	static Command CommandOf(const SDL_Event &event);
 	std::size_t EntryCount() const;
 	void Move(std::ptrdiff_t delta);
-	std::optional<Room> Select(bool canWarp);
+	std::optional<Pick> Select(bool canWarp);
 };
 } // namespace schmidth
 

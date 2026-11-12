@@ -26,8 +26,17 @@ inline constexpr std::uint32_t kBg2XOffset = 0x7E0921;
 inline constexpr std::uint32_t kBg2YOffset = 0x7E0923;
 inline constexpr std::uint32_t kGameState = 0x7E0998;
 inline constexpr std::uint32_t kDoorTransitionFunction = 0x7E099C;
+inline constexpr std::uint32_t kEquippedItems = 0x7E09A2;
+inline constexpr std::uint32_t kCollectedItems = 0x7E09A4;
+inline constexpr std::uint32_t kCollectedBeams = 0x7E09A8;
+// 0 none, 1 auto, 2 manual
+inline constexpr std::uint32_t kReserveTankMode = 0x7E09C0;
 inline constexpr std::uint32_t kEnergy = 0x7E09C2;
 inline constexpr std::uint32_t kMaxEnergy = 0x7E09C4;
+// all 14 energy tanks full on top of the 99 Samus starts with
+inline constexpr std::uint16_t kAllEnergyTanks = 1499;
+inline constexpr std::uint32_t kMaxReserveEnergy = 0x7E09D4;
+inline constexpr std::uint32_t kReserveEnergy = 0x7E09D6;
 // bank $90 handlers run before and after Samus's movement each frame; the pair also locks her
 inline constexpr std::uint32_t kSamusFrameHandlerAlfa = 0x7E0A42;
 inline constexpr std::uint32_t kSamusFrameHandlerBeta = 0x7E0A44;

@@ -8,11 +8,6 @@
 #include <format>
 
 namespace schmidth {
-namespace {
-// 14 energy tanks: the game's cap, enough to outlast any single hit while a room settles
-inline constexpr std::uint16_t kScanEnergy = 1499;
-} // namespace
-
 WarpScan::WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end)
 	: _rooms(rooms), _warp(warp), _first(first), _end(std::min(end, rooms.Rooms().size())), _next(first) {
 }
@@ -31,8 +26,8 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 			return false;
 		}
 		// the scan judges rooms, not survival: every warp starts with every energy tank full
-		machine.PokeWord(guest::kMaxEnergy, kScanEnergy);
-		machine.PokeWord(guest::kEnergy, kScanEnergy);
+		machine.PokeWord(guest::kMaxEnergy, guest::kAllEnergyTanks);
+		machine.PokeWord(guest::kEnergy, guest::kAllEnergyTanks);
 		_warp.Request(_rooms.Rooms()[_next]);
 		_inFlight = true;
 		_arrived = false;

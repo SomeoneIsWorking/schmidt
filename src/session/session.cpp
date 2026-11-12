@@ -1,6 +1,7 @@
 #include "session/session.h"
 
 #include "game/guest_ram.h"
+#include "mods/debug_equipment.h"
 #include "mods/wide_rooms.h"
 #include "widescreen/view_width.h"
 
@@ -10,6 +11,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <variant>
 
 namespace schmidth {
 namespace {
@@ -157,8 +159,12 @@ bool Session::PollEvents() {
 
 void Session::HandleMenu(const SDL_Event &event) {
 	bool wasOpen = _menu.IsOpen();
-	if (std::optional<Room> room = _menu.Handle(event, guest::InMainGameplay(_machine))) {
-		_roomWarp.Request(*room);
+	std::optional<DebugMenu::Pick> pick = _menu.Handle(event, guest::InMainGameplay(_machine));
+	if (pick && std::holds_alternative<Room>(*pick)) {
+		_roomWarp.Request(std::get<Room>(*pick));
+	}
+	if (pick && std::holds_alternative<DebugMenu::EquipEverything>(*pick)) {
+		DebugEquipment::Apply(_machine);
 	}
 	if (wasOpen && !_menu.IsOpen()) {
 		_input.SuppressHeld();

@@ -55,7 +55,7 @@ DebugMenu::Command DebugMenu::CommandOf(const SDL_Event &event) {
 }
 
 std::size_t DebugMenu::EntryCount() const {
-	return _area ? _rooms.RoomsIn(*_area).size() : RoomCatalog::kAreaCount;
+	return _area ? _rooms.RoomsIn(*_area).size() : RoomCatalog::kAreaCount + 1;
 }
 
 void DebugMenu::Move(std::ptrdiff_t delta) {
@@ -64,7 +64,14 @@ void DebugMenu::Move(std::ptrdiff_t delta) {
 	selected = static_cast<std::size_t>(std::clamp(static_cast<std::ptrdiff_t>(selected) + delta, std::ptrdiff_t{0}, last));
 }
 
-std::optional<Room> DebugMenu::Select(bool canWarp) {
+std::optional<DebugMenu::Pick> DebugMenu::Select(bool canWarp) {
+	if (!_area && _selectedArea == RoomCatalog::kAreaCount) {
+		if (!canWarp) {
+			return std::nullopt;
+		}
+		_open = false;
+		return EquipEverything{};
+	}
 	if (!_area) {
 		_area = static_cast<std::uint8_t>(_selectedArea);
 		_selectedRoom = 0;
@@ -77,7 +84,7 @@ std::optional<Room> DebugMenu::Select(bool canWarp) {
 	return _rooms.RoomsIn(*_area)[_selectedRoom];
 }
 
-std::optional<Room> DebugMenu::Handle(const SDL_Event &event, bool canWarp) {
+std::optional<DebugMenu::Pick> DebugMenu::Handle(const SDL_Event &event, bool canWarp) {
 	Command command = CommandOf(event);
 	if (command == Command::Toggle) {
 		_open = !_open;
@@ -125,6 +132,8 @@ std::vector<std::string> DebugMenu::Lines(bool canWarp) const {
 			lines.push_back(std::format("{} {:<13} {:3} rooms", area == _selectedArea ? '>' : ' ', RoomCatalog::AreaName(area),
 										_rooms.RoomsIn(area).size()));
 		}
+		lines.emplace_back("");
+		lines.push_back(std::format("{} equip everything", _selectedArea == RoomCatalog::kAreaCount ? '>' : ' '));
 	} else {
 		std::span<const Room> rooms = _rooms.RoomsIn(*_area);
 		lines.push_back(std::format("DEBUG WARP - {} ({} rooms)", RoomCatalog::AreaName(*_area), rooms.size()));
@@ -138,7 +147,8 @@ std::vector<std::string> DebugMenu::Lines(bool canWarp) const {
 		}
 	}
 	lines.emplace_back("");
-	lines.emplace_back(canWarp ? "up/down move  enter pick  esc back  F1 close" : "warp needs gameplay: close (F1) and play first");
+	lines.emplace_back(canWarp ? "up/down move  enter pick  esc back  F1 close"
+							   : "warp and equip need gameplay: close (F1) and play first");
 	return lines;
 }
 } // namespace schmidth

@@ -18,6 +18,7 @@ add_executable(schmidth
 	src/host/input.cpp
 	src/host/video_output.cpp
 	src/mods/cutscene_skip.cpp
+	src/mods/debug_equipment.cpp
 	src/mods/room_warp.cpp
 	src/mods/wide_rooms.cpp
 	src/rom/lorom.cpp

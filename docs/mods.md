@@ -49,7 +49,17 @@ size.
 (no emulated frames run while it is open); up/down, page up/down (shoulders), enter or right
 (south) picks, escape, backspace or left (east) goes back. Picking a room outside main gameplay
 does nothing; the footer says so. Buttons held when the menu closes stay away from the game until
-released (`Input::SuppressHeld`). The menu is off in faithful mode.
+released (`Input::SuppressHeld`). The menu is off in faithful mode. The menu reopens where it
+was left, so a script backs out with escape before picking an area.
+
+"equip everything", after the areas, gives Samus every item, beam and tank in main gameplay
+(`DebugEquipment`, `src/mods/debug_equipment.*`). It writes the words the item pickup PLMs write
+(`$84:88F3` and the tank instructions after it): equipped and collected items `$F32F`,
+collected beams `$100F`, energy 1499 of 1499, reserve 400 on auto. Beams are collected, not
+equipped, since equipping one also reloads its tiles and palette (pick them on the pause
+screen); missiles, supers and power bombs are not given, since their pickup also draws the HUD
+icon. Check: after the pick, the frame's WRAM reads `$09A2 = $09A4 = $F32F` and the HUD shows 14
+tanks.
 
 `RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
 frame in game state 8 (`$82:8B44`): Samus's low position bytes are set to where touching that door
