@@ -1,5 +1,7 @@
 #include "mods/room_warp.h"
 
+#include "game/guest_ram.h"
+
 #include <lucent/log.h>
 
 #include <string>
@@ -14,15 +16,10 @@ inline constexpr std::uint32_t kLoadMapAreaTest = 0x82DFBD;
 inline constexpr std::uint16_t kAreaChangeFlag = 0x0040;
 // $82:E1DC in game state A, right after Load_Destination_RoomCRE_Bitset
 inline constexpr std::uint32_t kDestinationCreLoaded = 0x82E1DC;
-inline constexpr std::uint32_t kCreBitset = 0x7E07B3;
 // CRE bitset bit 1: the door load decompresses and uploads the common room elements
 inline constexpr std::uint8_t kReloadCre = 0x02;
 // CRE bitset bit 2: the room's own graphics overwrite the common room elements
 inline constexpr std::uint8_t kOverwritesCre = 0x04;
-inline constexpr std::uint32_t kSamusX = 0x7E0AF6;
-inline constexpr std::uint32_t kSamusY = 0x7E0AFA;
-inline constexpr std::uint32_t kSamusPreviousX = 0x7E0B10;
-inline constexpr std::uint32_t kSamusPreviousY = 0x7E0B14;
 inline constexpr std::uint8_t kTravelRight = 0;
 inline constexpr std::uint8_t kTravelLeft = 1;
 inline constexpr std::uint8_t kTravelDown = 2;
@@ -36,19 +33,8 @@ inline constexpr std::uint8_t kStandingInDoor = 0x40 - 0x15;
 // across the middle of a 4-block-wide door cap
 inline constexpr std::uint8_t kCentredInDoor = 0x20;
 
-inline constexpr std::uint32_t kGameState = 0x7E0998;
-inline constexpr std::uint32_t kDoorPointer = 0x7E078D;
-inline constexpr std::uint32_t kDoorTransitionFunction = 0x7E099C;
-inline constexpr std::uint32_t kAreaIndex = 0x7E079F;
-inline constexpr std::uint8_t kStateMainGameplay = 0x08;
-inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;
 // DoorTransitionFunction_HandleElevator, what a door block collision sets
 inline constexpr std::uint16_t kHandleElevator = 0xE17D;
-
-void Write16(snesport::NativeCall &call, std::uint32_t address, std::uint16_t value) {
-	call.Write(address, static_cast<std::uint8_t>(value & 0xFF));
-	call.Write(address + 1, static_cast<std::uint8_t>(value >> 8));
-}
 
 // The door transition keeps the low bytes of Samus's position (her place within the screen) and
 // slides her through, so she is put where touching the matching door would have left her.
@@ -62,10 +48,10 @@ void PlaceAtDoor(snesport::NativeCall &call, const Room &room) {
 		x = static_cast<std::uint8_t>(((room.EntryCapX & 0x0F) << 4) + kCentredInDoor);
 		y = room.EntryDirection == kTravelDown ? kBottomDoorContact : kTopDoorContact;
 	}
-	call.Write(kSamusX, x);
-	call.Write(kSamusPreviousX, x);
-	call.Write(kSamusY, y);
-	call.Write(kSamusPreviousY, y);
+	call.Write(guest::kSamusXPosition, x);
+	call.Write(guest::kSamusPreviousXPosition, x);
+	call.Write(guest::kSamusYPosition, y);
+	call.Write(guest::kSamusPreviousYPosition, y);
 }
 } // namespace
 
@@ -108,34 +94,30 @@ void RoomWarp::Register(snesport::NativeOverrideRegistry &registry) {
 	});
 }
 
-bool RoomWarp::InGameplay(const snesport::Machine &machine) {
-	return machine.Peek(kGameState) == kStateMainGameplay;
-}
-
 void RoomWarp::Request(const Room &room) {
 	_requested = room;
 }
 
 snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &call) {
-	if (!_requested || call.Peek(kGameState) != kStateMainGameplay) {
+	if (!_requested || call.Peek(guest::kGameState) != guest::kStateMainGameplay) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
-	std::uint8_t area = call.Peek(kAreaIndex);
+	std::uint8_t area = call.Peek(guest::kAreaIndex);
 	_crossingArea = area != _requested->Area;
-	_reloadCre = (call.Peek(kCreBitset) & kOverwritesCre) != 0;
+	_reloadCre = (call.Peek(guest::kCreBitset) & kOverwritesCre) != 0;
 	lucent::info("mods", "warp to {} room {:02X} (${:04X}) through door ${:04X}{}", RoomCatalog::AreaName(_requested->Area),
 				 _requested->Index, _requested->Header, _requested->EntryDoor, _crossingArea ? ", changing area" : "");
 	PlaceAtDoor(call, *_requested);
-	Write16(call, kDoorPointer, _requested->EntryDoor);
-	Write16(call, kDoorTransitionFunction, kHandleElevator);
-	Write16(call, kGameState, kStateHitDoorBlock);
+	call.WriteWord(guest::kDoorPointer, _requested->EntryDoor);
+	call.WriteWord(guest::kDoorTransitionFunction, kHandleElevator);
+	call.WriteWord(guest::kGameState, guest::kStateHitDoorBlock);
 	_requested.reset();
 	return snesport::NativeOverrideAction::RunOriginal;
 }
 
 snesport::NativeOverrideAction RoomWarp::OnDestinationCreLoaded(snesport::NativeCall &call) {
 	if (_reloadCre) {
-		call.Write(kCreBitset, static_cast<std::uint8_t>(call.Peek(kCreBitset) | kReloadCre));
+		call.Write(guest::kCreBitset, static_cast<std::uint8_t>(call.Peek(guest::kCreBitset) | kReloadCre));
 		_reloadCre = false;
 	}
 	return snesport::NativeOverrideAction::RunOriginal;

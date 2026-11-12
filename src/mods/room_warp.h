@@ -3,7 +3,6 @@
 
 #include "game/room_catalog.h"
 
-#include <snesport/machine.h>
 #include <snesport/native_overrides.h>
 
 #include <optional>
@@ -18,8 +17,7 @@ class RoomWarp final {
 
 	void Register(snesport::NativeOverrideRegistry &registry);
 
-	// a warp starts on the next main gameplay frame (game state 8)
-	static bool InGameplay(const snesport::Machine &machine);
+	// the warp starts on the next main gameplay frame (game state 8)
 	void Request(const Room &room);
 
   private:

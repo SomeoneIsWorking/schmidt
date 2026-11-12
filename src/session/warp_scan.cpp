@@ -1,5 +1,7 @@
 #include "session/warp_scan.h"
 
+#include "game/guest_ram.h"
+
 #include <lucent/log.h>
 
 #include <algorithm>
@@ -7,27 +9,8 @@
 
 namespace schmidth {
 namespace {
-inline constexpr std::uint32_t kGameState = 0x7E0998;
-inline constexpr std::uint32_t kRoomPointer = 0x7E079B;
-inline constexpr std::uint32_t kEnergy = 0x7E09C2;
-inline constexpr std::uint32_t kMaxEnergy = 0x7E09C4;
 // 14 energy tanks: the game's cap, enough to outlast any single hit while a room settles
 inline constexpr std::uint16_t kScanEnergy = 1499;
-inline constexpr std::uint32_t kSamusX = 0x7E0AF6;
-inline constexpr std::uint32_t kSamusY = 0x7E0AFA;
-inline constexpr std::uint8_t kStateMainGameplay = 0x08;
-// game states $13-$1A are the death sequence and game over
-inline constexpr std::uint8_t kFirstDeathState = 0x13;
-inline constexpr std::uint8_t kLastDeathState = 0x1A;
-
-std::uint16_t Peek16(const snesport::Machine &machine, std::uint32_t address) {
-	return static_cast<std::uint16_t>(machine.Peek(address) | (machine.Peek(address + 1) << 8));
-}
-
-void Poke16(snesport::Machine &machine, std::uint32_t address, std::uint16_t value) {
-	machine.Poke(address, static_cast<std::uint8_t>(value));
-	machine.Poke(address + 1, static_cast<std::uint8_t>(value >> 8));
-}
 } // namespace
 
 WarpScan::WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end)
@@ -39,7 +22,7 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 		if (_next >= _end) {
 			return false;
 		}
-		if (!RoomWarp::InGameplay(machine)) {
+		if (!guest::InMainGameplay(machine)) {
 			// before the first warp the game is still booting; after one, gameplay must come back
 			if (_next > _first && frame > _judgedAt + kArrivalLimit) {
 				_defects.push_back(std::format("scan stopped before room {}: no gameplay for {} frames", _next, kArrivalLimit));
@@ -48,8 +31,8 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 			return false;
 		}
 		// the scan judges rooms, not survival: every warp starts with every energy tank full
-		Poke16(machine, kMaxEnergy, kScanEnergy);
-		Poke16(machine, kEnergy, kScanEnergy);
+		machine.PokeWord(guest::kMaxEnergy, kScanEnergy);
+		machine.PokeWord(guest::kEnergy, kScanEnergy);
 		_warp.Request(_rooms.Rooms()[_next]);
 		_inFlight = true;
 		_arrived = false;
@@ -57,7 +40,7 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 		return false;
 	}
 	const Room &room = _rooms.Rooms()[_next];
-	if (!_arrived && RoomWarp::InGameplay(machine) && Peek16(machine, kRoomPointer) == room.Header && frame > _requestedAt + 1) {
+	if (!_arrived && guest::InMainGameplay(machine) && machine.PeekWord(guest::kRoomPointer) == room.Header && frame > _requestedAt + 1) {
 		_arrived = true;
 		_arrivedAt = frame;
 	}
@@ -73,15 +56,15 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 }
 
 void WarpScan::Judge(const snesport::Machine &machine, const Room &room, std::uint64_t frame) {
-	std::uint8_t state = machine.Peek(kGameState);
-	std::uint16_t inRoom = Peek16(machine, kRoomPointer);
-	auto x = static_cast<std::int16_t>(Peek16(machine, kSamusX));
-	auto y = static_cast<std::int16_t>(Peek16(machine, kSamusY));
+	std::uint8_t state = machine.Peek(guest::kGameState);
+	std::uint16_t inRoom = machine.PeekWord(guest::kRoomPointer);
+	auto x = static_cast<std::int16_t>(machine.PeekWord(guest::kSamusXPosition));
+	auto y = static_cast<std::int16_t>(machine.PeekWord(guest::kSamusYPosition));
 	std::string where =
 		std::format("{} {} ${:04X} {} (frame {})", RoomCatalog::AreaName(room.Area), room.Index, room.Header, room.Name, frame);
 	lucent::info("scan", "room {}", where);
 	std::string defect;
-	if (state >= kFirstDeathState && state <= kLastDeathState) {
+	if (state >= guest::kFirstDeathState && state <= guest::kLastDeathState) {
 		defect = std::format("Samus died (game state {:02X})", state);
 	} else if (!_arrived) {
 		defect = std::format("no gameplay in the room after {} frames: game state {:02X}, room ${:04X}", kArrivalLimit, state, inRoom);

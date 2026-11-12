@@ -1,5 +1,7 @@
 #include "mods/cutscene_skip.h"
 
+#include "game/guest_ram.h"
+
 #include <lucent/log.h>
 
 #include <array>
@@ -9,12 +11,9 @@ namespace schmidth {
 namespace {
 // $8B:A35B, the game state 1E/22/25 handler that jumps through CinematicFunction
 inline constexpr std::uint32_t kCinematicHandler = 0x8BA35B;
-inline constexpr std::uint32_t kCinematicFunction = 0x7E1F51;
 // auto-joypad result, high byte: B Y Select Start Up Down Left Right
 inline constexpr std::uint32_t kJoypad1High = 0x004219;
 inline constexpr std::uint8_t kStartBit = 0x10;
-
-inline constexpr std::uint32_t kGameState = 0x7E0998;
 
 // Cinematic functions in [First, End) under game state State may be cut short by jumping to
 // Finish, the game's own fade-out. When that fade hands over to ChainedInitial, the next
@@ -46,14 +45,6 @@ inline constexpr std::array<Skippable, 8> kSkippable{{
 	{0x22, 0xC79C, 0xCADF, 0xCADF, 0, 0},
 }};
 
-std::uint16_t Read16(snesport::NativeCall &call, std::uint32_t address) {
-	return static_cast<std::uint16_t>(call.Peek(address) | (call.Peek(address + 1) << 8));
-}
-
-void Write16(snesport::NativeCall &call, std::uint32_t address, std::uint16_t value) {
-	call.Write(address, static_cast<std::uint8_t>(value & 0xFF));
-	call.Write(address + 1, static_cast<std::uint8_t>(value >> 8));
-}
 } // namespace
 
 void CutsceneSkip::Register(snesport::NativeOverrideRegistry &registry) {
@@ -69,15 +60,15 @@ void CutsceneSkip::Register(snesport::NativeOverrideRegistry &registry) {
 }
 
 snesport::NativeOverrideAction CutsceneSkip::OnCinematicFrame(snesport::NativeCall &call) {
-	std::uint8_t state = call.Peek(kGameState);
-	std::uint16_t function = Read16(call, kCinematicFunction);
+	std::uint8_t state = call.Peek(guest::kGameState);
+	std::uint16_t function = call.PeekWord(guest::kCinematicFunction);
 	bool startHeld = (call.Read(kJoypad1High) & kStartBit) != 0;
 	bool startPressed = startHeld && !_startHeld;
 	_startHeld = startHeld;
 
 	if (_chainedInitial != 0 && function == _chainedInitial) {
 		lucent::info("mods", "cutscene skip: {:04X} replaced by {:04X}", function, _chainedTarget);
-		Write16(call, kCinematicFunction, _chainedTarget);
+		call.WriteWord(guest::kCinematicFunction, _chainedTarget);
 		_chainedInitial = 0;
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
@@ -91,7 +82,7 @@ snesport::NativeOverrideAction CutsceneSkip::OnCinematicFrame(snesport::NativeCa
 	for (const Skippable &cinematic : kSkippable) {
 		if (state == cinematic.State && function >= cinematic.First && function < cinematic.End) {
 			lucent::info("mods", "cutscene skip: {:04X} cut to {:04X}", function, cinematic.Finish);
-			Write16(call, kCinematicFunction, cinematic.Finish);
+			call.WriteWord(guest::kCinematicFunction, cinematic.Finish);
 			_redirectedTo = cinematic.Finish;
 			_chainedInitial = cinematic.ChainedInitial;
 			_chainedTarget = cinematic.ChainedTarget;

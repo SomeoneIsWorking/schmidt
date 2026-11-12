@@ -1,5 +1,7 @@
 #include "session/session.h"
 
+#include "game/guest_ram.h"
+
 #include <SDL3/SDL.h>
 #include <lucent/log.h>
 #include <lucent/platform.h>
@@ -138,7 +140,7 @@ bool Session::PollEvents() {
 
 void Session::HandleMenu(const SDL_Event &event) {
 	bool wasOpen = _menu.IsOpen();
-	if (std::optional<Room> room = _menu.Handle(event, RoomWarp::InGameplay(_machine))) {
+	if (std::optional<Room> room = _menu.Handle(event, guest::InMainGameplay(_machine))) {
 		_roomWarp.Request(*room);
 	}
 	if (wasOpen && !_menu.IsOpen()) {
@@ -166,7 +168,7 @@ void Session::Present(bool capture) {
 	_machine.CopyFrame(_frame);
 	std::vector<std::string> overlay;
 	if (_menu.IsOpen()) {
-		overlay = _menu.Lines(RoomWarp::InGameplay(_machine));
+		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
 	_video.Draw(_frame, overlay);
 	if (_capture && capture) {

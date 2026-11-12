@@ -14,6 +14,7 @@ modules never see each other; `session` wires them.
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
+- `src/game/guest_ram.h` — Super Metroid's WRAM addresses and game states, by disassembly label.
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
 - `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
