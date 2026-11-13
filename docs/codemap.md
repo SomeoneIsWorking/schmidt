@@ -44,7 +44,7 @@ modules never see each other; `session` wires them.
 - `src/host/input.*` — keyboard and gamepad state, the classic pad by position, and the fast-forward hold.
 - `src/host/frame_capture.*` — PNG of a core frame, its WRAM, VRAM and DSP dumps and the window as shown.
 - `run.sh`, `bootstrap.py`, `tools/schmidt_tools/launcher.py` — the player launch path.
-- `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon.
+- `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon, here and on the second machine.
 - `tools/schmidt_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
   `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths;
   `oracle.py` — oracle checkout, build and frame/WRAM/DSP voice compare; `png.py` — PNG and PPM reading;

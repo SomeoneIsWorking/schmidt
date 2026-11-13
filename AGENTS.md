@@ -19,6 +19,9 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
   it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod on (`--wide-rooms --fast-doors --fast-elevators --fast-save --autosave`; the aspect is the player's saved choice), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
+  The same tool installs on the second machine (`ssh ally`) when it answers: the player build in
+  `~/Games/schmidt/`, the ROM from `~/ROM/SNES/` under its name here, the same flags, saves in its
+  own `~/.config/schmidt`; `tools/build.py --purpose player` refreshes that copy.
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   prefix comes from snesport's `tools/deps.py`).
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K

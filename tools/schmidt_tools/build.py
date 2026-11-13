@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from schmidt_tools import paths
+from schmidt_tools import paths, shortcut
 
 
 def _require_tools() -> None:
@@ -66,4 +66,7 @@ def main() -> int:
     parser.add_argument("--purpose", default="agent", help="build tree under build/ (default: agent)")
     args = parser.parse_args()
     print(build(args.purpose))
+    if args.purpose == "player":
+        # the second machine plays a copy of the player build
+        shortcut.refresh_ally()
     return 0
