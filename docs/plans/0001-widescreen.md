@@ -51,7 +51,8 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
 2. **Widen the renderer** for items 1, 3 and 5, in the starting rooms, checked against the
    original at 4:3. Progress (`docs/widescreen.md`): the core renders margins; level-data margins,
    the HUD page and the room matte are shown in Crateria rooms 0-15 at 16:9, the native view
-   unchanged line for line. Left: door transitions, the full sweep at both widths, a menu choice.
+   unchanged line for line; door transitions and pause darkening keep the room in the margins
+   through the fades and the scroll. Left: the full sweep at both widths, a menu choice.
 3. **Widen the simulation** for item 2, then the bosses for item 4.
 4. **The whole game swept by the dynamic scan** at every width: no artefact at a margin, room
    edge or boss.

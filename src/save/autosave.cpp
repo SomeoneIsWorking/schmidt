@@ -23,7 +23,6 @@ inline constexpr std::string_view kMagic = "schmidt-autosave-1";
 inline constexpr std::size_t kDigestOffset = kMagic.size();
 inline constexpr std::size_t kRoomOffset = kDigestOffset + std::tuple_size_v<lucent::content::Sha256>;
 inline constexpr std::size_t kStateOffset = kRoomOffset + 2;
-inline constexpr std::uint8_t kStateDoorTransition = 0x0B;
 
 std::uint16_t RoomAt(std::span<const std::uint8_t> file) {
 	return static_cast<std::uint16_t>(file[kRoomOffset] | (file[kRoomOffset + 1] << 8));
@@ -67,7 +66,7 @@ void Autosave::Resume(snesport::Machine &machine) {
 
 void Autosave::AfterFrame(const snesport::Machine &machine) {
 	std::uint8_t state = machine.Peek(guest::kGameState);
-	bool entered = _gameState == kStateDoorTransition && state == guest::kStateMainGameplay;
+	bool entered = _gameState == guest::kStateDoorTransition && state == guest::kStateMainGameplay;
 	_gameState = state;
 	if (!entered) {
 		return;

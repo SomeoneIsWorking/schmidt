@@ -82,7 +82,7 @@ RoomMargins::RoomMargins(const snesport::Machine &machine) : _machine(machine) {
 }
 
 int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
-	if (!guest::InMainGameplay(_machine)) {
+	if (!guest::ShowsRoom(_machine)) {
 		return snesport::kMarginTransparent;
 	}
 	// the matte: layer 1's position on this column decides whether the camera may show it, for every layer

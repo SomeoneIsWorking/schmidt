@@ -6,7 +6,8 @@
 namespace schmidt {
 // What the widescreen margins show in a room: layer 1 and a streamed layer 2 drawn from the room's
 // level data at the position the line was scrolled to, nothing past the room's edges, the HUD
-// page of BG3 left out, nothing on a screen the scroll table hides. Outside main gameplay the margins stay empty.
+// page of BG3 left out, nothing on a screen the scroll table hides. While the screen shows no room
+// (menus, the pause screen, a room being loaded) the margins stay empty.
 class RoomMargins final {
   public:
 	explicit RoomMargins(const snesport::Machine &machine);

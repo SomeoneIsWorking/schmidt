@@ -14,7 +14,11 @@
   picture has (16:9 is 46 columns a side, 21:9 is 100). Sprite x is 9 bits, so wider than 128 a
   side (32:9) waits for phase 3.
 - `src/widescreen/room_margins.*` (`RoomMargins::Tile`), the provider:
-  - outside main gameplay (game state 8) the margins are empty;
+  - the margins are empty unless the screen shows the room in RAM (`guest::ShowsRoom`): game
+    states that run main gameplay (`$07`, `$08`, `$0C`, `$12`, `$1B`, `$2A`), `$09` and `$0A`, and
+    the door transition (`$0B`) apart from the steps `$82:E2F7` to `$E3BF`, which load the next
+    room under a faded-out screen. The fade-out draws the old room, the scroll and fade-in the
+    new one; the margins fade with the shared palettes;
   - the matte: a column whose layer-1 position is outside the room, or on a red screen in `Scrolls`
     (`$7E:CD20`, read live so a scroll PLM opening a screen shows it), is empty on every layer;
     at 16:9 the Brinstar Reserve Tank Room keeps its hidden right screen black;
@@ -35,7 +39,7 @@ tilemap the pixel is in.
 
 ## Not yet handled
 
-Door transitions and other game states show empty margins. Enemies and projectiles are processed
+The pause screen, menus and the death sequence show empty margins. Enemies and projectiles are processed
 only near the 4:3 view (phase 3), so the margins show only what the game already puts in OAM.
 Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3).
 

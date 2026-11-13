@@ -12,7 +12,6 @@ inline constexpr std::uint32_t kAdvanceAllPalettes = 0x82DA02;
 // $80:AE75, the RTL of DoorTransitionScrolling ($80:AE4E), run from the IRQ once a frame
 inline constexpr std::uint32_t kDoorScrollReturn = 0x80AE75;
 inline constexpr std::uint16_t kDoorScroll = 0xAE4E;
-inline constexpr std::uint8_t kStateDoorTransition = 0x0B;
 inline constexpr int kStepsPerFrame = 2;
 
 inline constexpr std::uint32_t kPalettes = 0x7EC000;
@@ -149,7 +148,7 @@ void FastDoors::Register(snesport::NativeOverrideRegistry &registry) {
 // During a door's fades, the step runs natively and twice per call; the second step is skipped
 // when the first one finished the fade, so the fade still ends with the game's reset call.
 snesport::NativeOverrideAction FastDoors::OnPaletteStep(snesport::NativeCall &call) {
-	if (call.Peek(guest::kGameState) != kStateDoorTransition) {
+	if (call.Peek(guest::kGameState) != guest::kStateDoorTransition) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
 	snesport::CpuRegisters registers = call.Registers();

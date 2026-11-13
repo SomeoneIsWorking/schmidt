@@ -3,6 +3,8 @@
 
 #include <snesport/machine.h>
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 
 // Super Metroid's work RAM, named after the disassembly's labels (env-assets/prior-art/memory.asm).
@@ -57,6 +59,14 @@ inline constexpr std::uint32_t kCustomBackground = 0x7F9602;
 
 inline constexpr std::uint8_t kStateMainGameplay = 0x08;
 inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;
+inline constexpr std::uint8_t kStateDoorTransition = 0x0B;
+// states that run main gameplay or still hold the old room: fading in, main, hit door, next room, pause
+// darkening, unpause brightening, reserve tank refill, demo
+inline constexpr std::array<std::uint8_t, 8> kStatesShowingRoom{0x07, 0x08, 0x09, 0x0A, 0x0C, 0x12, 0x1B, 0x2A};
+// door transition steps from loading the door header ($82:E2F7) until the new room's level data,
+// size and camera agree ($82:E3C0), all under a faded-out screen
+inline constexpr std::uint16_t kDoorLoadFirst = 0xE2F7;
+inline constexpr std::uint16_t kDoorLoadEnd = 0xE3C0;
 // game states $13-$1A are the death sequence and game over
 inline constexpr std::uint8_t kFirstDeathState = 0x13;
 inline constexpr std::uint8_t kLastDeathState = 0x1A;
@@ -68,6 +78,16 @@ inline constexpr std::uint8_t kAreaCeres = 6;
 
 inline bool InMainGameplay(const snesport::Machine &machine) {
 	return machine.Peek(kGameState) == kStateMainGameplay;
+}
+
+// the screen shows the room held in RAM, with the camera in that room's coordinates
+inline bool ShowsRoom(const snesport::Machine &machine) {
+	std::uint8_t state = machine.Peek(kGameState);
+	if (state == kStateDoorTransition) {
+		std::uint16_t step = machine.PeekWord(kDoorTransitionFunction);
+		return step < kDoorLoadFirst || step >= kDoorLoadEnd;
+	}
+	return std::ranges::find(kStatesShowingRoom, state) != kStatesShowingRoom.end();
 }
 } // namespace schmidt::guest
 

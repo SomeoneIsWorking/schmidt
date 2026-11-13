@@ -44,8 +44,10 @@ Not yet checked: real-time play past the Ceres elevator, by the player.
 Partial (`docs/widescreen.md`): `--aspect 16:9` and `21:9` widen the picture. In Crateria rooms
 0-15 at 16:9 the margins continue the room's terrain and background seamlessly, stay black past
 the room's edges and leave the HUD out (screens looked at), and the centre 512 columns equal a
-native run's frame line for line. Not yet: door transitions and non-gameplay states (empty
-margins), the full room sweep at both widths, a menu choice.
+native run's frame line for line. Door transitions show the old room through the fade-out and
+the new one through the scroll and fade-in, and pause darkening keeps the room (Homing Geemer
+Room to and from `$C98E`, frames looked at). Not yet: the full room sweep at both widths, a menu
+choice.
 
 ### S006
 
