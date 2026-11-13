@@ -19,13 +19,17 @@ inline constexpr float kTextMargin = 8.0F;
 inline constexpr float kLineGap = 1.0F;
 inline constexpr Uint8 kOverlayShade = 210;
 
+int LogicalWidth(int margin) {
+	return kNativeLogicalWidth * snesport::WideFrameWidth(margin) / snesport::kFrameWidth;
+}
+
 [[noreturn]] void ThrowSdl(const char *what) {
 	throw std::runtime_error(std::string(what) + ": " + SDL_GetError());
 }
 } // namespace
 
-VideoOutput::VideoOutput(bool hidden, int margin) : _frameWidth(snesport::kFrameWidth + 4 * margin) {
-	int logicalWidth = kNativeLogicalWidth * _frameWidth / snesport::kFrameWidth;
+VideoOutput::VideoOutput(bool hidden, int margin) {
+	int logicalWidth = LogicalWidth(margin);
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (hidden) {
 		flags |= SDL_WINDOW_HIDDEN;
@@ -34,14 +38,24 @@ VideoOutput::VideoOutput(bool hidden, int margin) : _frameWidth(snesport::kFrame
 		ThrowSdl("cannot create the window");
 	}
 	SDL_SetRenderVSync(_renderer, hidden ? 0 : 1);
-	if (!SDL_SetRenderLogicalPresentation(_renderer, logicalWidth, kLogicalHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
-		ThrowSdl("cannot set the presentation size");
-	}
-	_texture = SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, _frameWidth, snesport::kFrameHeight);
-	if (!_texture) {
+	SetMargin(margin);
+}
+
+void VideoOutput::SetMargin(int margin) {
+	int frameWidth = snesport::WideFrameWidth(margin);
+	SDL_Texture *texture =
+		SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, frameWidth, snesport::kFrameHeight);
+	if (texture == nullptr) {
 		ThrowSdl("cannot create the frame texture");
 	}
-	SDL_SetTextureScaleMode(_texture, SDL_SCALEMODE_NEAREST);
+	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+	if (!SDL_SetRenderLogicalPresentation(_renderer, LogicalWidth(margin), kLogicalHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+		SDL_DestroyTexture(texture);
+		ThrowSdl("cannot set the presentation size");
+	}
+	SDL_DestroyTexture(_texture);
+	_texture = texture;
+	_frameWidth = frameWidth;
 }
 
 VideoOutput::~VideoOutput() {

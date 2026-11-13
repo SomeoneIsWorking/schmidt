@@ -1,7 +1,11 @@
 # Widescreen
 
-`--aspect 16:9` or `21:9` (`SCHMIDT_ASPECT`) widens the picture; `native` or no setting keeps
-4:3. `--faithful` refuses it. Plan: `docs/plans/0001-widescreen.md`.
+The F2 options menu (right stick button on a gamepad) steps the aspect through native, 16:9 and
+21:9, applies it at once (letterboxed in the open window, which takes the new shape on the next
+run) and saves it in `settings.json` beside the battery save
+(`src/save/player_settings.*`). `--aspect native|16:9|21:9` (`SCHMIDT_ASPECT`) overrides the saved
+choice for one run; with neither the picture is 4:3. `--faithful` refuses a widescreen `--aspect`
+and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
 
 ## What owns what
 
@@ -45,6 +49,8 @@ Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3
 
 ## Check
 
-`build/agent/schmidt --hidden --warp-scan-rooms 0-15 --aspect 16:9 --capture-dir ...` with
-`tools/inputs/new-game.txt`, then look at `screen_<n>.png`. The centre 512 columns of each
-`frame_<n>.png` must equal the same frame of a run without `--aspect`, line for line.
+`tools/warp_scan.py <name> --aspect 16:9 --native <native scan>` (and `21:9`) warps to every room,
+lays the wide frames out as contact sheets to look at, and reports any room whose centre 512
+columns differ from the native scan's frame, line for line. A door crossing is checked with
+`tools/capture.py` through a warp script (Homing Geemer Room to `$C98E` and back shows a margin
+inside a room through both fades).

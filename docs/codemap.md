@@ -16,6 +16,7 @@ modules never see each other; `session` wires them.
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/save/autosave.*` — machine snapshot at each room entry, resumed from the boot prompt (`docs/saves.md`).
+- `src/save/player_settings.*` — the options menu's choices kept in `settings.json` beside the save (`docs/widescreen.md`).
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
 - `src/game/guest_ram.h` — Super Metroid's WRAM addresses and game states, by disassembly label.
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
@@ -27,11 +28,12 @@ modules never see each other; `session` wires them.
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
+- `src/ui/options_menu.*` — the F2 options menu: the aspect, applied live.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
 - `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
-- `src/widescreen/view_width.*` — margin columns for an aspect ratio at the 8:7 pixel shape (`docs/widescreen.md`).
+- `src/widescreen/view_width.*` — the aspect choices and their margin columns at the 8:7 pixel shape (`docs/widescreen.md`).
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame at 4:3 plus margins.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.

@@ -1,7 +1,7 @@
 ---
 id: 0001
 title: Widescreen Super Metroid
-status: active (phase 2)
+status: active (phase 3)
 created: 2026-11-12
 ---
 
@@ -52,7 +52,8 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
    original at 4:3. Progress (`docs/widescreen.md`): the core renders margins; level-data margins,
    the HUD page and the room matte are shown in Crateria rooms 0-15 at 16:9, the native view
    unchanged line for line; door transitions and pause darkening keep the room in the margins
-   through the fades and the scroll. Left: the full sweep at both widths, a menu choice.
+   through the fades and the scroll; the warp scan at 16:9 and 21:9 covers all 261 rooms with
+   every centre equal to native; the F2 options menu picks the aspect and saves it. Done.
 3. **Widen the simulation** for item 2, then the bosses for item 4.
 4. **The whole game swept by the dynamic scan** at every width: no artefact at a margin, room
    edge or boss.

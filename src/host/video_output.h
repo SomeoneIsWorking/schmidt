@@ -28,6 +28,9 @@ class VideoOutput final {
 	};
 	using Surface = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
 
+	// a new margin width: the frame texture and presentation follow it, letterboxed in the window
+	// as it is; the window opens at the new shape on the next run
+	void SetMargin(int margin);
 	// draws the frame and, over it, the overlay's lines of text; Show() presents it
 	void Draw(std::span<const std::uint8_t> xrgb, std::span<const std::string> overlay);
 	// what Draw() rendered, as the player will see it

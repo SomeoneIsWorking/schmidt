@@ -10,7 +10,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
   addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
-  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod on (`--aspect 16:9 --wide-rooms --fast-doors --fast-elevators --fast-save --autosave`), installed per
+  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod on (`--wide-rooms --fast-doors --fast-elevators --fast-save --autosave`; the aspect is the player's saved choice), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   prefix comes from snesport's `tools/deps.py`).
@@ -26,7 +26,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Fast elevators: `--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`); check in `docs/mods.md`.
 - Fast save: `--fast-save` (`SCHMIDT_FAST_SAVE`); check in `docs/mods.md`.
 - Autosave: `--autosave` (`SCHMIDT_AUTOSAVE`); check in `docs/saves.md`.
-- Widescreen: `--aspect 16:9|21:9` on the executable (`SCHMIDT_ASPECT`); how to check it is in
+- Widescreen: the F2 options menu, saved in `settings.json`; `--aspect native|16:9|21:9`
+  (`SCHMIDT_ASPECT`) overrides it for a run; how to check it is in
   `docs/widescreen.md`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K
   [--input script.txt]` runs the product and Mesen's `snes_oracle` (MesenCE fork, branch
@@ -37,6 +38,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   (the two APUs are sampled at slightly different points of the frame).
 - Warp scan: `uv run --frozen python tools/warp_scan.py [name]` warps to all 261 rooms hidden
   (about 20 minutes), prints the defect report and writes contact sheets to
-  `scratch/<name>/sheets/` (`docs/mods.md`). Runs alone like any heavy run.
+  `scratch/<name>/sheets/` (`docs/mods.md`). `--aspect 16:9` scans widescreen, and `--native
+  <scan>` checks each frame's centre against an earlier native scan. Runs alone like any heavy run.
 - Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
   `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.

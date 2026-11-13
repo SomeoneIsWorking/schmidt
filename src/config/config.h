@@ -1,6 +1,8 @@
 #ifndef SCHMIDT_CONFIG_CONFIG_H
 #define SCHMIDT_CONFIG_CONFIG_H
 
+#include "widescreen/view_width.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -26,8 +28,9 @@ struct Config final {
 	// where the battery save lives; the per-user data directory when unset
 	std::optional<std::filesystem::path> SaveDirectory;
 	std::set<std::uint64_t> CaptureFrames;
-	// the picture's width over height; the original 4:3 when unset
-	std::optional<double> Aspect;
+	// the picture shape asked for on the command line or in SCHMIDT_ASPECT; the player's saved
+	// choice applies when unset
+	std::optional<ViewAspect> Aspect;
 	// one-screen rooms widened to two screens (docs/plans/0003-wider-rooms.md)
 	bool WideRooms = false;
 	// door fades and scrolling at twice the steps per frame (docs/plans/0004-fast-transitions.md)

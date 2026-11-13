@@ -14,11 +14,13 @@
 #include "rom/rom_image.h"
 #include "save/autosave.h"
 #include "save/battery_save.h"
+#include "save/player_settings.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
 #include "session/warp_scan.h"
 #include "ui/continue_prompt.h"
 #include "ui/debug_menu.h"
+#include "ui/options_menu.h"
 #include "widescreen/room_margins.h"
 
 #include <snesport/machine.h>
@@ -29,8 +31,8 @@
 #include <vector>
 
 namespace schmidt {
-// One run of the game: the machine, its host outputs, input, the debug menu and the frame loop.
-// A session frame is one presented frame: one emulated frame, none while the debug menu pauses
+// One run of the game: the machine, its host outputs, input, the menus and the frame loop.
+// A session frame is one presented frame: one emulated frame, none while a menu pauses
 // the game, kFastForwardRatio while fast-forward is held. Scripts, captures and --frames count
 // session frames.
 class Session final {
@@ -54,10 +56,12 @@ class Session final {
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;
+	PlayerSettings _settings;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;
 	DebugMenu _menu;
+	OptionsMenu _options;
 	FramePacer _pacer;
 	BatterySave _save;
 	std::optional<Autosave> _autosave;
@@ -73,6 +77,10 @@ class Session final {
 	void PushScriptKeys() const;
 	bool PollEvents();
 	void HandleMenu(const SDL_Event &event);
+	// the core renders and the frame buffer holds the aspect's margins
+	void ApplyMargin(ViewAspect aspect);
+	// the options menu's choice: margins, window and the saved setting
+	void ApplyAspect(ViewAspect aspect);
 	void HandlePrompt(const SDL_Event &event);
 	bool FramesRemain() const;
 	void StepFrame(bool audible);

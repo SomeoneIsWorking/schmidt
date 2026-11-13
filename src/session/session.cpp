@@ -91,8 +91,12 @@ std::filesystem::path SaveDirectory(const Config &config) {
 	return *directory;
 }
 
-int Margin(const Config &config) {
-	return config.Aspect ? MarginFor(*config.Aspect) : 0;
+// --aspect or SCHMIDT_ASPECT for this run, else the player's saved choice; --faithful is the console's
+ViewAspect StartingAspect(const Config &config, const PlayerSettings &settings) {
+	if (config.Faithful) {
+		return ViewAspect::Native;
+	}
+	return config.Aspect.value_or(settings.Aspect().value_or(ViewAspect::Native));
 }
 
 WideRooms::Widened Program(const Config &config, const RomImage &rom) {
@@ -111,14 +115,12 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _program(Program(config, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap)), _machine(MakeRuntimeConfig(config), _overrides),
-	  _margins(_machine), _video(config.Hidden, Margin(config)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()),
-	  _menu(_rooms), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
+	  _margins(_machine), _settings(SaveDirectory(config)), _video(config.Hidden, MarginFor(StartingAspect(config, _settings))),
+	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms), _options(StartingAspect(config, _settings)),
+	  _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
 	  _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)), _capture(MakeCapture(config)),
-	  _scan(MakeScan(config, _rooms, _roomWarp)),
-	  _frame(static_cast<std::size_t>(snesport::kFrameWidth + 4 * Margin(config)) * snesport::kFrameHeight * 4) {
-	_machine.SetMargins(Margin(config), [this](const snesport::MarginPixel &pixel) {
-		return _margins.Tile(pixel);
-	});
+	  _scan(MakeScan(config, _rooms, _roomWarp)) {
+	ApplyMargin(StartingAspect(config, _settings));
 	_save.Restore(_machine);
 	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine) : std::nullopt) {
 		_prompt.emplace(RoomName(*room));
@@ -131,7 +133,7 @@ void Session::Run() {
 		if (!PollEvents()) {
 			break;
 		}
-		if (!_menu.IsOpen() && !_prompt) {
+		if (!_menu.IsOpen() && !_options.IsOpen() && !_prompt) {
 			bool fastForward = _input.FastForward();
 			int steps = fastForward ? kFastForwardRatio : 1;
 			for (int step = 0; step < steps; step++) {
@@ -193,7 +195,15 @@ bool Session::PollEvents() {
 }
 
 void Session::HandleMenu(const SDL_Event &event) {
-	bool wasOpen = _menu.IsOpen();
+	bool wasOpen = _menu.IsOpen() || _options.IsOpen();
+	if (!_menu.IsOpen()) {
+		if (std::optional<ViewAspect> aspect = _options.Handle(event)) {
+			ApplyAspect(*aspect);
+		}
+	}
+	if (_options.IsOpen()) {
+		return;
+	}
 	std::optional<DebugMenu::Pick> pick = _menu.Handle(event, guest::InMainGameplay(_machine));
 	if (pick && std::holds_alternative<Room>(*pick)) {
 		_roomWarp.Request(std::get<Room>(*pick));
@@ -201,9 +211,23 @@ void Session::HandleMenu(const SDL_Event &event) {
 	if (pick && std::holds_alternative<DebugMenu::EquipEverything>(*pick)) {
 		DebugEquipment::Apply(_machine);
 	}
-	if (wasOpen && !_menu.IsOpen()) {
+	if (wasOpen && !_menu.IsOpen() && !_options.IsOpen()) {
 		_input.SuppressHeld();
 	}
+}
+
+void Session::ApplyMargin(ViewAspect aspect) {
+	int margin = MarginFor(aspect);
+	_machine.SetMargins(margin, [this](const snesport::MarginPixel &pixel) {
+		return _margins.Tile(pixel);
+	});
+	_frame.resize(static_cast<std::size_t>(snesport::WideFrameWidth(margin)) * snesport::kFrameHeight * 4);
+}
+
+void Session::ApplyAspect(ViewAspect aspect) {
+	ApplyMargin(aspect);
+	_video.SetMargin(MarginFor(aspect));
+	_settings.SetAspect(aspect);
 }
 
 void Session::HandlePrompt(const SDL_Event &event) {
@@ -246,6 +270,8 @@ void Session::Present(bool capture) {
 	std::vector<std::string> overlay;
 	if (_prompt) {
 		overlay = _prompt->Lines();
+	} else if (_options.IsOpen()) {
+		overlay = _options.Lines();
 	} else if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}

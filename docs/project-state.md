@@ -22,7 +22,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-S002 — the widescreen renderer (plan 0001, phase 2); S001's real-time walk is with the player.
+Plan 0007, the overlay HUD aspect option; S001's and S002's real-time walks are with the player.
 
 ## Capability details
 
@@ -41,13 +41,13 @@ Not yet checked: real-time play past the Ceres elevator, by the player.
 
 ### S002
 
-Partial (`docs/widescreen.md`): `--aspect 16:9` and `21:9` widen the picture. In Crateria rooms
-0-15 at 16:9 the margins continue the room's terrain and background seamlessly, stay black past
-the room's edges and leave the HUD out (screens looked at), and the centre 512 columns equal a
-native run's frame line for line. Door transitions show the old room through the fade-out and
-the new one through the scroll and fade-in, and pause darkening keeps the room (Homing Geemer
-Room to and from `$C98E`, frames looked at). Not yet: the full room sweep at both widths, a menu
-choice.
+Partial (`docs/widescreen.md`): the F2 options menu picks native, 16:9 or 21:9, applies it at
+once and keeps it in `settings.json` (`--aspect` overrides it for a run). The warp scan at 16:9
+and 21:9 visits all 261 rooms: every centre equals the native scan's frame line for line, and the
+contact sheets show the margins continuing each room's terrain and background, black past its
+edges, with no HUD (sheets looked at). Door transitions show the old room through the fade-out
+and the new one through the scroll and fade-in, and pause darkening keeps the room (Homing Geemer
+Room to and from `$C98E`, frames looked at). Not yet: a real-time walk by the player.
 
 ### S006
 
