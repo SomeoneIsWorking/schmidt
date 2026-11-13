@@ -16,9 +16,14 @@ Saves live in the per-user data directory (`~/.config/schmidt/super-metroid.srm`
 | B / A / Y / X | Z / X / A / S | south / east / west / north |
 | L / R | Q / W | shoulders |
 | Start / Select | Enter / right Shift | start / back |
-| Fast-forward (hold, 4x, muted) | Tab | right trigger |
+| Fast-forward (hold, 4x, muted) | Tab | left trigger |
+| Options: aspect, controls, always dash | F2 | right stick button |
 | Skip a cutscene (intro, Ceres) | Start | start |
 | Debug menu: warp to any room | F1 | left stick button |
+
+The options menu's modern gamepad layout: A jump, B dash, X fire, Y x-ray scope; hold the right
+trigger with X for missiles (power bombs in morph ball), Y for super missiles, B for the grapple.
+Always dash holds dash and puts the grapple on B. See `docs/mods.md`.
 
 ## Credits
 

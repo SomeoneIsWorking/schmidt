@@ -160,6 +160,43 @@ Samus is locked from the A press for 249 frames without the mod and 105 with it.
 save is byte-identical, and every frame after control returns is identical to the unmodded run
 144 frames later.
 
+## Modern controls (`modern-controls`)
+
+The F2 options menu's Controls row (classic, modern) and Always dash row (off, on), saved in
+`settings.json` as `controls` and `always_dash`; off in faithful mode. Plan
+`docs/plans/0009-modern-controls.md`. The classic layout is the SNES pad by position.
+
+`ModernControls` (`src/mods/modern_controls.*`) turns the gamepad into controller-1 buttons
+through the game's own bindings (`ShotBinding`, `JumpBinding`, `DashBinding` at `$7E:09B2`), so
+a remapped game keeps its meaning; a binding word is in the auto-joypad register's bit order
+(`snesport::ButtonsFromJoypadWord`). The d-pad, shoulders (aim), Start and Back pass through.
+
+| Pad | Gameplay | Menus |
+|---|---|---|
+| A | jump | jump binding (confirm) |
+| B | dash; with always dash, grapple and fire | dash binding (back) |
+| X | fire | shot binding |
+| Y | x-ray scope (x-ray selected, dash held) | item cancel binding |
+| RT + X | missile; power bomb in morph ball | |
+| RT + Y | super missile | |
+| RT + B | grapple | |
+
+Always dash holds the dash binding through gameplay (`ModernControls::Hold`, added after the
+menus' held-button suppression, which would drop a button held forever). The chord's item stays selected while RT is
+held and goes back to the beam on release. Menus are any game state outside main gameplay.
+
+The item reaches the game through `HandleSwitchingHUDSelection` (`$90:C4B5`), which runs before
+the projectiles each gameplay frame. An override at `.readButtons` (`$90:C4BD`) skips the Select
+and item cancel reads: an item already selected jumps to `.itemSelectEnd` (`$C519`); another goes
+to `.itemCancelEnd` (`$C4EC`) with A the item and `DP_Temp16` 0, so the game's own switch runs
+(the selection box, grapple and x-ray setup). An item Samus lacks or has no ammo for
+(`guest::CanSwitchTo`) is the beam instead. Morph ball is any movement type whose HUD handler is
+`HUDSelectionHandler_MorphBall` (`guest::InMorphBall`).
+
+Check: `tools/capture.py` with `pad` lines (`src/session/input_script.h`) after "equip
+everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`: `SelectedHUDItem`
+(`$7E:09D2`) and the ammo counts per frame, and the HUD's selection box in the frames.
+
 ## Wide rooms (`--wide-rooms`)
 
 `WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDT_WIDE_ROOMS`) is an optional mod, off unless

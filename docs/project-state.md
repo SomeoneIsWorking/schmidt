@@ -16,7 +16,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S003 | Wider simulation and bosses drawn as BG layers | missing (plan 0001 phase 3) | S002 | G001 |
 | S004 | Linux, Windows, macOS and Android | missing (plan 0001 phase 5) | S001 | G001 |
 | S008 | Saves persist across runs (battery RAM on disk) | verified | S001 | G001 |
-| S005 | Fast-forward hold (Tab, right trigger) | verified | S001 | G002 |
+| S005 | Fast-forward hold (Tab, left trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
 | S009 | Wide rooms: one-screen rooms widened to two screens | partial | S001 | G002 |
@@ -25,6 +25,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S012 | Fast save: the station's flash after saving cut from 168 frames to 24 | verified | S001 | G002 |
 | S013 | Autosave: snapshot at room entry, Continue at boot | verified | S008 | G002 |
 | S014 | HUD overlay views: playfield without the HUD strip, HUD drawn by the host | partial | S002 | G001 |
+| S015 | Modern gamepad layout and always dash (options menu) | verified | S001 | G002 |
 
 ## Current focus
 
@@ -116,4 +117,13 @@ frame-exact and refuses one from another program image. The real-time walk is wi
 
 Plan 0007, `docs/widescreen.md`: `16:9-overlay`, `14:9-overlay` and `16:9-fill` looked at in
 gameplay, a door and the pause map; the overlay HUD is the game's own pieces and matches the native
-HUD on the same frames, ammo counts, selection and a shot included.
+HUD on the same frames, ammo counts, selection and a shot included. 16:9-fill scrolls cleanly
+through Toilet Bowl; Crab Shaft shows crabs partly cut at the top and bottom edges.
+
+### S015
+
+Verified unattended (plan 0009, `docs/mods.md`): with scripted pad events after "equip everything",
+RT+X fires a missile, RT+Y a super, RT+B the grapple, RT+X in morph ball lays a power bomb, Y shows
+the x-ray scope, A jumps, B dashes, and releasing RT goes back to the beam, each with the game's
+own selection box; always dash holds dash and puts the grapple on B; the pad runs the title, file
+select and intro; LT fast-forwards. The real-time walk is with the player.

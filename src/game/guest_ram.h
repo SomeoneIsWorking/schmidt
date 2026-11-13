@@ -62,6 +62,45 @@ inline bool ShowsRoom(const snesport::Machine &machine) {
 	}
 	return std::ranges::find(kStatesShowingRoom, state) != kStatesShowingRoom.end();
 }
+
+// SelectedHUDItem's values, in the order Select steps through them
+enum class HudItem : std::uint8_t {
+	Beam,
+	Missiles,
+	SuperMissiles,
+	PowerBombs,
+	Grapple,
+	Xray,
+};
+
+inline constexpr std::uint16_t kGrappleBit = 0x4000;
+inline constexpr std::uint16_t kXrayBit = 0x8000;
+
+// the checks of the SwitchedToHUDItemHandler_* routines ($90:C545-$C5AF): ammo left, or the beam
+// or scope equipped; Bus is a Machine or a NativeCall
+template <typename Bus> bool CanSwitchTo(const Bus &bus, HudItem item) {
+	switch (item) {
+	case HudItem::Beam:
+		return true;
+	case HudItem::Missiles:
+		return bus.PeekWord(label::Missiles) != 0;
+	case HudItem::SuperMissiles:
+		return bus.PeekWord(label::SuperMissiles) != 0;
+	case HudItem::PowerBombs:
+		return bus.PeekWord(label::PowerBombs) != 0;
+	case HudItem::Grapple:
+		return (bus.PeekWord(label::EquippedItems) & kGrappleBit) != 0;
+	case HudItem::Xray:
+		return (bus.PeekWord(label::EquippedItems) & kXrayBit) != 0;
+	}
+	return false;
+}
+
+// Samus is a ball: her movement type's HUD handler is the morph ball's, by the game's own table
+inline bool InMorphBall(const snesport::Machine &machine) {
+	std::uint32_t entry = label::HandleHUDSpecificBehaviorAndProjectiles_pointers + (2U * machine.Peek(label::MovementType));
+	return machine.PeekWord(entry) == AddressOf(label::HUDSelectionHandler_MorphBall);
+}
 } // namespace schmidt::guest
 
 #endif // SCHMIDT_GAME_GUEST_RAM_H

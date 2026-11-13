@@ -85,6 +85,23 @@ Input::~Input() {
 	}
 }
 
+std::uint16_t Input::ClassicPad() const {
+	std::uint16_t mask = 0;
+	for (unsigned button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++) {
+		if (std::optional<Button> snes = PadButton(static_cast<Uint8>(button));
+			snes && _pad.Pressed(static_cast<SDL_GamepadButton>(button))) {
+			SetBit(mask, *snes, true);
+		}
+	}
+	return mask;
+}
+
+std::uint16_t Input::Buttons(std::uint16_t pad) {
+	_held = _keyboard | pad;
+	_suppressed &= _held;
+	return _held & ~_suppressed;
+}
+
 void Input::Handle(const SDL_Event &event) {
 	switch (event.type) {
 	case SDL_EVENT_KEY_DOWN:
@@ -104,24 +121,26 @@ void Input::Handle(const SDL_Event &event) {
 		if (_gamepad && SDL_GetGamepadID(_gamepad) == event.gdevice.which) {
 			SDL_CloseGamepad(_gamepad);
 			_gamepad = nullptr;
-			_gamepadButtons = 0;
+			_pad = PadState{};
 			_fastForwardTrigger = false;
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-		if (event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+		if (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) {
 			_fastForwardTrigger = event.gaxis.value > kTriggerPressed;
+		} else if (event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
+			_pad.RightTrigger = event.gaxis.value > kTriggerPressed;
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
 	case SDL_EVENT_GAMEPAD_BUTTON_UP:
-		if (std::optional<Button> button = PadButton(event.gbutton.button)) {
-			SetBit(_gamepadButtons, *button, event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN);
+		if (event.gbutton.button < SDL_GAMEPAD_BUTTON_COUNT) {
+			std::uint32_t bit = 1U << event.gbutton.button;
+			_pad.Held = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ? (_pad.Held | bit) : (_pad.Held & ~bit);
 		}
 		break;
 	default:
 		break;
 	}
-	_suppressed &= _keyboard | _gamepadButtons;
 }
 } // namespace schmidt

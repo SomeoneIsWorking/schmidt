@@ -27,11 +27,12 @@ modules never see each other; `session` wires them.
 - `src/mods/fast_doors.*` — door fades and scroll at two steps a frame (`docs/mods.md`).
 - `src/mods/fast_elevators.*` — elevator ride at twice the speed, downward wait halved (`docs/mods.md`).
 - `src/mods/fast_save.*` — save station flashes 3 passes instead of 21 (`docs/mods.md`).
+- `src/mods/modern_controls.*` — the modern gamepad layout and always dash through the game's bindings and HUD selection (`docs/mods.md`).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's own HUD pieces from the frame, laid over the playfield (`docs/widescreen.md`).
-- `src/ui/options_menu.*` — the F2 options menu: the aspect, applied live.
+- `src/ui/options_menu.*` — the F2 options menu: aspect, controls and always dash, applied live.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
 - `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
@@ -40,7 +41,7 @@ modules never see each other; `session` wires them.
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame at 4:3 plus margins.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
-- `src/host/input.*` — keyboard and gamepad to the SNES button mask and the fast-forward hold.
+- `src/host/input.*` — keyboard and gamepad state, the classic pad by position, and the fast-forward hold.
 - `src/host/frame_capture.*` — PNG of a core frame, its WRAM, VRAM and DSP dumps and the window as shown.
 - `run.sh`, `bootstrap.py`, `tools/schmidt_tools/launcher.py` — the player launch path.
 - `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon.

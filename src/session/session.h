@@ -9,6 +9,7 @@
 #include "host/video_output.h"
 #include "mods/cutscene_skip.h"
 #include "mods/fast_doors.h"
+#include "mods/modern_controls.h"
 #include "mods/room_warp.h"
 #include "mods/wide_rooms.h"
 #include "rom/rom_image.h"
@@ -53,6 +54,7 @@ class Session final {
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;
 	FastDoors _fastDoors;
+	ModernControls _controls;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;
@@ -75,13 +77,15 @@ class Session final {
 	std::uint16_t _heldButtons = 0;
 	std::uint64_t _frameIndex = 0;
 
-	void PushScriptKeys() const;
+	void PushScriptEvents() const;
 	bool PollEvents();
 	void HandleMenu(const SDL_Event &event);
 	// the core renders and the frame buffer holds the aspect's margins
 	void ApplyMargin(ViewAspect aspect);
-	// the options menu's choice: margins, view, window and the saved setting
+	// the options menu's aspect: margins, view and window
 	void ApplyAspect(ViewAspect aspect);
+	// the options menu's choices applied and saved
+	void ApplyOptions();
 	void HandlePrompt(const SDL_Event &event);
 	bool FramesRemain() const;
 	void StepFrame(bool audible);

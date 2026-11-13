@@ -35,12 +35,13 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 }
 
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
-											   WideRoomMap &wideRoomMap) {
+											   WideRoomMap &wideRoomMap, ModernControls &controls) {
 	snesport::NativeOverrideRegistry registry;
 	wideRoomMap.Register(registry);
 	cutsceneSkip.Register(registry);
 	roomWarp.Register(registry);
 	fastDoors.Register(registry);
+	controls.Register(registry);
 	FastElevators::Register(registry);
 	FastSave::Register(registry);
 	return registry;
@@ -54,6 +55,7 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	if (!config.Faithful) {
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
+		runtime.ActiveOverrideScopes.emplace_back(ModernControls::kScope);
 	}
 	if (config.FastDoors) {
 		runtime.ActiveOverrideScopes.emplace_back(FastDoors::kScope);
@@ -98,7 +100,7 @@ ViewAspect StartingAspect(const Config &config, const PlayerSettings &settings) 
 	if (config.Faithful) {
 		return ViewAspect::Native;
 	}
-	return config.Aspect.value_or(settings.Aspect().value_or(ViewAspect::Native));
+	return config.Aspect.value_or(settings.Chosen().Aspect.value_or(ViewAspect::Native));
 }
 
 WideRooms::Widened Program(const Config &config, const RomImage &rom) {
@@ -116,13 +118,18 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _program(Program(config, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
-	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap)), _machine(MakeRuntimeConfig(config), _overrides),
-	  _margins(_machine), _settings(SaveDirectory(config)), _aspect(StartingAspect(config, _settings)),
-	  _video(config.Hidden, MarginFor(_aspect), ShapedLines(_aspect)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()),
-	  _menu(_rooms), _options(_aspect), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
-	  _save(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)),
-	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _controls)),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine), _settings(SaveDirectory(config)),
+	  _aspect(StartingAspect(config, _settings)), _video(config.Hidden, MarginFor(_aspect), ShapedLines(_aspect)),
+	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
+	  _options(_aspect, _settings.Chosen().Layout, _settings.Chosen().AlwaysDash),
+	  _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
+	  _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)), _capture(MakeCapture(config)),
+	  _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyMargin(_aspect);
+	if (!config.Faithful) {
+		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
+	}
 	_save.Restore(_machine);
 	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine) : std::nullopt) {
 		_prompt.emplace(RoomName(*room));
@@ -131,7 +138,7 @@ Session::Session(const Config &config, const RomImage &rom)
 
 void Session::Run() {
 	while (FramesRemain()) {
-		PushScriptKeys();
+		PushScriptEvents();
 		if (!PollEvents()) {
 			break;
 		}
@@ -160,20 +167,13 @@ void Session::Run() {
 	lucent::info("session", "stopped after {} frames", _frameIndex);
 }
 
-void Session::PushScriptKeys() const {
+void Session::PushScriptEvents() const {
 	if (!_script) {
 		return;
 	}
-	for (SDL_Keycode key : _script->KeysAt(_frameIndex)) {
-		for (Uint32 type : {SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP}) {
-			SDL_Event event{};
-			event.type = type;
-			event.key.key = key;
-			event.key.scancode = SDL_GetScancodeFromKey(key, nullptr);
-			event.key.down = type == SDL_EVENT_KEY_DOWN;
-			if (!SDL_PushEvent(&event)) {
-				throw std::runtime_error(std::string("cannot queue a scripted key: ") + SDL_GetError());
-			}
+	for (SDL_Event event : _script->EventsAt(_frameIndex)) {
+		if (!SDL_PushEvent(&event)) {
+			throw std::runtime_error(std::string("cannot queue a scripted event: ") + SDL_GetError());
 		}
 	}
 }
@@ -199,8 +199,8 @@ bool Session::PollEvents() {
 void Session::HandleMenu(const SDL_Event &event) {
 	bool wasOpen = _menu.IsOpen() || _options.IsOpen();
 	if (!_menu.IsOpen()) {
-		if (std::optional<ViewAspect> aspect = _options.Handle(event)) {
-			ApplyAspect(*aspect);
+		if (_options.Handle(event)) {
+			ApplyOptions();
 		}
 	}
 	if (_options.IsOpen()) {
@@ -230,7 +230,17 @@ void Session::ApplyAspect(ViewAspect aspect) {
 	_aspect = aspect;
 	ApplyMargin(aspect);
 	_video.SetView(MarginFor(aspect), ShapedLines(aspect));
-	_settings.SetAspect(aspect);
+}
+
+void Session::ApplyOptions() {
+	PlayerSettings::Choices choices{.Aspect = _settings.Chosen().Aspect, .Layout = _options.Layout(), .AlwaysDash = _options.AlwaysDash()};
+	// an --aspect for this run is kept only once the player changes it
+	if (_options.Aspect() != _aspect) {
+		ApplyAspect(_options.Aspect());
+		choices.Aspect = _aspect;
+	}
+	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
+	_settings.Save(choices);
 }
 
 void Session::HandlePrompt(const SDL_Event &event) {
@@ -254,7 +264,9 @@ bool Session::FramesRemain() const {
 }
 
 void Session::StepFrame(bool audible) {
-	ApplyButtons(_input.Buttons() | (_script ? _script->ButtonsAt(_frameIndex) : 0));
+	std::uint16_t pad = _controls.IsModern() ? _controls.Buttons(_input.Pad(), _machine) : _input.ClassicPad();
+	// the layout's hold is no player button, so the menus' held-button suppression leaves it alone
+	ApplyButtons(_input.Buttons(pad) | _controls.Hold(_machine) | (_script ? _script->ButtonsAt(_frameIndex) : 0));
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {

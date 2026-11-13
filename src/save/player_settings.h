@@ -1,6 +1,7 @@
 #ifndef SCHMIDT_SAVE_PLAYER_SETTINGS_H
 #define SCHMIDT_SAVE_PLAYER_SETTINGS_H
 
+#include "mods/modern_controls.h"
 #include "widescreen/view_width.h"
 
 #include <filesystem>
@@ -8,22 +9,28 @@
 
 namespace schmidt {
 // The choices a player makes in the options menu, kept between runs in settings.json beside the
-// save. A missing file means nothing has been chosen; a file that cannot be read stops the run.
+// save. A missing file or key means nothing has been chosen; a file that cannot be read stops the run.
 class PlayerSettings final {
   public:
 	static constexpr const char *kFileName = "settings.json";
 
+	struct Choices final {
+		std::optional<ViewAspect> Aspect;
+		PadLayout Layout = PadLayout::Classic;
+		bool AlwaysDash = false;
+	};
+
 	explicit PlayerSettings(const std::filesystem::path &directory);
 
-	std::optional<ViewAspect> Aspect() const {
-		return _aspect;
+	const Choices &Chosen() const {
+		return _chosen;
 	}
-	// remembers the aspect and rewrites the file
-	void SetAspect(ViewAspect aspect);
+	// remembers the choices and rewrites the file
+	void Save(const Choices &choices);
 
   private:
 	std::filesystem::path _path;
-	std::optional<ViewAspect> _aspect;
+	Choices _chosen;
 };
 } // namespace schmidt
 

@@ -1,7 +1,7 @@
 ---
 id: 0009
 title: Modern gamepad controls and always dash
-status: planned
+status: done
 created: 2026-11-13
 ---
 
@@ -51,3 +51,10 @@ Both are options beside the classic layout, which stays the default.
    x-ray scope's input.
 2. The modern layout through the override.
 3. Always dash.
+
+## Outcome
+
+Built as designed (`src/mods/modern_controls.*`, `docs/mods.md`). The game's binding words are in
+the auto-joypad register's bit order and go through `snesport::ButtonsFromJoypadWord` before they
+reach the controller mask. Always dash's hold is added after the menus' held-button suppression,
+which would otherwise drop it for good once a menu closes.

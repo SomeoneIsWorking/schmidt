@@ -146,3 +146,17 @@ Tilemap_HUD_xray
 HUDTilemap
 HUDTilemap_Row1AutoReserve
 HUDTilemap_Row1Minimap
+HandleSwitchingHUDSelection_readButtons
+HandleSwitchingHUDSelection_itemCancelEnd
+HandleSwitchingHUDSelection_itemSelectEnd
+HandleHUDSpecificBehaviorAndProjectiles_pointers
+HUDSelectionHandler_MorphBall
+MovementType
+DP_Temp16
+ShotBinding
+JumpBinding
+DashBinding
+AimDownBinding
+AimUpBinding
+SelectedHUDItem
+ItemCancelBinding

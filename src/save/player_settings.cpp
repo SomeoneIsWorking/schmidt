@@ -13,11 +13,14 @@
 namespace schmidt {
 namespace {
 inline constexpr std::string_view kAspectKey = "aspect";
+inline constexpr std::string_view kControlsKey = "controls";
+inline constexpr std::string_view kAlwaysDashKey = "always_dash";
 
-std::optional<ViewAspect> ReadAspect(const std::filesystem::path &path) {
+PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
+	PlayerSettings::Choices choices;
 	std::ifstream file(path, std::ios::binary);
 	if (!file) {
-		return std::nullopt;
+		return choices;
 	}
 	std::string text{std::istreambuf_iterator<char>(file), {}};
 	std::string error;
@@ -25,28 +28,44 @@ std::optional<ViewAspect> ReadAspect(const std::filesystem::path &path) {
 	if (!settings || settings->object() == nullptr) {
 		throw std::runtime_error(path.string() + " is not a JSON object: " + error);
 	}
-	const lucent::json::Value *aspect = settings->find(kAspectKey);
-	if (aspect == nullptr) {
-		return std::nullopt;
+	if (const lucent::json::Value *aspect = settings->find(kAspectKey)) {
+		choices.Aspect = aspect->string() != nullptr ? AspectNamed(*aspect->string()) : std::nullopt;
+		if (!choices.Aspect) {
+			throw std::runtime_error(path.string() + ": aspect must be native, 16:9, 21:9, 16:9-overlay, 14:9-overlay or 16:9-fill");
+		}
 	}
-	std::optional<ViewAspect> chosen = aspect->string() != nullptr ? AspectNamed(*aspect->string()) : std::nullopt;
-	if (!chosen) {
-		throw std::runtime_error(path.string() + ": aspect must be native, 16:9 or 21:9");
+	if (const lucent::json::Value *controls = settings->find(kControlsKey)) {
+		std::optional<PadLayout> layout = controls->string() != nullptr ? LayoutNamed(*controls->string()) : std::nullopt;
+		if (!layout) {
+			throw std::runtime_error(path.string() + ": controls must be classic or modern");
+		}
+		choices.Layout = *layout;
 	}
-	return chosen;
+	if (const lucent::json::Value *alwaysDash = settings->find(kAlwaysDashKey)) {
+		if (alwaysDash->boolean() == nullptr) {
+			throw std::runtime_error(path.string() + ": always_dash must be true or false");
+		}
+		choices.AlwaysDash = *alwaysDash->boolean();
+	}
+	return choices;
 }
 } // namespace
 
-PlayerSettings::PlayerSettings(const std::filesystem::path &directory) : _path(directory / kFileName), _aspect(ReadAspect(_path)) {
+PlayerSettings::PlayerSettings(const std::filesystem::path &directory) : _path(directory / kFileName), _chosen(ReadChoices(_path)) {
 }
 
-void PlayerSettings::SetAspect(ViewAspect aspect) {
-	std::string text = "{" + lucent::text::json_quote(kAspectKey) + ": " + lucent::text::json_quote(AspectName(aspect)) + "}\n";
+void PlayerSettings::Save(const Choices &choices) {
+	std::string text = "{";
+	if (choices.Aspect) {
+		text += lucent::text::json_quote(kAspectKey) + ": " + lucent::text::json_quote(AspectName(*choices.Aspect)) + ", ";
+	}
+	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";
+	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + (choices.AlwaysDash ? "true" : "false") + "}\n";
 	std::string error;
 	if (!lucent::platform::write_file_atomically(_path, text, error)) {
 		throw std::runtime_error("cannot save the settings: " + error);
 	}
-	_aspect = aspect;
-	lucent::info("settings", "aspect {} saved to {}", AspectName(aspect), _path.string());
+	_chosen = choices;
+	lucent::info("settings", "saved to {}", _path.string());
 }
 } // namespace schmidt
