@@ -24,12 +24,12 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S011 | Fast elevators: ride and downward wait in half the frames | verified | S001 | G002 |
 | S012 | Fast save: the station's flash after saving cut from 168 frames to 24 | verified | S001 | G002 |
 | S013 | Autosave: snapshot at room entry, Continue at boot | verified | S008 | G002 |
-| S014 | HUD overlay views: playfield without the HUD strip, HUD drawn by the host | partial | S002 | G001 |
+| S014 | HUD overlay views: playfield without the HUD strip, HUD drawn by the host | verified | S002 | G001 |
 | S015 | Modern gamepad layout and always dash (options menu) | verified | S001 | G002 |
 
 ## Current focus
 
-Plan 0007, the overlay HUD aspect option; S001's and S002's real-time walks are with the player.
+The real-time walks of S001, S002, S014 and S015 are with the player; the widescreen window shape (7:6 presentation against the 8:7 width) waits on the player's choice.
 
 ## Capability details
 

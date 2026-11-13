@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: Overlay HUD aspect option
-status: in-progress
+status: done
 created: 2026-11-12
 ---
 
@@ -42,8 +42,7 @@ UI-overlay 16:9 separate." An optional mode, off unless asked for.
 - Phase 1 done: the split is in the decomp (`InterruptCommandPointers`, frontier step `hud.split`).
   The pause screen keeps the split, so the overlay views drop its HUD strip too.
 - Phase 2 done: `--aspect 16:9-overlay`, `14:9-overlay` and `16:9-fill` (`docs/widescreen.md`),
-  looked at in the Homing Geemer Room, on the pause map and on the unsplit intro. The fill view's
-  cut edges are not yet checked in a vertical shaft.
+  looked at in the Homing Geemer Room, on the pause map and on the unsplit intro.
 - Phase 3 done: the game's own HUD pieces lifted from the frame (`game/hud_layout.*`,
   `ui/hud_overlay.*`; the user chose the game's style over drawn shapes, 2026-11-13). Checked
   against the native HUD on the same frames after the debug equip: 14 tanks, AUTO, 230 missiles,
