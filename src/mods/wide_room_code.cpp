@@ -22,7 +22,7 @@ inline constexpr std::uint8_t kAccumulator8 = 0x20;
 // enemy population entry: enemy, x, y, initial instruction, properties, extra properties, parameters 1 and 2
 inline constexpr std::uint8_t kEnemyBank = 0xA1;
 inline constexpr std::uint16_t kEnemyParameter1 = 12;
-// Execute_Door_ASM ($8F:E8A5) runs door code after REP #$30
+// Execute_Door_ASM ($8F:E8A3) runs door code after REP #$30
 inline constexpr bool kDoorCodeNarrow = false;
 // RunSamusCommand: A selects lock, unlock and the like, none of which reads a position
 inline constexpr std::uint32_t kRunSamusCommand = 0x90F084;
