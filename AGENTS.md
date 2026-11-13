@@ -33,7 +33,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Fast elevators: `--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`); check in `docs/mods.md`.
 - Fast save: `--fast-save` (`SCHMIDT_FAST_SAVE`); check in `docs/mods.md`.
 - Autosave: `--autosave` (`SCHMIDT_AUTOSAVE`); check in `docs/saves.md`.
-- Widescreen: the F2 options menu, saved in `settings.json`; `--aspect native|16:9|21:9`
+- Widescreen: the F2 options menu, saved in `settings.json`; `--aspect native|16:9|21:9|16:9-overlay|14:9-overlay|16:9-fill`
   (`SCHMIDT_ASPECT`) overrides it for a run; how to check it is in
   `docs/widescreen.md`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K

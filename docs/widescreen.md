@@ -1,9 +1,9 @@
 # Widescreen
 
-The F2 options menu (right stick button on a gamepad) steps the aspect through native, 16:9 and
-21:9, applies it at once (letterboxed in the open window, which takes the new shape on the next
+The F2 options menu (right stick button on a gamepad) steps the aspect through native, 16:9,
+21:9 and the HUD overlay views 16:9-overlay, 14:9-overlay and 16:9-fill, applies it at once (letterboxed in the open window, which takes the new shape on the next
 run) and saves it in `settings.json` beside the battery save
-(`src/save/player_settings.*`). `--aspect native|16:9|21:9` (`SCHMIDT_ASPECT`) overrides the saved
+(`src/save/player_settings.*`). `--aspect <name>` (`SCHMIDT_ASPECT`) overrides the saved
 choice for one run; with neither the picture is 4:3. `--faithful` refuses a widescreen `--aspect`
 and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
 
@@ -32,6 +32,22 @@ and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
   - BG3's HUD page (VRAM `$5800-$5BFF`) is left out; its liquid and fog page is read from VRAM.
 - `src/host/video_output.*` presents the wider frame at the same pixel shape; `frame_capture`
   writes it whole.
+
+## HUD overlay views
+
+Plan `docs/plans/0007-overlay-hud.md`. While the counter interrupts are on (`DP_IRQAutoJoy` bits
+$30), every HUD interrupt command (`DP_IRQCmd` 4 and up) shows BG3's HUD alone on lines 0-31 and
+hands over to the room at line $1F, in gameplay, door transitions and the pause screen, whose map
+and buttons sit in the 192 lines below. So the playfield is those 192 lines (`guest::DrawsHudSplit`, `guest::kHudLines`). `view_width` says which lines each
+aspect shows (`ShapedLines`, `LinesShown`):
+
+- 16:9-overlay: the 192 playfield lines, widened by 21 columns a side;
+- 14:9-overlay: the 192 playfield lines alone, no margins, pillarboxed on a wider window;
+- 16:9-fill: the 256 columns fill 16:9, so 165 of the 192 lines show, 13 cut at the top and 14
+  at the bottom.
+
+`VideoOutput` presents those lines at the 8:7 pixel shape. While the game draws no HUD split (title,
+file select, cinematics, game over) the whole 224 lines fit the window's height instead.
 
 ## Position in the room
 

@@ -1,6 +1,8 @@
 #ifndef SCHMIDT_HOST_VIDEO_OUTPUT_H
 #define SCHMIDT_HOST_VIDEO_OUTPUT_H
 
+#include "widescreen/view_width.h"
+
 #include <SDL3/SDL.h>
 
 #include <cstdint>
@@ -9,11 +11,13 @@
 #include <string>
 
 namespace schmidt {
-// The window and the presentation of the core's frame, 4:3 plus any widescreen margins.
+// The window and the presentation of the core's frame: a run of its lines, plus any widescreen
+// margins, at the 8:7 pixel shape.
 class VideoOutput final {
   public:
-	// margin: low-resolution columns the core renders on each side of the 256-pixel view
-	VideoOutput(bool hidden, int margin);
+	// margin: low-resolution columns the core renders on each side of the 256-pixel view; shaped:
+	// the lines the window is shaped for
+	VideoOutput(bool hidden, int margin, PictureLines shaped);
 	~VideoOutput();
 
 	VideoOutput(const VideoOutput &) = delete;
@@ -28,11 +32,12 @@ class VideoOutput final {
 	};
 	using Surface = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
 
-	// a new margin width: the frame texture and presentation follow it, letterboxed in the window
-	// as it is; the window opens at the new shape on the next run
-	void SetMargin(int margin);
-	// draws the frame and, over it, the overlay's lines of text; Show() presents it
-	void Draw(std::span<const std::uint8_t> xrgb, std::span<const std::string> overlay);
+	// a new view: the frame texture and presentation follow it, letterboxed in the window as it is;
+	// the window opens at the new shape on the next run
+	void SetView(int margin, PictureLines shaped);
+	// draws the shown lines of the frame, fitted to the shaped ones, and over it the overlay's lines
+	// of text; Show() presents it
+	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, std::span<const std::string> overlay);
 	// what Draw() rendered, as the player will see it
 	Surface ReadScreen() const;
 	void Show();
@@ -42,6 +47,8 @@ class VideoOutput final {
 	SDL_Renderer *_renderer = nullptr;
 	SDL_Texture *_texture = nullptr;
 	int _frameWidth = 0;
+	int _margin = 0;
+	PictureLines _shaped;
 };
 } // namespace schmidt
 

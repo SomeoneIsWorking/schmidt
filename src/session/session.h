@@ -57,6 +57,7 @@ class Session final {
 	snesport::Machine _machine;
 	RoomMargins _margins;
 	PlayerSettings _settings;
+	ViewAspect _aspect;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;
@@ -79,7 +80,7 @@ class Session final {
 	void HandleMenu(const SDL_Event &event);
 	// the core renders and the frame buffer holds the aspect's margins
 	void ApplyMargin(ViewAspect aspect);
-	// the options menu's choice: margins, window and the saved setting
+	// the options menu's choice: margins, view, window and the saved setting
 	void ApplyAspect(ViewAspect aspect);
 	void HandlePrompt(const SDL_Event &event);
 	bool FramesRemain() const;

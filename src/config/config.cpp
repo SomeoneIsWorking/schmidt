@@ -21,7 +21,7 @@ std::uint64_t ParseCount(std::string_view text, std::string_view what) {
 ViewAspect ParseAspect(std::string_view text) {
 	std::optional<ViewAspect> aspect = AspectNamed(text);
 	if (!aspect) {
-		throw std::invalid_argument("--aspect takes native, 16:9 or 21:9, not " + std::string(text));
+		throw std::invalid_argument("--aspect takes native, 16:9, 21:9, 16:9-overlay, 14:9-overlay or 16:9-fill, not " + std::string(text));
 	}
 	return *aspect;
 }
@@ -112,7 +112,7 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 		throw std::invalid_argument("--warp-scan needs the debug warp, which --faithful turns off");
 	}
 	if (config.Aspect && *config.Aspect != ViewAspect::Native && config.Faithful) {
-		throw std::invalid_argument("--aspect widens the picture, which --faithful turns off");
+		throw std::invalid_argument("--aspect changes the picture, which --faithful keeps as the console shows it");
 	}
 	if (config.WideRooms && config.Faithful) {
 		throw std::invalid_argument("--wide-rooms changes the rooms, which --faithful turns off");

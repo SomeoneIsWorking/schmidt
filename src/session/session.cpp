@@ -115,12 +115,12 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _program(Program(config, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap)), _machine(MakeRuntimeConfig(config), _overrides),
-	  _margins(_machine), _settings(SaveDirectory(config)), _video(config.Hidden, MarginFor(StartingAspect(config, _settings))),
-	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms), _options(StartingAspect(config, _settings)),
-	  _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
-	  _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)), _capture(MakeCapture(config)),
-	  _scan(MakeScan(config, _rooms, _roomWarp)) {
-	ApplyMargin(StartingAspect(config, _settings));
+	  _margins(_machine), _settings(SaveDirectory(config)), _aspect(StartingAspect(config, _settings)),
+	  _video(config.Hidden, MarginFor(_aspect), ShapedLines(_aspect)), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()),
+	  _menu(_rooms), _options(_aspect), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
+	  _save(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)),
+	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	ApplyMargin(_aspect);
 	_save.Restore(_machine);
 	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine) : std::nullopt) {
 		_prompt.emplace(RoomName(*room));
@@ -225,8 +225,9 @@ void Session::ApplyMargin(ViewAspect aspect) {
 }
 
 void Session::ApplyAspect(ViewAspect aspect) {
+	_aspect = aspect;
 	ApplyMargin(aspect);
-	_video.SetMargin(MarginFor(aspect));
+	_video.SetView(MarginFor(aspect), ShapedLines(aspect));
 	_settings.SetAspect(aspect);
 }
 
@@ -275,7 +276,7 @@ void Session::Present(bool capture) {
 	} else if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
-	_video.Draw(_frame, overlay);
+	_video.Draw(_frame, LinesShown(_aspect, guest::DrawsHudSplit(_machine)), overlay);
 	if (_capture && capture) {
 		VideoOutput::Surface screen = _video.ReadScreen();
 		_capture->Write(_frameIndex, _frame, _machine, *screen);

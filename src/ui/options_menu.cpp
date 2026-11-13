@@ -66,7 +66,7 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	std::vector<std::string> lines;
 	lines.emplace_back("OPTIONS");
 	lines.emplace_back("");
-	lines.push_back(std::format("> Aspect    < {:^6} >", AspectName(_aspect)));
+	lines.push_back(std::format("> Aspect    < {:^12} >", AspectName(_aspect)));
 	lines.emplace_back("");
 	lines.emplace_back("left/right change, F2 or Esc closes");
 	return lines;

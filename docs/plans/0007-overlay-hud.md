@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: Overlay HUD aspect option
-status: planned
+status: in-progress
 created: 2026-11-12
 ---
 
@@ -36,3 +36,11 @@ UI-overlay 16:9 separate." An optional mode, off unless asked for.
 1. RE the HUD split and the values it shows.
 2. Playfield zoom and margins at 16:9 with the game's HUD strip dropped.
 3. The host-drawn HUD; check it against the game's HUD on the same frames.
+
+## Progress
+
+- Phase 1 done: the split is in the decomp (`InterruptCommandPointers`, frontier step `hud.split`).
+  The pause screen keeps the split, so the overlay views drop its HUD strip too.
+- Phase 2 done: `--aspect 16:9-overlay`, `14:9-overlay` and `16:9-fill` (`docs/widescreen.md`),
+  looked at in the Homing Geemer Room, on the pause map and on the unsplit intro. The fill view's
+  cut edges are not yet checked in a vertical shaft.

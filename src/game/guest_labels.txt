@@ -120,3 +120,5 @@ Use_StatePointer_inX
 neverRead179E
 RoomHeaderList = ^RoomHeader_[A-Za-z0-9]+$
 RoomMapXSites = ^\w+_addRoomMapX$
+DP_IRQCmd
+DP_IRQAutoJoy

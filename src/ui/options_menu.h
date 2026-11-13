@@ -11,7 +11,7 @@
 
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; left and right
-// step the aspect through native, 16:9 and 21:9, applied at once.
+// step the aspect through kViewAspects, applied at once.
 class OptionsMenu final {
   public:
 	explicit OptionsMenu(ViewAspect aspect);

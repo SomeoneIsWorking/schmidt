@@ -34,6 +34,17 @@ inline constexpr std::uint8_t kLastDeathState = 0x1A;
 inline constexpr std::uint16_t kLoadingMain = 0x05;
 inline constexpr std::uint8_t kAreaCeres = 6;
 
+// every HUD interrupt command shows BG3's HUD alone from line 0 and hands over to the room at line $1F
+inline constexpr int kHudLines = 32;
+inline constexpr std::uint16_t kFirstHudIrqCommand = 4;
+// NMITIMEN's h- and v-counter interrupt enables, which the game clears when it stops drawing the HUD
+inline constexpr std::uint8_t kCounterIrqs = 0x30;
+
+// the game's interrupt draws the HUD strip over the top of this frame, in gameplay and on the pause screen
+inline bool DrawsHudSplit(const snesport::Machine &machine) {
+	return (machine.Peek(label::DP_IRQAutoJoy) & kCounterIrqs) != 0 && machine.PeekWord(label::DP_IRQCmd) >= kFirstHudIrqCommand;
+}
+
 inline bool InMainGameplay(const snesport::Machine &machine) {
 	return machine.Peek(label::GameState) == kStateMainGameplay;
 }
