@@ -11,8 +11,8 @@ from pathlib import Path
 from schmidt_tools import paths
 
 NAME = "schmidt"
-# the mods that are off unless asked for; the shortcut is the maintainer's test launch, so it turns them all on
-MOD_ARGUMENTS = ("--wide-rooms", "--fast-doors", "--fast-elevators", "--fast-save", "--autosave")
+# the mods that are off unless asked for and have no menu row; wide rooms is the player's menu choice
+MOD_ARGUMENTS = ("--fast-doors", "--fast-elevators", "--fast-save", "--autosave")
 ICON = paths.ROOT / "packaging" / f"{NAME}.svg"
 ICON_PATH = Path(".local") / "share" / "icons" / "hicolor" / "scalable" / "apps" / f"{NAME}.svg"
 ENTRY_PATHS = (Path(".local") / "share" / "applications" / f"{NAME}.desktop", Path("Desktop") / f"{NAME}.desktop")

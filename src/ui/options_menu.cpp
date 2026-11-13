@@ -99,7 +99,10 @@ bool OptionsMenu::Handle(const SDL_Event &event) {
 void OptionsMenu::Change(bool forward) {
 	switch (_row) {
 	case Row::WideRooms:
-		_chosen.WideRooms = !_chosen.WideRooms;
+		_chosen.WideRooms.BlocksPerSide = Step(kWideRoomBlocks, _chosen.WideRooms.BlocksPerSide, forward);
+		return;
+	case Row::WideRoomsAt:
+		_chosen.WideRooms.At = Step(kWideRoomPlacements, _chosen.WideRooms.At, forward);
 		return;
 	case Row::ViewWidth:
 		_chosen.View.Width = Step(kViewWidths, _chosen.View.Width, forward);
@@ -137,7 +140,9 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	std::vector<std::string> lines;
 	lines.emplace_back("OPTIONS");
 	lines.emplace_back("");
-	lines.push_back(row(Row::WideRooms, "Wide rooms", onOff(_chosen.WideRooms)));
+	int blocks = _chosen.WideRooms.BlocksPerSide;
+	lines.push_back(row(Row::WideRooms, "Wide rooms", blocks == 0 ? std::string("off") : std::format("+{} a side", blocks)));
+	lines.push_back(row(Row::WideRoomsAt, "Widen at", WideRoomsAtName(_chosen.WideRooms.At)));
 	lines.push_back(row(Row::ViewWidth, "View width", std::to_string(_chosen.View.Width)));
 	lines.push_back(row(Row::Hud, "HUD", HudPlacementName(_chosen.View.Hud)));
 	lines.push_back(row(Row::Fit, "Fit", fitName));
@@ -146,7 +151,8 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	lines.push_back(row(Row::Controls, "Controls", LayoutName(_chosen.Layout)));
 	lines.push_back(row(Row::AlwaysDash, "Always dash", onOff(_chosen.AlwaysDash)));
 	lines.emplace_back("");
-	lines.emplace_back("wide rooms: one-screen rooms become two, next start");
+	lines.emplace_back("wide rooms: blocks added to one-screen rooms, in the");
+	lines.emplace_back("middle or by the doors; 8 is a screen; next start");
 	lines.emplace_back("view width: columns of the room shown, 256 the console");
 	lines.emplace_back("fit: whole picture to filling the window, F11 fullscreen");
 	lines.emplace_back("HUD size, opacity: the overlay HUD");

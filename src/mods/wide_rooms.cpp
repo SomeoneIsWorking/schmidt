@@ -73,24 +73,36 @@ inline constexpr std::uint8_t kAccumulator8 = 0x20;
 inline constexpr int kDoorBlockType = 0x9;
 
 inline constexpr int kScreenBlocks = 16;
-inline constexpr int kWideBlocks = 2 * kScreenBlocks;
 inline constexpr int kBlockPixels = 16;
+inline constexpr int kScreenPixels = kScreenBlocks * kBlockPixels;
 // the wall and door shell columns at each edge of a widened screen are never repeated
 inline constexpr int kEdgeColumns = 2;
-inline constexpr int kAddedBlocks = kWideBlocks - kScreenBlocks;
 inline constexpr std::size_t kBlocksPerScreen = std::size_t{kScreenBlocks} * kScreenBlocks;
 
-// Where a room's screen columns go when some of them are widened to two screens. A widened
-// screen repeats one interior column, its seam, a screen's width over; columns right of it move
-// one screen right.
+struct PlacementName final {
+	WideRoomsAt At;
+	std::string_view Name;
+};
+inline constexpr std::array kPlacementNames{PlacementName{WideRoomsAt::Middle, "middle"}, PlacementName{WideRoomsAt::Edges, "edges"}};
+
+// copies of one column of a screen, right after it
+struct Insert final {
+	int Column = 0;
+	int Copies = 0;
+};
+
+// Where a room's screen columns go when some are widened. A widened screen becomes two screens of
+// data: its inserts repeat columns, the blocks past its right wall, when it gains less than a
+// screen, repeat that wall and are never shown. Columns right of it move one screen right.
 class Layout final {
   public:
-	Layout(const Room &room, std::vector<bool> widened, std::vector<int> seams)
-		: _width(room.Width), _height(room.Height), _widened(std::move(widened)), _seams(std::move(seams)) {
+	Layout(const Room &room, std::vector<bool> widened, std::vector<std::vector<Insert>> inserts)
+		: _width(room.Width), _height(room.Height), _widened(std::move(widened)), _inserts(std::move(inserts)) {
 		int next = 0;
-		for (bool wide : _widened) {
+		for (std::size_t column = 0; column < _widened.size(); column++) {
 			_start.push_back(next);
-			next += wide ? 2 : 1;
+			next += _widened[column] ? 2 : 1;
+			_contentBlocks += kScreenBlocks + (_widened[column] ? Added(static_cast<int>(column)) : 0);
 		}
 		_newWidth = next;
 	}
@@ -110,14 +122,34 @@ class Layout final {
 	int NewColumn(int column) const {
 		return _start.at(static_cast<std::size_t>(column));
 	}
+	// the blocks a widened screen gains
+	int Added(int column) const {
+		int added = 0;
+		for (Insert insert : Inserts(column)) {
+			added += insert.Copies;
+		}
+		return added;
+	}
+	// the room's width in blocks, without the blocks past a right wall
+	int ContentBlocks() const {
+		return _contentBlocks;
+	}
+	bool Padded() const {
+		return _contentBlocks < _newWidth * kScreenBlocks;
+	}
 
 	int BlockX(int x) const {
 		int column = std::clamp(x / kScreenBlocks, 0, _width - 1);
 		int local = x - column * kScreenBlocks;
-		if (Widened(column) && local > Seam(column)) {
-			local += kAddedBlocks;
+		int moved = local;
+		if (Widened(column)) {
+			for (Insert insert : Inserts(column)) {
+				if (local > insert.Column) {
+					moved += insert.Copies;
+				}
+			}
 		}
-		return NewColumn(column) * kScreenBlocks + local;
+		return NewColumn(column) * kScreenBlocks + moved;
 	}
 
 	int PixelX(int x) const {
@@ -133,8 +165,17 @@ class Layout final {
 			column--;
 		}
 		int local = x - NewColumn(column) * kScreenBlocks;
-		if (Widened(column) && local > Seam(column)) {
-			local = std::max(Seam(column), local - kAddedBlocks);
+		if (Widened(column)) {
+			for (Insert insert : Inserts(column)) {
+				if (local <= insert.Column) {
+					break;
+				}
+				if (local <= insert.Column + insert.Copies) {
+					return column * kScreenBlocks + insert.Column;
+				}
+				local -= insert.Copies;
+			}
+			local = std::min(local, kScreenBlocks - 1);
 		}
 		return column * kScreenBlocks + local;
 	}
@@ -160,13 +201,14 @@ class Layout final {
 	int _width;
 	int _height;
 	std::vector<bool> _widened;
-	std::vector<int> _seams;
+	std::vector<std::vector<Insert>> _inserts;
 	std::vector<int> _start;
-
-	int Seam(int column) const {
-		return _seams.at(static_cast<std::size_t>(column));
-	}
 	int _newWidth = 0;
+	int _contentBlocks = 0;
+
+	const std::vector<Insert> &Inserts(int column) const {
+		return _inserts.at(static_cast<std::size_t>(column));
+	}
 };
 
 std::vector<std::uint16_t> StatesOf(const LoRom &rom, std::uint16_t header) {
@@ -243,7 +285,8 @@ std::vector<std::uint8_t> ScrollTable(const LoRom &rom, const Room &room, std::u
 
 class Widener final {
   public:
-	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) : _source(rom), _rooms(rooms), _out(rom.begin(), rom.end()) {
+	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms, WideRoomShape shape)
+		: _source(rom), _rooms(rooms), _shape(shape), _out(rom.begin(), rom.end()) {
 		if (rom.size() != kOriginalSize) {
 			throw std::runtime_error("wide rooms expects the 3 MB ROM");
 		}
@@ -259,12 +302,12 @@ class Widener final {
 				continue;
 			}
 			looksOneScreen++;
-			std::variant<std::vector<int>, std::string> seams = Seams(room, *widened);
-			if (const std::string *reason = std::get_if<std::string>(&seams)) {
+			std::variant<std::vector<std::vector<Insert>>, std::string> inserts = Inserts(room, *widened);
+			if (const std::string *reason = std::get_if<std::string>(&inserts)) {
 				_native[*reason].push_back(room.Header);
 				continue;
 			}
-			Layout layout(room, std::move(*widened), std::get<std::vector<int>>(std::move(seams)));
+			Layout layout(room, std::move(*widened), std::get<std::vector<std::vector<Insert>>>(std::move(inserts)));
 			if (std::optional<std::string> reason = Refusal(room, layout)) {
 				_native[*reason].push_back(room.Header);
 			} else {
@@ -273,13 +316,17 @@ class Widener final {
 		}
 		DropShared(candidates);
 		WideRoomMap::Columns mapColumns;
+		WideRoomBounds::Edges edges;
 		for (const auto &[header, candidate] : candidates) {
 			Widen(*candidate.first, candidate.second);
 			mapColumns.emplace(header, candidate.second.MapColumns());
+			if (candidate.second.Padded()) {
+				edges.emplace(header, candidate.second.ContentBlocks() * kBlockPixels);
+			}
 		}
 		ClearEnemyBg2TransferOnRoomLoad();
-		lucent::info("wide-rooms", "widened {} of {} rooms with a screen that looks like the whole room", candidates.size(),
-					 looksOneScreen);
+		lucent::info("wide-rooms", "widened {} of {} rooms with a screen that looks like the whole room, {} blocks a side at the {}",
+					 candidates.size(), looksOneScreen, _shape.BlocksPerSide, WideRoomsAtName(_shape.At));
 		for (const auto &[reason, headers] : _native) {
 			std::string list;
 			for (std::uint16_t header : headers) {
@@ -287,7 +334,7 @@ class Widener final {
 			}
 			lucent::info("wide-rooms", "left native, {}: {}{}", reason, headers.size(), list);
 		}
-		return WideRooms::Widened{.Rom = std::move(_out), .MapColumns = std::move(mapColumns)};
+		return WideRooms::Widened{.Rom = std::move(_out), .MapColumns = std::move(mapColumns), .Edges = std::move(edges)};
 	}
 
   private:
@@ -295,6 +342,7 @@ class Widener final {
 	LoRom _rom{_source};
 	WideRoomCode _code{_rom};
 	const RoomCatalog &_rooms;
+	WideRoomShape _shape;
 	std::vector<std::uint8_t> _out;
 	std::map<std::string, std::vector<std::uint16_t>> _native;
 	// moved copies by room and original pointer: rooms sharing data may be widened differently
@@ -347,11 +395,13 @@ class Widener final {
 		return widened;
 	}
 
-	// Each widened screen's seam: the interior column most like the one to its right in every
-	// state and plane, so its copies read as the room going on; nearest the centre on a tie,
-	// never a column with a door block, and right of every floor, ceiling or elevator door, which
-	// keep their x since Samus's x carries through them. Otherwise the reason the room stays native.
-	std::variant<std::vector<int>, std::string> Seams(const Room &room, const std::vector<bool> &widened) const {
+	// Each widened screen's inserts. In the middle, its seam: the interior column most like the one
+	// to its right in every state and plane, so its copies read as the room going on, nearest the
+	// centre on a tie. At the edges, the first and last interior columns. Never a column with a door
+	// block, and right of every floor, ceiling or elevator door, which keep their x since Samus's x
+	// carries through them. A screen gaining less than a screen must be the room's last column.
+	// Otherwise the reason the room stays native.
+	std::variant<std::vector<std::vector<Insert>>, std::string> Inserts(const Room &room, const std::vector<bool> &widened) const {
 		std::size_t blocks = kBlocksPerScreen * static_cast<std::size_t>(room.Width * room.Height);
 		std::vector<std::vector<std::uint8_t>> levels;
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
@@ -360,30 +410,42 @@ class Widener final {
 				return std::string("level data not the room's size");
 			}
 		}
+		int added = 2 * _shape.BlocksPerSide;
 		std::vector<int> first = FirstSeams(room, levels);
-		std::vector<int> seams(widened.size(), 0);
+		std::vector<std::vector<Insert>> inserts(widened.size());
 		for (std::size_t screen = 0; screen < widened.size(); screen++) {
 			if (!widened[screen]) {
 				continue;
 			}
-			std::optional<std::pair<int, int>> best;
+			if (added < kScreenBlocks && screen + 1 < widened.size()) {
+				return std::string("a screen right of one widened by less than a screen");
+			}
+			std::vector<std::pair<int, int>> costs;
 			for (int local = first[screen]; local < kScreenBlocks - kEdgeColumns; local++) {
 				std::size_t column = (screen * kScreenBlocks) + static_cast<std::size_t>(local);
-				std::optional<int> cost = SeamCost(room, levels, column);
-				int fromCentre = std::abs((2 * local) + 1 - kScreenBlocks);
-				if (cost && (!best || std::pair{*cost, fromCentre} < *best)) {
-					best = std::pair{*cost, fromCentre};
-					seams[screen] = local;
+				if (std::optional<int> cost = SeamCost(room, levels, column)) {
+					costs.emplace_back(local, *cost);
 				}
 			}
-			if (!best && first[screen] > kEdgeColumns) {
+			if (costs.empty() && first[screen] > kEdgeColumns) {
 				return std::string("a floor, ceiling or elevator door right of every interior column");
 			}
-			if (!best) {
+			if (costs.empty()) {
 				throw std::logic_error(std::format("room ${:04X} has a door block in every interior column", room.Header));
 			}
+			if (_shape.At == WideRoomsAt::Edges) {
+				int left = costs.front().first;
+				int right = costs.back().first;
+				inserts[screen] = left == right ? std::vector{Insert{left, added}}
+												: std::vector{Insert{left, added / 2}, Insert{right, added - (added / 2)}};
+				continue;
+			}
+			auto seam = std::ranges::min(costs, {}, [](std::pair<int, int> entry) {
+				return std::pair{entry.second, std::abs((2 * entry.first) + 1 - kScreenBlocks)};
+			});
+			inserts[screen] = {Insert{seam.first, added}};
 		}
-		return seams;
+		return inserts;
 	}
 
 	// blocks in a column that differ from the column to their right, over every plane of every
@@ -557,7 +619,7 @@ class Widener final {
 						 kLoadStationSamusFromScreen + offset;
 			int newSamusX = layout.PixelX(samusX);
 			int screenX =
-				std::clamp(newSamusX - kLoadStationSamusFromScreen - offset, 0, (layout.NewWidth() - 1) * kScreenBlocks * kBlockPixels);
+				std::clamp(newSamusX - kLoadStationSamusFromScreen - offset, 0, (layout.ContentBlocks() * kBlockPixels) - kScreenPixels);
 			PutWord(BankOf(guest::label::LoadStationListPointers), entry + kLoadStationScreenX, static_cast<std::uint16_t>(screenX));
 			PutWord(BankOf(guest::label::LoadStationListPointers), entry + kLoadStationSamusX,
 					static_cast<std::uint16_t>(newSamusX - kLoadStationSamusFromScreen - screenX));
@@ -770,7 +832,16 @@ class Widener final {
 };
 } // namespace
 
-WideRooms::Widened WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) {
-	return Widener(rom, rooms).Run();
+std::string_view WideRoomsAtName(WideRoomsAt at) {
+	return std::ranges::find(kPlacementNames, at, &PlacementName::At)->Name;
+}
+
+std::optional<WideRoomsAt> WideRoomsAtNamed(std::string_view name) {
+	const auto *entry = std::ranges::find(kPlacementNames, name, &PlacementName::Name);
+	return entry == kPlacementNames.end() ? std::nullopt : std::optional(entry->At);
+}
+
+WideRooms::Widened WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms, WideRoomShape shape) {
+	return Widener(rom, rooms, shape).Run();
 }
 } // namespace schmidt

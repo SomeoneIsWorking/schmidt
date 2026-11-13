@@ -48,11 +48,12 @@ class Session final {
   private:
 	const Config &_config;
 	PlayerSettings _settings;
-	// --wide-rooms, or the player's choice when the run started
-	bool _wideRooms;
+	// --wide-rooms and --wide-rooms-at, or the player's choice when the run started
+	WideRoomShape _wideRoomShape;
 	// the ROM image the machine runs: the player's, or with the room mods applied
 	WideRooms::Widened _program;
 	WideRoomMap _wideRoomMap;
+	WideRoomBounds _wideRoomBounds;
 	RoomCatalog _rooms;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;

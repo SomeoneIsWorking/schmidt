@@ -24,6 +24,7 @@ modules never see each other; `session` wires them.
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
 - `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/debug_equipment.*` — debug menu entry giving Samus every item, beam and tank (`docs/mods.md`).
+- `src/mods/door_view.*` — Samus keeps her place in the camera's view through a horizontal door, with the camera off a screen boundary (`docs/mods.md`).
 - `src/mods/fast_doors.*` — door fades and scroll at two steps a frame (`docs/mods.md`).
 - `src/mods/fast_elevators.*` — elevator ride at twice the speed, downward wait halved (`docs/mods.md`).
 - `src/mods/fast_save.*` — save station flashes 3 passes instead of 21 (`docs/mods.md`).
@@ -34,8 +35,9 @@ modules never see each other; `session` wires them.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).
 - `src/ui/options_menu.*` — the F2 options menu: wide rooms, view width, HUD, fit, HUD size and opacity, controls, always dash.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
+- `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp, a door's camera, the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
-- `src/mods/wide_rooms.*` — one-screen rooms widened to two by rewriting the ROM's room data before load (`docs/mods.md`).
+- `src/mods/wide_rooms.*` — one-screen rooms widened by a chosen number of blocks, in the middle or at the edges, by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).

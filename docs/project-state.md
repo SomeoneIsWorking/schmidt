@@ -19,7 +19,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S005 | Fast-forward hold (Tab, left trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
-| S009 | Wide rooms: one-screen rooms widened to two screens | partial | S001 | G002 |
+| S009 | Wide rooms: one-screen rooms widened by 1-8 blocks a side | partial | S001 | G002 |
 | S010 | Fast doors: door fades and scroll in about half the frames | verified | S001 | G002 |
 | S011 | Fast elevators: ride and downward wait in half the frames | verified | S001 | G002 |
 | S012 | Fast save: the station's flash after saving cut from 168 frames to 24 | verified | S001 | G002 |
@@ -72,7 +72,7 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S009
 
-Partial (plan 0003, `docs/mods.md`): `--wide-rooms`, an optional mod, widens 86 of the 88 rooms
+Partial (plan 0003, `docs/mods.md`): `--wide-rooms` (1-8 blocks a side, middle or edges, plan 0011), an optional mod, widens at 8 blocks 86 of the 88 rooms
 with a screen that looks like the whole room (1x1 rooms, and lone screens behind hidden ones);
 Statues Room and Ceres Ridley's Room stay native, their statues and boss placed by positions in
 code. A wide-rooms warp scan of all 261 rooms shows each widened room drawn whole, and the map

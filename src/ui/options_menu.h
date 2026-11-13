@@ -11,7 +11,7 @@
 
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; up and down pick
-// a row, left and right change it: wide rooms (from the next start), the view's width, HUD
+// a row, left and right change it: wide rooms and where (from the next start), the view's width, HUD
 // placement and fit, the overlay HUD's size and opacity, the controls and always dash. All but wide
 // rooms apply at once.
 class OptionsMenu final {
@@ -42,6 +42,7 @@ class OptionsMenu final {
 	};
 	enum class Row : std::uint8_t {
 		WideRooms,
+		WideRoomsAt,
 		ViewWidth,
 		Hud,
 		Fit,
@@ -50,7 +51,7 @@ class OptionsMenu final {
 		Controls,
 		AlwaysDash,
 	};
-	static constexpr int kRows = 8;
+	static constexpr int kRows = 9;
 
 	bool _open = false;
 	Row _row = Row::WideRooms;

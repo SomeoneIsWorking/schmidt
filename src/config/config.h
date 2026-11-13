@@ -1,6 +1,7 @@
 #ifndef SCHMIDT_CONFIG_CONFIG_H
 #define SCHMIDT_CONFIG_CONFIG_H
 
+#include "mods/wide_rooms.h"
 #include "widescreen/view_width.h"
 
 #include <cstdint>
@@ -35,8 +36,10 @@ struct Config final {
 	std::optional<int> Fit;
 	// the window's size in pixels for tools; a new window takes the picture's shape when unset
 	std::optional<std::pair<int, int>> WindowSize;
-	// one-screen rooms widened to two screens (docs/plans/0003-wider-rooms.md)
-	bool WideRooms = false;
+	// blocks added on each side of one-screen rooms, and where (docs/plans/0011-wide-room-amounts.md);
+	// the player's saved choice applies where unset
+	std::optional<int> WideRooms;
+	std::optional<WideRoomsAt> WideRoomPlacement;
 	// door fades and scrolling at twice the steps per frame (docs/plans/0004-fast-transitions.md)
 	bool FastDoors = false;
 	// elevator rides at twice the speed and half the downward wait

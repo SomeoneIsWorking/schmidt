@@ -2,6 +2,7 @@
 #define SCHMIDT_SAVE_PLAYER_SETTINGS_H
 
 #include "mods/modern_controls.h"
+#include "mods/wide_rooms.h"
 #include "ui/hud_overlay.h"
 #include "widescreen/view_width.h"
 
@@ -17,7 +18,7 @@ class PlayerSettings final {
 
 	struct Choices final {
 		// takes effect on the next start: it rewrites the ROM's rooms before load
-		bool WideRooms = false;
+		WideRoomShape WideRooms;
 		ViewChoice View;
 		PadLayout Layout = PadLayout::Classic;
 		bool AlwaysDash = false;

@@ -161,3 +161,7 @@ AimDownBinding
 AimUpBinding
 SelectedHUDItem
 ItemCancelBinding
+DoorTransitionScrollingSetup
+Load_Door_Header_storeDestinationX
+CameraClampExits = ^HandleScrollZones_(HorizontalAutoscrolling|ScrollingRight|ScrollingLeft)_return$
+DoorDirection

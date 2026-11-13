@@ -20,12 +20,14 @@ add_executable(schmidt
 	src/host/video_output.cpp
 	src/mods/cutscene_skip.cpp
 	src/mods/debug_equipment.cpp
+	src/mods/door_view.cpp
 	src/mods/fast_doors.cpp
 	src/mods/fast_elevators.cpp
 	src/mods/fast_save.cpp
 	src/mods/modern_controls.cpp
 	src/mods/room_warp.cpp
 	src/mods/wide_room_code.cpp
+	src/mods/wide_room_bounds.cpp
 	src/mods/wide_room_map.cpp
 	src/mods/wide_rooms.cpp
 	src/rom/lorom.cpp

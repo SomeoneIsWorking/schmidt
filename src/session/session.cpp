@@ -4,6 +4,7 @@
 #include "game/hud_layout.h"
 #include "game/room_names.h"
 #include "mods/debug_equipment.h"
+#include "mods/door_view.h"
 #include "mods/fast_elevators.h"
 #include "mods/fast_save.h"
 #include "mods/wide_rooms.h"
@@ -35,9 +36,11 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 }
 
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
-											   WideRoomMap &wideRoomMap, ModernControls &controls) {
+											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls) {
 	snesport::NativeOverrideRegistry registry;
 	wideRoomMap.Register(registry);
+	wideRoomBounds.Register(registry);
+	DoorView::Register(registry);
 	cutsceneSkip.Register(registry);
 	roomWarp.Register(registry);
 	fastDoors.Register(registry);
@@ -51,9 +54,11 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config, bool wideRooms) 
 	snesport::RuntimeConfig runtime;
 	if (wideRooms) {
 		runtime.ActiveOverrideScopes.emplace_back(WideRoomMap::kScope);
+		static_assert(WideRoomBounds::kScope == WideRoomMap::kScope);
 	}
 	if (!config.Faithful) {
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
+		runtime.ActiveOverrideScopes.emplace_back(DoorView::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(ModernControls::kScope);
 	}
@@ -109,11 +114,21 @@ ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
 	return view;
 }
 
-WideRooms::Widened Program(bool wideRooms, const RomImage &rom) {
-	if (!wideRooms) {
-		return WideRooms::Widened{.Rom = rom.Bytes(), .MapColumns = {}};
+WideRoomShape StartingWideRooms(const Config &config, const PlayerSettings &settings) {
+	if (config.Faithful) {
+		return WideRoomShape{};
 	}
-	return WideRooms::Widen(rom.Bytes(), RoomCatalog::FromRom(rom.Bytes()));
+	WideRoomShape shape = settings.Chosen().WideRooms;
+	shape.BlocksPerSide = config.WideRooms.value_or(shape.BlocksPerSide);
+	shape.At = config.WideRoomPlacement.value_or(shape.At);
+	return shape;
+}
+
+WideRooms::Widened Program(WideRoomShape shape, const RomImage &rom) {
+	if (shape.BlocksPerSide == 0) {
+		return WideRooms::Widened{.Rom = rom.Bytes(), .MapColumns = {}, .Edges = {}};
+	}
+	return WideRooms::Widen(rom.Bytes(), RoomCatalog::FromRom(rom.Bytes()), shape);
 }
 
 snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8_t> program) {
@@ -123,11 +138,13 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _settings(SaveDirectory(config)), _wideRooms(!config.Faithful && (config.WideRooms || _settings.Chosen().WideRooms)),
-	  _program(Program(_wideRooms, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
-	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _controls)),
-	  _machine(MakeRuntimeConfig(config, _wideRooms), _overrides), _margins(_machine), _view(StartingView(config, _settings)),
-	  _video(config.Hidden, config.WindowSize, _view), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
+	: _config(config), _settings(SaveDirectory(config)), _wideRoomShape(StartingWideRooms(config, _settings)),
+	  _program(Program(_wideRoomShape, rom)), _wideRoomMap(_program.MapColumns), _wideRoomBounds(_program.Edges),
+	  _rooms(RoomCatalog::FromRom(_program.Rom)),
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls)),
+	  _machine(MakeRuntimeConfig(config, _wideRoomShape.BlocksPerSide != 0), _overrides), _margins(_machine, _wideRoomBounds),
+	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view),
+	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
 	  _save(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)),
 	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {

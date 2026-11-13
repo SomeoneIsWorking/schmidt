@@ -29,19 +29,21 @@ inline constexpr std::uint8_t kStandingInDoor = 0x40 - 0x15;
 inline constexpr std::uint8_t kCentredInDoor = 0x20;
 
 // The door transition keeps the low bytes of Samus's position (her place within the screen) and
-// slides her through, so she is put where touching the matching door would have left her.
+// slides her through, so she is put where touching the matching door would have left her: through a
+// horizontal door, that far into the camera's view, which wide rooms may leave off a screen boundary.
 void PlaceAtDoor(snesport::NativeCall &call, const Room &room) {
-	std::uint8_t x = 0;
+	std::uint16_t x = 0;
 	std::uint8_t y = 0;
 	if (room.EntryDirection == kTravelRight || room.EntryDirection == kTravelLeft) {
-		x = room.EntryDirection == kTravelRight ? kRightDoorContact : kLeftDoorContact;
+		std::uint8_t contact = room.EntryDirection == kTravelRight ? kRightDoorContact : kLeftDoorContact;
+		x = static_cast<std::uint16_t>(call.PeekWord(guest::label::Layer1XPosition) + contact);
 		y = static_cast<std::uint8_t>(((room.EntryCapY & 0x0F) << 4) + kStandingInDoor);
 	} else {
 		x = static_cast<std::uint8_t>(((room.EntryCapX & 0x0F) << 4) + kCentredInDoor);
 		y = room.EntryDirection == kTravelDown ? kBottomDoorContact : kTopDoorContact;
 	}
-	call.Write(guest::label::SamusXPosition, x);
-	call.Write(guest::label::SamusPreviousXPosition, x);
+	call.WriteWord(guest::label::SamusXPosition, x);
+	call.WriteWord(guest::label::SamusPreviousXPosition, x);
 	call.Write(guest::label::SamusYPosition, y);
 	call.Write(guest::label::SamusPreviousYPosition, y);
 }

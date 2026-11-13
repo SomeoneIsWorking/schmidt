@@ -62,7 +62,8 @@ def main() -> int:
     parser.add_argument("name", nargs="?", default="warp-scan", help="scratch/<name> receives the results")
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
     parser.add_argument("--rooms", help="catalog positions first-last (0-260), all when omitted")
-    parser.add_argument("--wide-rooms", action="store_true", help="scan with the wide rooms mod")
+    parser.add_argument("--wide-rooms", help="scan with the wide rooms mod, blocks added a side (1, 2, 3, 4, 6, 8)")
+    parser.add_argument("--wide-rooms-at", help="where wide rooms adds the blocks: middle or edges")
     parser.add_argument("--view-width", help="scan at a wider view (298, 348, 456)")
     parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     args = parser.parse_args()
@@ -70,7 +71,9 @@ def main() -> int:
         parser.error("--native compares margins only: wide rooms move the room under the centre")
     extra = ("--warp-scan-rooms", args.rooms) if args.rooms else ("--warp-scan",)
     if args.wide_rooms:
-        extra += ("--wide-rooms",)
+        extra += ("--wide-rooms", args.wide_rooms)
+    if args.wide_rooms_at:
+        extra += ("--wide-rooms-at", args.wide_rooms_at)
     if args.view_width:
         extra += ("--view-width", args.view_width)
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, NEW_GAME, extra=extra)

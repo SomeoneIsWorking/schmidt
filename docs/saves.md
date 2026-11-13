@@ -23,7 +23,7 @@ then again with the same `--save-dir` to the file select screen; it shows SAMUS 
 mod. After each emulated frame in which the game state goes from `$0B` (door transition) to `$08`
 (main gameplay), it writes the whole machine (`Machine::SaveState`) to `super-metroid.autosave`
 in the save directory, atomically like the battery save. The file is `schmidt-autosave-1`, the
-SHA-256 of the program image the machine runs (the player's ROM, or the ROM with `--wide-rooms`
+SHA-256 of the program image the machine runs (the player's ROM, or the ROM with `--wide-rooms N`
 applied), the room header, then the state.
 
 - Boot: with `--autosave` and a snapshot that has this program's digest and this build's state
@@ -37,5 +37,5 @@ applied), the room header, then the state.
 
 Check: warp into Brinstar Reserve Tank Room with `--autosave`, then start again in the same save
 directory and press Enter at the prompt. Every frame after the resume has the pixels, WRAM and
-VRAM of the first run's matching frame. With `--wide-rooms` added the snapshot is refused; after a
+VRAM of the first run's matching frame. With `--wide-rooms N` added the snapshot is refused; after a
 station save in the snapshot's room, resuming leaves the battery file byte-identical.

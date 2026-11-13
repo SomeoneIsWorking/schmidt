@@ -98,7 +98,7 @@ returned to gameplay, left for another room, or put Samus outside the room's bou
 stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new game
 (`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
-judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod; each capture also writes
+judged by looking at the sheets. `--wide-rooms N` (`--wide-rooms-at`) scans with the wide rooms mod; each capture also writes
 `frame_<n>.vram`, the PPU's VRAM, next to its WRAM and DSP dumps.
 
 ## Fast doors (`--fast-doors`)
@@ -199,12 +199,15 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 
 ## Wide rooms (`--wide-rooms`)
 
-`WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDT_WIDE_ROOMS`) is an optional mod, off unless
-asked for (the options menu's Wide rooms row, from the next start, or `--wide-rooms` for a run)
-and refused with `--faithful`. It rewrites the room data in the ROM image before
-`Machine::LoadRom`, never the file. The game's code is unchanged
-(`docs/plans/0003-wider-rooms.md`); without the option the machine runs the player's ROM byte
-for byte.
+`WideRooms` (`src/mods/wide_rooms.*`) is an optional mod, off unless asked for and refused with
+`--faithful`. The options menu's Wide rooms row picks the blocks added on each side (1, 2, 3, 4,
+6 or 8, a whole screen) and Widen at picks where (middle or edges), from the next start, saved as
+`wide_rooms` and `wide_rooms_at`; `--wide-rooms N` and `--wide-rooms-at` (`SCHMIDT_WIDE_ROOMS`,
+`SCHMIDT_WIDE_ROOMS_AT`) override them for a run. It rewrites the room data in the ROM image
+before `Machine::LoadRom`, never the file (`docs/plans/0003-wider-rooms.md`,
+`docs/plans/0011-wide-room-amounts.md`); below a whole screen the game's camera and door code is
+told where the room ends (below). Without the option the machine runs the player's ROM byte for
+byte.
 
 **Which screens.** A screen column is widened when, in every room state, each screen in it the
 scroll table shows is red on all four sides. That is a screen that looks like the whole room
@@ -212,15 +215,19 @@ until a scroll PLM or door opens a neighbour. Every 1x1 room qualifies, and so d
 Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
 
 - **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
-  the format of `$80:B119`). A widened screen repeats one interior column, its seam, 17 times;
-  the columns after it move 16 blocks right, so the two edge columns (wall, door shell,
-  breakable wall) end up at the new edges. The seam is the interior column, not one of the two
-  at each edge, that differs from the column to its right in the fewest blocks over layer 1,
-  BTS and the custom background in every state, so its copies read as the room going on. A
-  column with a door block is never the seam, and a tie goes to the column nearest the centre.
+  the format of `$80:B119`). In the middle, a widened screen repeats one interior column, its
+  seam, 2N more times for N blocks a side; the columns after it move right, so the two edge
+  columns (wall, door shell, breakable wall) end up at the new edges. The seam is the interior
+  column, not one of the two at each edge, that differs from the column to its right in the
+  fewest blocks over layer 1, BTS and the custom background in every state, so its copies read as
+  the room going on; a tie goes to the column nearest the centre. At the edges, the first and the
+  last interior column each repeat N more times, so the doors move outward and the room between
+  keeps its spacing. A column with a door block is never repeated.
   The seam is also right of every floor, ceiling and elevator door block in its screen: Samus's
   x carries through those doors, so they and the elevator keep their x in the screen's left half.
-  Columns right of a widened screen move 16 blocks per widened column. The result is recompressed into the fourth megabyte the image is expanded to
+  The widened screen is two screens of data; below 8 blocks a side the blocks past its new right
+  wall repeat that wall and are never shown, so only a room's last screen column may gain less
+  than a screen. Columns right of a widened screen move one screen per widened column. The result is recompressed into the fourth megabyte the image is expanded to
   (banks `$E0-$FF`).
 - **Room header.** The header's width grows by one per widened column.
 - **Scroll data.** The new copies go in bank `$8F`'s free space from `Freespace_Bank8F_E99B`, and every screen
@@ -252,15 +259,38 @@ routines known to read no room position: the scrolling sky ocean HDMA and tilema
 (`$8F:91CE`, `$8F:C11B`, which the 8-screen-wide ocean rooms also run) and the escape's
 explosions on random tiles in view with an earthquake (`$8F:C124`).
 
+**Where the room ends.** Below a whole screen the room's data is wider than the room, so
+`WideRoomBounds` (`src/mods/wide_room_bounds.*`, scope `wide-rooms`) holds each such room's width
+from `WideRooms::Widen` and tells the game's code:
+
+- the camera clamp, at the exits of `HandleScrollZones_HorizontalAutoscrolling`,
+  `_ScrollingRight` and `_ScrollingLeft` (`$80:A63E`, `$80:A6B8`, `$80:A72E`), which clamp to
+  `(RoomWidthScrolls - 1) * 256`: the camera stops with the room's last column at the screen's
+  right edge;
+- a door's camera, where `Load_Door_Header` stores `DoorDestinationXPosition` (`$82:DE3C`, the
+  door's screen x times 256, `RoomPointer` already the new room): no further right than that;
+- the margin matte (`RoomMargins`), which ends the room at the same width.
+
+Samus through a horizontal door is `DoorView`'s (`src/mods/door_view.*`, scope `door-view`, on
+unless `--faithful`): `DoorTransitionFunction_PlaceSamus_LoadTiles` (`$82:E3C5`) puts her at
+`x & $FF` past the new camera, her x within the old screen, which is her place in the view only
+while the camera sits on a screen boundary, as at every original door. On entry to
+`DoorTransitionScrollingSetup` (`$80:AD30`, before the camera moves) her x loses the camera's
+offset (`Layer1XPosition & $FF`), nothing on a boundary. The debug warp puts her that far into the
+camera's view too, so a warp taken with the camera mid-scroll lands her at the door. Floor, ceiling
+and elevator doors keep the game's rule, their x carried within the screen column.
+
 A room is left native, and reported once at load with its reason, when:
 
 - a floor, ceiling or elevator door is right of every interior column of a widened screen;
 - door code on the way in does more than store scrolls and end in a Samus command, or room
   setup or main code is not known to read no room position;
 - its PLM or enemy list is shared with a native room;
-- it would have more than the 50 screens `Scrolls` holds.
+- it would have more than the 50 screens `Scrolls` holds;
+- below 8 blocks a side, a screen lies right of the widened one (Brinstar Reserve Tank Room
+  `$9C07` and four more at 2 blocks).
 
-The report reads: widened 86 of 88 rooms with a screen that looks like the whole room. The two
+At 8 blocks a side the report reads: widened 86 of 88 rooms with a screen that looks like the whole room. The two
 left native, for room code, are boss arenas laid out by absolute positions in code. Statues Room
 `$A66A`: the statues are enemy projectiles placed by immediates and the eye table `$86:B90E`
 (x `$68-$9E`; the base decoration is a sprite about 120 px wide), drawn over level data the
@@ -268,7 +298,14 @@ seam would split. Ceres Ridley's Room `$E0B5`: Ridley's flight is
 bounded by x `$28-$E0` and steered to fixed points in bank `$A6`, and the getaway turns the room
 into mode 7 with a fixed origin.
 
-Room code check (`--wide-rooms --view-width 348`): Homing Geemer Room (F1, Crateria, room 17)
+Amount check (`--wide-rooms 2 --view-width 348`, middle and `--wide-rooms-at edges`): Homing
+Geemer Room walks to the right door, which opens to a shot and leads to the next room; jumping
+back up and shooting its left door brings Samus in beside the widened room's right door with the
+camera at the new right wall and black past it; she walks to the left door with the camera
+stopping at the left wall. In the middle the ladders are 4 blocks further apart; at the edges they
+keep their spacing and each door is 2 blocks further out.
+
+Room code check (`--wide-rooms 8 --view-width 348`): Homing Geemer Room (F1, Crateria, room 17)
 walks from the left door to the right one, the two ladders and the Geemer where the native room
 has them, one screen apart. Bomb Torizo Room (room 21): the statue stands at the new right wall,
 and shooting the orb and taking the bombs wakes Bomb Torizo there (enemy 0 at x 475, 219
@@ -277,15 +314,15 @@ block crumbles at row 10 of the new right wall, with the waiting etecoon beside 
 native). Oasis (Maridia 27), entered by falling from Toilet Bowl (Maridia 24): `Scrolls` reads
 2,2,2,2 for its two widened screens and Samus's handlers are `$E695/$E725`, unlocked.
 
-Elevator check: Green Brinstar Elevator Room `$9938` with `--wide-rooms`; walk onto the elevator
+Elevator check: Green Brinstar Elevator Room `$9938` with `--wide-rooms 8`; walk onto the elevator
 at x 128, ride down to Green Brinstar Main Shaft and back up. Samus arrives on the platform at x
 128 with the camera at 0, the added screen to the right.
 
-Floor door check: `tools/warp_scan.py <name> --wide-rooms --rooms 226-226` enters Plasma Beach
+Floor door check: `tools/warp_scan.py <name> --wide-rooms 8 --rooms 226-226` enters Plasma Beach
 Quicksand Room `$D86E` down through door `$A624`; the arrival frame is pixel-identical to the
 native room, the shaft's right wall solid with no repeated edge.
 
-Save rooms check: Kraid's side save room (`$A734`, Brinstar room 37) with `--wide-rooms`. Its
+Save rooms check: Kraid's side save room (`$A734`, Brinstar room 37) with `--wide-rooms 8`. Its
 station moves one screen right; save there, then load slot A from the file select. Samus loads in
 the station's capsule at x 384 with the camera at 256.
 
@@ -296,7 +333,7 @@ frame, `$A0:9726` then copies the reused `$7E:2000` buffer over BG2 `$4800-$4BFF
 of the library background. A one-screen room never scrolls layer 2 into that half; a widened room
 does. So the mod retargets `LoadEnemies`' `STZ $179E` (`$A0:8A4F`, a word nothing reads) to
 `STZ $0E1E`. Check: Crocomire's Room, then Hi Jump Boots Room through the debug warp with
-`--wide-rooms`. The frame's VRAM dump (`frame_<n>.vram`) holds the library tilemap at `$4800`
+`--wide-rooms 8`. The frame's VRAM dump (`frame_<n>.vram`) holds the library tilemap at `$4800`
 (`$19E2...` on row 10), not CHR, and the room shows rock to its left edge.
 
 **Map.** The map keeps a widened room at its one-tile size. `WideRooms::Widen` returns, for each
@@ -304,11 +341,11 @@ widened room, the original screen column of every new column, and `WideRoomMap`
 (`src/mods/wide_room_map.*`, scope `wide-rooms`) swaps it into A where the game has just turned
 Samus's x into a screen column, before adding the room's map x (`ADC $07A1`): the minimap
 (`$90:A94A`), the pause map's Samus icon (`$82:B9D8`) and the pause and file-select map scrolling
-(`$82:9E44`, `$82:9047`). Check: Crateria Save Room with `--wide-rooms`, in either half; the
+(`$82:9E44`, `$82:9047`). Check: Crateria Save Room with `--wide-rooms 8`, in either half; the
 minimap and the pause map show only the save room's tile, with Samus on it.
 
 Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--view-width 348
---wide-rooms`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256
+--wide-rooms 8`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256
 to 0 as she walks left, past the centred pit and the Beetoms, to the left door at the new edge.
 Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, Green Brinstar
 Main Shaft `$9AD9`), and walking back in through the left door works too. In the Brinstar
@@ -320,7 +357,7 @@ A scroll PLM opening a hidden screen in play: Construction Zone (`$9F11`, 1x2, t
 hidden), F1, Brinstar, room 15. Samus enters through the left door, jumps onto the row-8 ledge
 and shoots down through the shot-block floor. The scroll PLM at (4,11) then fires and the camera
 scrolls down into the lower screen. Without the mod, at 4:3 and at 16:9, `Scrolls` goes from
-[1,0] to [2,1] at frame 4150. With `--wide-rooms` (room 32 blocks wide), the same moves 128 px
+[1,0] to [2,1] at frame 4150. With `--wide-rooms 8` (room 32 blocks wide), the same moves 128 px
 further right fire the moved PLM: `Scrolls` goes from [1,1,0,0] to [2,2,1,1] at frame 4190, both
 halves of each widened screen. The camera reaches y 213 in all four runs, and the frames show the
 lower screen widened.
@@ -329,6 +366,6 @@ A sideways reveal into the 16:9 margin: Brinstar Reserve Tank Room, equip everyt
 Brinstar, room 4. Samus walks right off the ledge, morphs and rolls into the tunnel under the
 Chozo platform. Without the mod, `Scrolls` goes from [1,0] to [1,1] between frames 4120 and
 4140. The right margin is black before; after, the hidden reserve tank screen opens into it and
-the camera follows. With `--wide-rooms` the room reads as a longer corridor with one Chozo. The
+the camera follows. With `--wide-rooms 8` the room reads as a longer corridor with one Chozo. The
 camera stops at 256 until `Scrolls` goes from [1,1,0] to [1,1,1] (frames 4200 to 4220), and the
 hidden screen then opens into the margin the same way.

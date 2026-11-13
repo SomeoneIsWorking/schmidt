@@ -1,6 +1,8 @@
 #ifndef SCHMIDT_WIDESCREEN_ROOM_MARGINS_H
 #define SCHMIDT_WIDESCREEN_ROOM_MARGINS_H
 
+#include "mods/wide_room_bounds.h"
+
 #include <snesport/machine.h>
 
 namespace schmidt {
@@ -10,13 +12,14 @@ namespace schmidt {
 // (menus, the pause screen, a room being loaded) the margins stay empty.
 class RoomMargins final {
   public:
-	explicit RoomMargins(const snesport::Machine &machine);
+	RoomMargins(const snesport::Machine &machine, const WideRoomBounds &bounds);
 
 	// a snesport::MarginTileProvider
 	int Tile(const snesport::MarginPixel &pixel) const;
 
   private:
 	const snesport::Machine &_machine;
+	const WideRoomBounds &_bounds;
 };
 } // namespace schmidt
 
