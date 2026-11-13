@@ -71,7 +71,8 @@ Zone and Brinstar Reserve Tank Room the scroll PLMs open the hidden screens; in 
 Brinstar Beetom Room both doors lead out and back in; Homing Geemer Room walks door to door;
 Bomb Torizo wakes at the statue on the new right wall, and its escape state puts the escape
 block and the waiting etecoon there; Oasis entered from Toilet Bowl opens all four screens and
-unlocks Samus. Not yet: the real-time walk by the player, and the warp placement in Yoink Room.
+unlocks Samus. Not yet: the real-time walk by the player; Statues Room and Ceres Ridley's Room are queued
+after widescreen phase 2 (plan 0003).
 
 ### S007
 

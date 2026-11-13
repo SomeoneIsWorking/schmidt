@@ -57,10 +57,9 @@ the station, and rooms with floor, ceiling or elevator doors take a seam right o
 ending in a Samus command take Homing Geemer Room, Bomb Torizo Room and Oasis (86 of 88). A scroll PLM opening a hidden screen works in play, downward in Construction Zone and sideways
 into the 16:9 margin in Brinstar Reserve Tank Room (`docs/mods.md`). A wide-rooms warp scan of
 all 261 rooms shows every widened room drawn whole, with no repeated objects; it found and fixed
-a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. The map keeps each widened room at its one tile (`WideRoomMap`). Open: the Yoink Room warp
-placement. Statues Room and Ceres Ridley's Room stay native: their statues and boss are placed
-and steered by absolute positions in code (`docs/mods.md`); widening them means rewriting that
-code, which waits on the user.
+a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. The map keeps each widened room at its one tile (`WideRoomMap`). Statues Room and
+Ceres Ridley's Room are still native: their statues and boss are placed and steered by absolute
+positions in code (`docs/mods.md`).
 
 ## Rooms that look like one screen
 
@@ -92,3 +91,13 @@ Botwoon's Room. The transform then becomes "widen screen column c":
 2. **All 1x1 rooms**, through the warp scan. The owner reports every room it left native, and
    why.
 3. **Shafts** and the other one-screen-wide rooms, if the user wants them after playing phase 2.
+
+## Queue
+
+Decided 2026-11-13 ("Really wider rooms"): widen the last two, after widescreen phase 2, with
+native overrides that own the positions their code carries, proved the way Bomb Torizo Room was.
+
+1. Statues Room `$A66A`: the statue projectiles (`$86:B90E`, the immediates in `$86:B93E`,
+   `$86:B951`, `$86:B964`) and the seam clear of the statue base.
+2. Ceres Ridley's Room `$E0B5`: Ridley's x bounds and target points (bank `$A6`), then the mode 7
+   getaway.

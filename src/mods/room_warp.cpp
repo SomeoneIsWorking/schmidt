@@ -5,6 +5,7 @@
 #include <lucent/log.h>
 
 #include <string>
+#include <utility>
 
 namespace schmidt {
 namespace {
@@ -39,6 +40,7 @@ inline constexpr std::uint16_t kUnlockedFrameHandlerBeta = 0xE725;
 
 // DoorTransitionFunction_HandleElevator, what a door block collision sets
 inline constexpr std::uint16_t kHandleElevator = 0xE17D;
+inline constexpr std::uint32_t kHandleElevatorAddress = 0x820000 | kHandleElevator;
 
 // The door transition keeps the low bytes of Samus's position (her place within the screen) and
 // slides her through, so she is put where touching the matching door would have left her.
@@ -67,6 +69,15 @@ void RoomWarp::Register(snesport::NativeOverrideRegistry &registry) {
 		.Handler =
 			[this](snesport::NativeCall &call) {
 				return OnMainGameplay(call);
+			},
+	});
+	registry.Register(snesport::NativeOverride{
+		.GuestAddress = kHandleElevatorAddress,
+		.Name = "room-warp-place",
+		.Scope = std::string(kScope),
+		.Handler =
+			[this](snesport::NativeCall &call) {
+				return OnDoorTransitionStart(call);
 			},
 	});
 	registry.Register(snesport::NativeOverride{
@@ -111,7 +122,6 @@ snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &ca
 	_reloadCre = (call.Peek(guest::kCreBitset) & kOverwritesCre) != 0;
 	lucent::info("mods", "warp to {} room {:02X} (${:04X}) through door ${:04X}{}", RoomCatalog::AreaName(_requested->Area),
 				 _requested->Index, _requested->Header, _requested->EntryDoor, _crossingArea ? ", changing area" : "");
-	PlaceAtDoor(call, *_requested);
 	// the Ceres escape is what moves a game on to Zebes; a warp out of Ceres does the same
 	if (_requested->Area != guest::kAreaCeres) {
 		call.WriteWord(guest::kLoadingGameState, guest::kLoadingMain);
@@ -121,7 +131,18 @@ snesport::NativeOverrideAction RoomWarp::OnMainGameplay(snesport::NativeCall &ca
 	call.WriteWord(guest::kDoorPointer, _requested->EntryDoor);
 	call.WriteWord(guest::kDoorTransitionFunction, kHandleElevator);
 	call.WriteWord(guest::kGameState, guest::kStateHitDoorBlock);
+	_entering = std::move(_requested);
 	_requested.reset();
+	return snesport::NativeOverrideAction::RunOriginal;
+}
+
+// the rest of the gameplay frame the warp started in still moves Samus (room main code such as
+// the Elevatube's, falling), so she is placed once the transition takes over
+snesport::NativeOverrideAction RoomWarp::OnDoorTransitionStart(snesport::NativeCall &call) {
+	if (_entering) {
+		PlaceAtDoor(call, *_entering);
+		_entering.reset();
+	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
 

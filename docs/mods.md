@@ -62,10 +62,13 @@ icon. Check: after the pick, the frame's WRAM reads `$09A2 = $09A4 = $F32F` and 
 tanks.
 
 `RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
-frame in game state 8 (`$82:8B44`): Samus's low position bytes are set to where touching that door
-leaves her (the transition keeps them), then `DoorPointer` = the entry door,
-`DoorTransitionFunction` = `$E17D`, game state 9. Samus's frame handlers (`$0A42/$0A44`) get the
-pair `SamusCode_01_UnlockSamus` (`$90:F117`) sets, `$E695/$E725`, so a warp from the Ceres start
+frame in game state 8 (`$82:8B44`): `DoorPointer` = the entry door, `DoorTransitionFunction` =
+`$E17D`, game state 9. When that function first runs, Samus's low position bytes are set to where
+touching that door leaves her (the transition keeps them). Setting them in game state 8 is too
+early: the rest of that frame still moves her, and the Elevatube's main code (`$8F:E2B6`) puts
+her back at x `$80` (check: `tools/warp_scan.py <name> --rooms 204-205`, Toilet Bowl then
+Yoink Room, puts Samus inside Yoink Room's left door). Samus's frame handlers (`$0A42/$0A44`)
+get the pair `SamusCode_01_UnlockSamus` (`$90:F117`) sets, `$E695/$E725`, so a warp from the Ceres start
 (`SamusCode_08` locks her) leaves her free to move. A warp to a room outside Ceres sets
 `LoadingGameState` (`$7E:D914`) to `$05` as the Ceres escape does, so a game saved after it loads
 at its station rather than at the Ceres start. Two fix-ups for doors that do not normally lead

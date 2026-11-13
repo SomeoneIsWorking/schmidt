@@ -22,6 +22,9 @@ class RoomWarp final {
 
   private:
 	std::optional<Room> _requested;
+	// the warp's door transition has been started; Samus is placed when it begins, after the
+	// rest of the gameplay frame has run
+	std::optional<Room> _entering;
 	// the warp crosses areas: the door's area-change flag is forced so the game swaps the
 	// explored map, cleared once the load has used it
 	bool _crossingArea = false;
@@ -30,6 +33,7 @@ class RoomWarp final {
 	bool _reloadCre = false;
 
 	snesport::NativeOverrideAction OnMainGameplay(snesport::NativeCall &call);
+	snesport::NativeOverrideAction OnDoorTransitionStart(snesport::NativeCall &call);
 	snesport::NativeOverrideAction OnAreaChangeTest(snesport::NativeCall &call, bool last);
 	snesport::NativeOverrideAction OnDestinationCreLoaded(snesport::NativeCall &call);
 };
