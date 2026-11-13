@@ -14,8 +14,12 @@ template <typename T, std::size_t N> T Step(const std::array<T, N> &steps, T val
 }
 } // namespace
 
-OptionsMenu::OptionsMenu(ViewAspect aspect, PadLayout layout, bool alwaysDash, HudStyle hud)
-	: _aspect(aspect), _layout(layout), _alwaysDash(alwaysDash), _hud(hud) {
+OptionsMenu::OptionsMenu(const PlayerSettings::Choices &choices) : _chosen(choices) {
+}
+
+PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view) {
+	choices.View = view;
+	return choices;
 }
 
 OptionsMenu::Command OptionsMenu::CommandOf(const SDL_Event &event) {
@@ -94,41 +98,61 @@ bool OptionsMenu::Handle(const SDL_Event &event) {
 
 void OptionsMenu::Change(bool forward) {
 	switch (_row) {
-	case Row::Aspect:
-		_aspect = Step(kViewAspects, _aspect, forward);
+	case Row::WideRooms:
+		_chosen.WideRooms = !_chosen.WideRooms;
 		return;
-	case Row::Controls:
-		_layout = _layout == PadLayout::Classic ? PadLayout::Modern : PadLayout::Classic;
+	case Row::ViewWidth:
+		_chosen.View.Width = Step(kViewWidths, _chosen.View.Width, forward);
 		return;
-	case Row::AlwaysDash:
-		_alwaysDash = !_alwaysDash;
+	case Row::Hud:
+		_chosen.View.Hud = Step(kHudPlacements, _chosen.View.Hud, forward);
+		return;
+	case Row::Fit:
+		_chosen.View.Fit = Step(kFitSteps, _chosen.View.Fit, forward);
 		return;
 	case Row::HudSize:
-		_hud.Size = Step(kHudSizes, _hud.Size, forward);
+		_chosen.Hud.Size = Step(kHudSizes, _chosen.Hud.Size, forward);
 		return;
 	case Row::HudOpacity:
-		_hud.Opacity = Step(kHudOpacities, _hud.Opacity, forward);
+		_chosen.Hud.Opacity = Step(kHudOpacities, _chosen.Hud.Opacity, forward);
+		return;
+	case Row::Controls:
+		_chosen.Layout = _chosen.Layout == PadLayout::Classic ? PadLayout::Modern : PadLayout::Classic;
+		return;
+	case Row::AlwaysDash:
+		_chosen.AlwaysDash = !_chosen.AlwaysDash;
 		return;
 	}
 }
 
 std::vector<std::string> OptionsMenu::Lines() const {
-	auto mark = [this](Row row) {
-		return row == _row ? '>' : ' ';
+	auto row = [this](Row which, std::string_view name, std::string_view value) {
+		return std::format("{} {:<12} < {:^12} >", which == _row ? '>' : ' ', name, value);
 	};
+	auto onOff = [](bool value) {
+		return value ? "on" : "off";
+	};
+	int fit = _chosen.View.Fit;
+	std::string fitName = fit == 0 ? "fit" : fit == kFitSteps.back() ? "fill" : std::format("{}% fill", fit);
 	std::vector<std::string> lines;
 	lines.emplace_back("OPTIONS");
 	lines.emplace_back("");
-	lines.push_back(std::format("{} Aspect       < {:^12} >", mark(Row::Aspect), AspectName(_aspect)));
-	lines.push_back(std::format("{} Controls     < {:^12} >", mark(Row::Controls), LayoutName(_layout)));
-	lines.push_back(std::format("{} Always dash  < {:^12} >", mark(Row::AlwaysDash), _alwaysDash ? "on" : "off"));
-	lines.push_back(std::format("{} HUD size     < {:^12} >", mark(Row::HudSize), std::format("{}%", _hud.Size)));
-	lines.push_back(std::format("{} HUD opacity  < {:^12} >", mark(Row::HudOpacity), std::format("{}%", _hud.Opacity)));
+	lines.push_back(row(Row::WideRooms, "Wide rooms", onOff(_chosen.WideRooms)));
+	lines.push_back(row(Row::ViewWidth, "View width", std::to_string(_chosen.View.Width)));
+	lines.push_back(row(Row::Hud, "HUD", HudPlacementName(_chosen.View.Hud)));
+	lines.push_back(row(Row::Fit, "Fit", fitName));
+	lines.push_back(row(Row::HudSize, "HUD size", std::format("{}%", _chosen.Hud.Size)));
+	lines.push_back(row(Row::HudOpacity, "HUD opacity", std::format("{}%", _chosen.Hud.Opacity)));
+	lines.push_back(row(Row::Controls, "Controls", LayoutName(_chosen.Layout)));
+	lines.push_back(row(Row::AlwaysDash, "Always dash", onOff(_chosen.AlwaysDash)));
 	lines.emplace_back("");
+	lines.emplace_back("wide rooms: one-screen rooms become two, next start");
+	lines.emplace_back("view width: columns of the room shown, 256 the console");
+	lines.emplace_back("fit: whole picture to filling the window, F11 fullscreen");
+	lines.emplace_back("HUD size, opacity: the overlay HUD");
 	lines.emplace_back("modern pad: A jump, B dash, X fire, Y x-ray,");
 	lines.emplace_back("RT+X missile (power bomb in ball), RT+Y super,");
 	lines.emplace_back("RT+B grapple; always dash puts grapple on B");
-	lines.emplace_back("HUD size and opacity: the overlay views' HUD");
 	lines.emplace_back("");
 	lines.emplace_back("up/down pick, left/right change, F2 or Esc closes");
 	return lines;

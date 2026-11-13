@@ -28,9 +28,13 @@ struct Config final {
 	// where the battery save lives; the per-user data directory when unset
 	std::optional<std::filesystem::path> SaveDirectory;
 	std::set<std::uint64_t> CaptureFrames;
-	// the picture shape asked for on the command line or in SCHMIDT_ASPECT; the player's saved
-	// choice applies when unset
-	std::optional<ViewAspect> Aspect;
+	// the view asked for on the command line or in SCHMIDT_VIEW_WIDTH, SCHMIDT_HUD and SCHMIDT_FIT;
+	// the player's saved choices apply where unset
+	std::optional<int> ViewWidth;
+	std::optional<HudPlacement> Hud;
+	std::optional<int> Fit;
+	// the window's size in pixels for tools; a new window takes the picture's shape when unset
+	std::optional<std::pair<int, int>> WindowSize;
 	// one-screen rooms widened to two screens (docs/plans/0003-wider-rooms.md)
 	bool WideRooms = false;
 	// door fades and scrolling at twice the steps per frame (docs/plans/0004-fast-transitions.md)

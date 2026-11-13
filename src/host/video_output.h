@@ -12,16 +12,16 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace schmidt {
 // The window and the presentation of the core's frame: a run of its lines, plus any widescreen
-// margins, at the 8:7 pixel shape.
+// margins, scaled from fitting the window to filling it as the view says.
 class VideoOutput final {
   public:
-	// margin: low-resolution columns the core renders on each side of the 256-pixel view; shaped:
-	// the lines the window is shaped for
-	VideoOutput(bool hidden, int margin, PictureLines shaped);
+	// windowSize: pixels, else the picture's own shape
+	VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view);
 	~VideoOutput();
 
 	VideoOutput(const VideoOutput &) = delete;
@@ -36,9 +36,9 @@ class VideoOutput final {
 	};
 	using Surface = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
 
-	// a new view: the frame texture and presentation follow it, letterboxed in the window as it is;
-	// the window opens at the new shape on the next run
-	void SetView(int margin, PictureLines shaped);
+	// a new view: the frame texture and presentation follow it in the window as it is
+	void SetView(ViewChoice view);
+	void ToggleFullscreen();
 	void SetHudStyle(HudStyle style) {
 		_hudStyle = style;
 	}
@@ -57,6 +57,7 @@ class VideoOutput final {
 	int _frameWidth = 0;
 	int _margin = 0;
 	PictureLines _shaped;
+	int _fit = 0;
 	std::unique_ptr<HudOverlay> _hud;
 	HudStyle _hudStyle;
 };

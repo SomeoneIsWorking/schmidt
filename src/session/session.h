@@ -47,6 +47,9 @@ class Session final {
 
   private:
 	const Config &_config;
+	PlayerSettings _settings;
+	// --wide-rooms, or the player's choice when the run started
+	bool _wideRooms;
 	// the ROM image the machine runs: the player's, or with the room mods applied
 	WideRooms::Widened _program;
 	WideRoomMap _wideRoomMap;
@@ -58,8 +61,7 @@ class Session final {
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;
-	PlayerSettings _settings;
-	ViewAspect _aspect;
+	ViewChoice _view;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;
@@ -80,10 +82,10 @@ class Session final {
 	void PushScriptEvents() const;
 	bool PollEvents();
 	void HandleMenu(const SDL_Event &event);
-	// the core renders and the frame buffer holds the aspect's margins
-	void ApplyMargin(ViewAspect aspect);
-	// the options menu's aspect: margins, view and window
-	void ApplyAspect(ViewAspect aspect);
+	// the core renders and the frame buffer holds the view width's margins
+	void ApplyMargin(int width);
+	// the options menu's view: margins and presentation
+	void ApplyView(ViewChoice view);
 	// the options menu's choices applied and saved
 	void ApplyOptions();
 	void HandlePrompt(const SDL_Event &event);

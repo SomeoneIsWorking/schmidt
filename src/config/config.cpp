@@ -2,6 +2,8 @@
 
 #include <lucent/config.h>
 
+#include <algorithm>
+#include <array>
 #include <charconv>
 #include <stdexcept>
 #include <string>
@@ -18,12 +20,34 @@ std::uint64_t ParseCount(std::string_view text, std::string_view what) {
 	return value;
 }
 
-ViewAspect ParseAspect(std::string_view text) {
-	std::optional<ViewAspect> aspect = AspectNamed(text);
-	if (!aspect) {
-		throw std::invalid_argument("--aspect takes native, 16:9, 21:9, 16:9-overlay, 14:9-overlay or 16:9-fill, not " + std::string(text));
+// a number from its steps
+template <std::size_t N> int ParseStep(std::string_view text, std::string_view what, const std::array<int, N> &steps) {
+	auto value = static_cast<int>(ParseCount(text, what));
+	if (std::ranges::find(steps, value) == steps.end()) {
+		std::string allowed;
+		for (int step : steps) {
+			allowed += (allowed.empty() ? "" : ", ") + std::to_string(step);
+		}
+		throw std::invalid_argument(std::string(what) + " takes " + allowed + ", not " + std::string(text));
 	}
-	return *aspect;
+	return value;
+}
+
+HudPlacement ParseHud(std::string_view text) {
+	std::optional<HudPlacement> hud = HudPlacementNamed(text);
+	if (!hud) {
+		throw std::invalid_argument("--hud takes strip or overlay, not " + std::string(text));
+	}
+	return *hud;
+}
+
+std::pair<int, int> ParseWindowSize(std::string_view text) {
+	std::size_t x = text.find('x');
+	if (x == std::string_view::npos) {
+		throw std::invalid_argument("--window takes WIDTHxHEIGHT, not " + std::string(text));
+	}
+	return {static_cast<int>(ParseCount(text.substr(0, x), "--window width")),
+			static_cast<int>(ParseCount(text.substr(x + 1), "--window height"))};
 }
 
 std::set<std::uint64_t> ParseFrameList(std::string_view text) {
@@ -48,8 +72,14 @@ void ApplyEnvironment(Config &config) {
 	config.FastElevators = lucent::config::flag("FAST_ELEVATORS");
 	config.FastSave = lucent::config::flag("FAST_SAVE");
 	config.Autosave = lucent::config::flag("AUTOSAVE");
-	if (lucent::config::present("ASPECT")) {
-		config.Aspect = ParseAspect(lucent::config::text("ASPECT"));
+	if (lucent::config::present("VIEW_WIDTH")) {
+		config.ViewWidth = ParseStep(lucent::config::text("VIEW_WIDTH"), "SCHMIDT_VIEW_WIDTH", kViewWidths);
+	}
+	if (lucent::config::present("HUD")) {
+		config.Hud = ParseHud(lucent::config::text("HUD"));
+	}
+	if (lucent::config::present("FIT")) {
+		config.Fit = ParseStep(lucent::config::text("FIT"), "SCHMIDT_FIT", kFitSteps);
 	}
 	if (lucent::config::present("SAVE_DIR")) {
 		config.SaveDirectory = lucent::config::text("SAVE_DIR");
@@ -90,8 +120,14 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.CaptureDirectory = std::filesystem::path(value());
 		} else if (argument == "--save-dir") {
 			config.SaveDirectory = std::filesystem::path(value());
-		} else if (argument == "--aspect") {
-			config.Aspect = ParseAspect(value());
+		} else if (argument == "--view-width") {
+			config.ViewWidth = ParseStep(value(), "--view-width", kViewWidths);
+		} else if (argument == "--hud") {
+			config.Hud = ParseHud(value());
+		} else if (argument == "--fit") {
+			config.Fit = ParseStep(value(), "--fit", kFitSteps);
+		} else if (argument == "--window") {
+			config.WindowSize = ParseWindowSize(value());
 		} else if (argument == "--wide-rooms") {
 			config.WideRooms = true;
 		} else if (argument == "--fast-doors") {
@@ -111,8 +147,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	if (config.WarpScan && config.Faithful) {
 		throw std::invalid_argument("--warp-scan needs the debug warp, which --faithful turns off");
 	}
-	if (config.Aspect && *config.Aspect != ViewAspect::Native && config.Faithful) {
-		throw std::invalid_argument("--aspect changes the picture, which --faithful keeps as the console shows it");
+	if (config.Faithful && ((config.ViewWidth && *config.ViewWidth != kNativeColumns) || config.Hud == HudPlacement::Overlay)) {
+		throw std::invalid_argument("--view-width and --hud overlay change the picture, which --faithful keeps as the console shows it");
 	}
 	if (config.WideRooms && config.Faithful) {
 		throw std::invalid_argument("--wide-rooms changes the rooms, which --faithful turns off");

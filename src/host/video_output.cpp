@@ -3,6 +3,7 @@
 #include <snesport/machine.h>
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -14,7 +15,7 @@ inline constexpr int kRowsPerLine = 2;
 // 256 columns by 224 lines at 4:3; margins and fewer lines keep the same pixel shape
 inline constexpr int kNativeLogicalWidth = 1024;
 inline constexpr int kNativeLogicalHeight = 768;
-// the overlay: 8x8 debug font drawn at 2x, 64 columns by about 40 lines
+// the overlay: 8x8 debug font drawn at 2x on a 768-pixel-high window, scaled with the window
 inline constexpr float kTextScale = 2.0F;
 inline constexpr float kTextMargin = 8.0F;
 inline constexpr float kLineGap = 1.0F;
@@ -30,42 +31,59 @@ int LogicalHeight(PictureLines lines) {
 	return kNativeLogicalHeight * lines.Count / kVisibleLines;
 }
 
+// the scale at fit (whole picture) and at fill (no border) for a picture in a window
+struct FitScales final {
+	float Fit = 1.0F;
+	float Fill = 1.0F;
+};
+
+FitScales ScalesFor(SDL_FPoint picture, SDL_Point window) {
+	float across = static_cast<float>(window.x) / picture.x;
+	float down = static_cast<float>(window.y) / picture.y;
+	return FitScales{.Fit = std::min(across, down), .Fill = std::max(across, down)};
+}
+
 [[noreturn]] void ThrowSdl(const char *what) {
 	throw std::runtime_error(std::string(what) + ": " + SDL_GetError());
 }
 } // namespace
 
-VideoOutput::VideoOutput(bool hidden, int margin, PictureLines shaped) {
-	int logicalWidth = LogicalWidth(margin);
+VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view) {
+	auto [width, height] = windowSize.value_or(std::pair{LogicalWidth(MarginFor(view.Width)), LogicalHeight(ShapedLines(view.Hud))});
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (hidden) {
 		flags |= SDL_WINDOW_HIDDEN;
 	}
-	if (!SDL_CreateWindowAndRenderer("Super Metroid", logicalWidth, LogicalHeight(shaped), flags, &_window, &_renderer)) {
+	if (!SDL_CreateWindowAndRenderer("Super Metroid", width, height, flags, &_window, &_renderer)) {
 		ThrowSdl("cannot create the window");
 	}
 	SDL_SetRenderVSync(_renderer, hidden ? 0 : 1);
 	_hud = std::make_unique<HudOverlay>(_renderer);
-	SetView(margin, shaped);
+	SetView(view);
 }
 
-void VideoOutput::SetView(int margin, PictureLines shaped) {
-	int frameWidth = snesport::WideFrameWidth(margin);
-	SDL_Texture *texture =
-		SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, frameWidth, snesport::kFrameHeight);
-	if (texture == nullptr) {
-		ThrowSdl("cannot create the frame texture");
+void VideoOutput::SetView(ViewChoice view) {
+	int margin = MarginFor(view.Width);
+	if (_texture == nullptr || margin != _margin) {
+		int frameWidth = snesport::WideFrameWidth(margin);
+		SDL_Texture *texture =
+			SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, frameWidth, snesport::kFrameHeight);
+		if (texture == nullptr) {
+			ThrowSdl("cannot create the frame texture");
+		}
+		SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+		SDL_DestroyTexture(_texture);
+		_texture = texture;
+		_frameWidth = frameWidth;
+		_margin = margin;
 	}
-	SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
-	if (!SDL_SetRenderLogicalPresentation(_renderer, LogicalWidth(margin), LogicalHeight(shaped), SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
-		SDL_DestroyTexture(texture);
-		ThrowSdl("cannot set the presentation size");
-	}
-	SDL_DestroyTexture(_texture);
-	_texture = texture;
-	_frameWidth = frameWidth;
-	_margin = margin;
-	_shaped = shaped;
+	_shaped = ShapedLines(view.Hud);
+	_fit = view.Fit;
+}
+
+void VideoOutput::ToggleFullscreen() {
+	bool fullscreen = (SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN) != 0;
+	SDL_SetWindowFullscreen(_window, !fullscreen);
 }
 
 VideoOutput::~VideoOutput() {
@@ -83,15 +101,27 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, c
 	SDL_RenderClear(_renderer);
 	SDL_FRect source{0.0F, static_cast<float>(kFirstVisibleRow + (kRowsPerLine * shown.First)), static_cast<float>(_frameWidth),
 					 static_cast<float>(kRowsPerLine * shown.Count)};
-	// more lines than the shaped ones, such as the whole pause screen, fit the height, pillarboxed
+	SDL_Point window{};
+	SDL_GetCurrentRenderOutputSize(_renderer, &window.x, &window.y);
+	// the shaped picture from fit to fill, geometrically; other lines, such as a whole menu screen,
+	// never past fitting whole
 	auto width = static_cast<float>(LogicalWidth(_margin));
-	auto height = static_cast<float>(LogicalHeight(_shaped));
-	float scale = std::min(1.0F, height / static_cast<float>(LogicalHeight(shown)));
-	SDL_FRect target{width * (1.0F - scale) / 2.0F, 0.0F, width * scale, height};
+	FitScales shaped = ScalesFor(SDL_FPoint{.x = width, .y = static_cast<float>(LogicalHeight(_shaped))}, window);
+	float scale = shaped.Fit * std::pow(shaped.Fill / shaped.Fit, static_cast<float>(_fit) / static_cast<float>(kFitSteps.back()));
+	auto height = static_cast<float>(LogicalHeight(shown));
+	if (shown != _shaped) {
+		scale = std::min(scale, ScalesFor(SDL_FPoint{.x = width, .y = height}, window).Fit);
+	}
+	SDL_FRect target{(static_cast<float>(window.x) - (width * scale)) / 2.0F, (static_cast<float>(window.y) - (height * scale)) / 2.0F,
+					 width * scale, height * scale};
 	SDL_RenderTexture(_renderer, _texture, &source, &target);
 	if (hud) {
 		SDL_FPoint unit{target.w * kCoreColumnsPerColumn / static_cast<float>(_frameWidth), target.h / static_cast<float>(shown.Count)};
-		_hud->Draw(*hud, target, unit, _hudStyle);
+		// the HUD keeps to the part of the window the picture covers
+		SDL_FRect bounds{0.0F, 0.0F, static_cast<float>(window.x), static_cast<float>(window.y)};
+		SDL_FRect visible{};
+		SDL_GetRectIntersectionFloat(&target, &bounds, &visible);
+		_hud->Draw(*hud, visible, unit, _hudStyle);
 	}
 	if (overlay.empty()) {
 		return;
@@ -99,7 +129,8 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, c
 	SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, kOverlayShade);
 	SDL_RenderFillRect(_renderer, nullptr);
-	SDL_SetRenderScale(_renderer, kTextScale, kTextScale);
+	float textScale = kTextScale * static_cast<float>(window.y) / static_cast<float>(kNativeLogicalHeight);
+	SDL_SetRenderScale(_renderer, textScale, textScale);
 	SDL_SetRenderDrawColor(_renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);
 	float y = kTextMargin;
 	for (const std::string &line : overlay) {

@@ -16,7 +16,9 @@ class PlayerSettings final {
 	static constexpr const char *kFileName = "settings.json";
 
 	struct Choices final {
-		std::optional<ViewAspect> Aspect;
+		// takes effect on the next start: it rewrites the ROM's rooms before load
+		bool WideRooms = false;
+		ViewChoice View;
 		PadLayout Layout = PadLayout::Classic;
 		bool AlwaysDash = false;
 		HudStyle Hud;

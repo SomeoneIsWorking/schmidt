@@ -12,19 +12,30 @@ inline constexpr double kPixelAspect = 8.0 / 7.0;
 inline constexpr int kVisibleLines = 224;
 inline constexpr int kNativeColumns = 256;
 
-// The picture shapes a player can choose: the console's 4:3, two widescreen widths, and the HUD
-// overlay views, which leave the game's HUD strip out and show the playfield taller: widened to
-// 16:9, alone at 14:9, or with its 256 columns filling 16:9 and its top and bottom cut.
-enum class ViewAspect : std::uint8_t {
-	Native,
-	Wide16x9,
-	Wide21x9,
-	Overlay16x9,
-	Overlay14x9,
-	OverlayFill16x9,
+// The columns of the room the game shows: the console's 256, then what fills 16:9 under the
+// overlay HUD, 16:9 with the game's HUD, and 21:9 (8:7 pixels).
+inline constexpr std::array kViewWidths{256, 298, 348, 456};
+
+// Where the HUD is: the game's strip above the playfield, or drawn over the playfield, the strip's
+// lines given to it.
+enum class HudPlacement : std::uint8_t {
+	Strip,
+	Overlay,
 };
-inline constexpr std::array kViewAspects{ViewAspect::Native,	  ViewAspect::Wide16x9,	   ViewAspect::Wide21x9,
-										 ViewAspect::Overlay16x9, ViewAspect::Overlay14x9, ViewAspect::OverlayFill16x9};
+inline constexpr std::array kHudPlacements{HudPlacement::Strip, HudPlacement::Overlay};
+
+// How the picture meets the window, in percent: 0 fits it whole, 100 fills the window and cuts the
+// rest, the steps between move geometrically from one scale to the other.
+inline constexpr std::array kFitSteps{0, 25, 50, 75, 100};
+
+// The player's view: width, HUD placement and fit.
+struct ViewChoice final {
+	int Width = kNativeColumns;
+	HudPlacement Hud = HudPlacement::Strip;
+	int Fit = 0;
+
+	bool operator==(const ViewChoice &) const = default;
+};
 
 // a run of the 224 visible lines
 struct PictureLines final {
@@ -34,21 +45,16 @@ struct PictureLines final {
 	bool operator==(const PictureLines &) const = default;
 };
 
-// "native", "16:9", "21:9", "16:9-overlay", "14:9-overlay" or "16:9-fill", as --aspect and the
-// settings file spell it
-std::string_view AspectName(ViewAspect aspect);
-std::optional<ViewAspect> AspectNamed(std::string_view name);
+// "strip" or "overlay", as --hud and the settings file spell it
+std::string_view HudPlacementName(HudPlacement hud);
+std::optional<HudPlacement> HudPlacementNamed(std::string_view name);
 
-// Low-resolution columns added on each side so the picture fills the aspect; throws when that is
-// wider than the core renders.
-int MarginFor(ViewAspect aspect);
-
-// the overlay views leave the game's HUD strip out and draw their own HUD
-bool DropsHudStrip(ViewAspect aspect);
-// the lines the aspect shapes its picture for: all of them, or the overlay views' playfield part
-PictureLines ShapedLines(ViewAspect aspect);
+// Low-resolution columns added on each side of the 256.
+int MarginFor(int width);
+// the lines the picture is shaped for: all of them, or the playfield below the HUD strip
+PictureLines ShapedLines(HudPlacement hud);
 // the lines shown on a frame: the shaped ones while the game draws its HUD split, all otherwise
-PictureLines LinesShown(ViewAspect aspect, bool hudSplit);
+PictureLines LinesShown(HudPlacement hud, bool hudSplit);
 } // namespace schmidt
 
 #endif // SCHMIDT_WIDESCREEN_VIEW_WIDTH_H

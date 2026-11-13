@@ -48,9 +48,10 @@ Not yet checked: real-time play past the Ceres elevator, by the player.
 
 ### S002
 
-Partial (`docs/widescreen.md`): the F2 options menu picks native, 16:9 or 21:9, applies it at
-once and keeps it in `settings.json` (`--aspect` overrides it for a run). The warp scan at 16:9
-and 21:9 visits all 261 rooms: every centre equals the native scan's frame line for line, and the
+Partial (`docs/widescreen.md`): the F2 options menu picks the view width (256, 298, 348, 456
+columns), the HUD strip or overlay and fit to fill, applies them at once and keeps them in
+`settings.json` (`--view-width`, `--hud`, `--fit` override them for a run). The warp scan at 348
+and 456 columns visits all 261 rooms: every centre equals the native scan's frame line for line, and the
 contact sheets show the margins continuing each room's terrain and background, black past its
 edges, with no HUD (sheets looked at). Door transitions show the old room through the fade-out
 and the new one through the scroll and fade-in, and pause darkening keeps the room (Homing Geemer

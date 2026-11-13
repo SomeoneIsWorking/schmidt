@@ -15,29 +15,43 @@
 
 namespace schmidt {
 namespace {
-inline constexpr std::string_view kAspectKey = "aspect";
+inline constexpr std::string_view kWideRoomsKey = "wide_rooms";
+inline constexpr std::string_view kViewWidthKey = "view_width";
+inline constexpr std::string_view kHudKey = "hud";
+inline constexpr std::string_view kFitKey = "fit";
 inline constexpr std::string_view kControlsKey = "controls";
 inline constexpr std::string_view kAlwaysDashKey = "always_dash";
 inline constexpr std::string_view kHudSizeKey = "hud_size";
 inline constexpr std::string_view kHudOpacityKey = "hud_opacity";
 
-// a percent from the menu's steps
+// a number from the menu's steps
 template <std::size_t N>
-std::optional<int> ReadPercent(const lucent::json::Value &settings, std::string_view key, const std::array<int, N> &steps,
-							   const std::filesystem::path &path) {
+std::optional<int> ReadStep(const lucent::json::Value &settings, std::string_view key, const std::array<int, N> &steps,
+							const std::filesystem::path &path) {
 	const lucent::json::Value *value = settings.find(key);
 	if (value == nullptr) {
 		return std::nullopt;
 	}
-	std::optional<std::int64_t> percent = value->integer();
-	if (!percent || std::ranges::find(steps, *percent) == steps.end()) {
+	std::optional<std::int64_t> number = value->integer();
+	if (!number || std::ranges::find(steps, *number) == steps.end()) {
 		std::string allowed;
 		for (int step : steps) {
 			allowed += (allowed.empty() ? "" : ", ") + std::to_string(step);
 		}
 		throw std::runtime_error(path.string() + ": " + std::string(key) + " must be one of " + allowed);
 	}
-	return static_cast<int>(*percent);
+	return static_cast<int>(*number);
+}
+
+std::optional<bool> ReadFlag(const lucent::json::Value &settings, std::string_view key, const std::filesystem::path &path) {
+	const lucent::json::Value *value = settings.find(key);
+	if (value == nullptr) {
+		return std::nullopt;
+	}
+	if (value->boolean() == nullptr) {
+		throw std::runtime_error(path.string() + ": " + std::string(key) + " must be true or false");
+	}
+	return *value->boolean();
 }
 
 PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
@@ -52,12 +66,16 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 	if (!settings || settings->object() == nullptr) {
 		throw std::runtime_error(path.string() + " is not a JSON object: " + error);
 	}
-	if (const lucent::json::Value *aspect = settings->find(kAspectKey)) {
-		choices.Aspect = aspect->string() != nullptr ? AspectNamed(*aspect->string()) : std::nullopt;
-		if (!choices.Aspect) {
-			throw std::runtime_error(path.string() + ": aspect must be native, 16:9, 21:9, 16:9-overlay, 14:9-overlay or 16:9-fill");
+	choices.WideRooms = ReadFlag(*settings, kWideRoomsKey, path).value_or(choices.WideRooms);
+	choices.View.Width = ReadStep(*settings, kViewWidthKey, kViewWidths, path).value_or(choices.View.Width);
+	if (const lucent::json::Value *hud = settings->find(kHudKey)) {
+		std::optional<HudPlacement> placement = hud->string() != nullptr ? HudPlacementNamed(*hud->string()) : std::nullopt;
+		if (!placement) {
+			throw std::runtime_error(path.string() + ": hud must be strip or overlay");
 		}
+		choices.View.Hud = *placement;
 	}
+	choices.View.Fit = ReadStep(*settings, kFitKey, kFitSteps, path).value_or(choices.View.Fit);
 	if (const lucent::json::Value *controls = settings->find(kControlsKey)) {
 		std::optional<PadLayout> layout = controls->string() != nullptr ? LayoutNamed(*controls->string()) : std::nullopt;
 		if (!layout) {
@@ -65,14 +83,9 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 		}
 		choices.Layout = *layout;
 	}
-	if (const lucent::json::Value *alwaysDash = settings->find(kAlwaysDashKey)) {
-		if (alwaysDash->boolean() == nullptr) {
-			throw std::runtime_error(path.string() + ": always_dash must be true or false");
-		}
-		choices.AlwaysDash = *alwaysDash->boolean();
-	}
-	choices.Hud.Size = ReadPercent(*settings, kHudSizeKey, kHudSizes, path).value_or(choices.Hud.Size);
-	choices.Hud.Opacity = ReadPercent(*settings, kHudOpacityKey, kHudOpacities, path).value_or(choices.Hud.Opacity);
+	choices.AlwaysDash = ReadFlag(*settings, kAlwaysDashKey, path).value_or(choices.AlwaysDash);
+	choices.Hud.Size = ReadStep(*settings, kHudSizeKey, kHudSizes, path).value_or(choices.Hud.Size);
+	choices.Hud.Opacity = ReadStep(*settings, kHudOpacityKey, kHudOpacities, path).value_or(choices.Hud.Opacity);
 	return choices;
 }
 } // namespace
@@ -81,12 +94,16 @@ PlayerSettings::PlayerSettings(const std::filesystem::path &directory) : _path(d
 }
 
 void PlayerSettings::Save(const Choices &choices) {
+	auto flag = [](bool value) {
+		return std::string(value ? "true" : "false");
+	};
 	std::string text = "{";
-	if (choices.Aspect) {
-		text += lucent::text::json_quote(kAspectKey) + ": " + lucent::text::json_quote(AspectName(*choices.Aspect)) + ", ";
-	}
+	text += lucent::text::json_quote(kWideRoomsKey) + ": " + flag(choices.WideRooms) + ", ";
+	text += lucent::text::json_quote(kViewWidthKey) + ": " + std::to_string(choices.View.Width) + ", ";
+	text += lucent::text::json_quote(kHudKey) + ": " + lucent::text::json_quote(HudPlacementName(choices.View.Hud)) + ", ";
+	text += lucent::text::json_quote(kFitKey) + ": " + std::to_string(choices.View.Fit) + ", ";
 	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";
-	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + (choices.AlwaysDash ? "true" : "false") + ", ";
+	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + flag(choices.AlwaysDash) + ", ";
 	text += lucent::text::json_quote(kHudSizeKey) + ": " + std::to_string(choices.Hud.Size) + ", ";
 	text += lucent::text::json_quote(kHudOpacityKey) + ": " + std::to_string(choices.Hud.Opacity) + "}\n";
 	std::string error;

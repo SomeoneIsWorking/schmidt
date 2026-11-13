@@ -1,9 +1,7 @@
 #ifndef SCHMIDT_UI_OPTIONS_MENU_H
 #define SCHMIDT_UI_OPTIONS_MENU_H
 
-#include "mods/modern_controls.h"
-#include "ui/hud_overlay.h"
-#include "widescreen/view_width.h"
+#include "save/player_settings.h"
 
 #include <SDL3/SDL.h>
 
@@ -13,26 +11,20 @@
 
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; up and down pick
-// a row, left and right change it (the aspect through kViewAspects, the controls, always dash, the
-// overlay HUD's size and opacity), applied at once.
+// a row, left and right change it: wide rooms (from the next start), the view's width, HUD
+// placement and fit, the overlay HUD's size and opacity, the controls and always dash. All but wide
+// rooms apply at once.
 class OptionsMenu final {
   public:
-	OptionsMenu(ViewAspect aspect, PadLayout layout, bool alwaysDash, HudStyle hud);
+	explicit OptionsMenu(const PlayerSettings::Choices &choices);
+	// the saved choices with the view this run shows
+	static PlayerSettings::Choices Shown(PlayerSettings::Choices choices, ViewChoice view);
 
 	bool IsOpen() const {
 		return _open;
 	}
-	ViewAspect Aspect() const {
-		return _aspect;
-	}
-	PadLayout Layout() const {
-		return _layout;
-	}
-	bool AlwaysDash() const {
-		return _alwaysDash;
-	}
-	HudStyle Hud() const {
-		return _hud;
+	const PlayerSettings::Choices &Chosen() const {
+		return _chosen;
 	}
 	// true when this event changed a choice
 	bool Handle(const SDL_Event &event);
@@ -49,20 +41,20 @@ class OptionsMenu final {
 		Close,
 	};
 	enum class Row : std::uint8_t {
-		Aspect,
-		Controls,
-		AlwaysDash,
+		WideRooms,
+		ViewWidth,
+		Hud,
+		Fit,
 		HudSize,
 		HudOpacity,
+		Controls,
+		AlwaysDash,
 	};
-	static constexpr int kRows = 5;
+	static constexpr int kRows = 8;
 
 	bool _open = false;
-	Row _row = Row::Aspect;
-	ViewAspect _aspect;
-	PadLayout _layout;
-	bool _alwaysDash;
-	HudStyle _hud;
+	Row _row = Row::WideRooms;
+	PlayerSettings::Choices _chosen;
 
 	static Command CommandOf(const SDL_Event &event);
 	void Change(bool forward);

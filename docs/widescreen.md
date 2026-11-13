@@ -1,11 +1,21 @@
 # Widescreen
 
-The F2 options menu (right stick button on a gamepad) steps the aspect through native, 16:9,
-21:9 and the HUD overlay views 16:9-overlay, 14:9-overlay and 16:9-fill, applies it at once (letterboxed in the open window, which takes the new shape on the next
-run) and saves it, with the controls and the overlay HUD's size and opacity, in `settings.json` beside the battery save
-(`src/save/player_settings.*`). `--aspect <name>` (`SCHMIDT_ASPECT`) overrides the saved
-choice for one run; with neither the picture is 4:3. `--faithful` refuses a widescreen `--aspect`
-and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
+The F2 options menu (right stick button on a gamepad) holds the view, separate from the wide rooms
+mod (`docs/mods.md`), which changes the rooms and takes effect on the next start:
+
+- **View width**: the columns of the room shown, 256 (the console), 298, 348 and 456 (16:9 under the
+  overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). Columns past the room are matte black.
+- **HUD**: the game's strip above the playfield, or the overlay (below).
+- **Fit**: fit, 25%, 50%, 75%, fill. The scale moves geometrically from the largest that shows the
+  whole picture to the smallest that leaves no border, centred; what passes the window's edge is cut.
+  Screens without the HUD split (title, file select, cinematics) never pass fit.
+
+Each applies at once and is saved in `settings.json` beside the battery save
+(`src/save/player_settings.*`). `--view-width`, `--hud strip|overlay` and `--fit`
+(`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override the saved choice for one run;
+`--faithful` refuses a width other than 256 or the overlay and ignores the saved choice. A new
+window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fullscreen. Plans:
+`docs/plans/0001-widescreen.md`, `docs/plans/0010-view-options.md`.
 
 ## What owns what
 
@@ -14,8 +24,8 @@ and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
   limits and save states are untouched. Margin sprites are every sprite on the line, unlimited;
   window state in a margin is the nearest edge column's. Each margin background pixel asks the
   title's provider for its tilemap word.
-- `src/widescreen/view_width.*`: margin columns for an aspect, keeping the 8:7 pixel shape the 4:3
-  picture has (16:9 is 46 columns a side, 21:9 is 100). Sprite x is 9 bits, so wider than 128 a
+- `src/widescreen/view_width.*`: the view widths, HUD placements and fit steps, the margin columns
+  for a width (348 is 46 a side, 456 is 100) and the lines each HUD placement shows. Sprite x is 9 bits, so wider than 128 a
   side (32:9) waits for phase 3.
 - `src/widescreen/room_margins.*` (`RoomMargins::Tile`), the provider:
   - the margins are empty unless the screen shows the room in RAM (`guest::ShowsRoom`): game
@@ -30,26 +40,20 @@ and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
     (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
   - a library background (bit 0 set) is whole in VRAM and is read from there;
   - BG3's HUD page (VRAM `$5800-$5BFF`) is left out; its liquid and fog page is read from VRAM.
-- `src/host/video_output.*` presents the wider frame at the same pixel shape; `frame_capture`
-  writes it whole.
+- `src/host/video_output.*` presents the wider frame at the same pixel shape, scaled from fit to
+  fill in the window, and draws the overlay HUD inside the part of the window the picture covers;
+  `frame_capture` writes the core frame whole.
 
-## HUD overlay views
+## HUD overlay
 
 Plan `docs/plans/0007-overlay-hud.md`. While the counter interrupts are on (`DP_IRQAutoJoy` bits
 $30), every HUD interrupt command (`DP_IRQCmd` 4 and up) shows BG3's HUD alone on lines 0-31 and
 hands over to the room at line $1F, in gameplay, door transitions and the pause screen, whose map
-and buttons sit in the 192 lines below. So the playfield is those 192 lines (`guest::DrawsHudSplit`, `guest::kHudLines`). `view_width` says which lines each
-aspect shows (`ShapedLines`, `LinesShown`):
+and buttons sit in the 192 lines below. So the playfield is those 192 lines (`guest::DrawsHudSplit`, `guest::kHudLines`). With the overlay
+the picture is those 192 lines (`ShapedLines`, `LinesShown`), at any view width and fit; while the
+game draws no HUD split (title, file select, cinematics, game over) the whole 224 lines show.
 
-- 16:9-overlay: the 192 playfield lines, widened by 21 columns a side;
-- 14:9-overlay: the 192 playfield lines alone, no margins, pillarboxed on a wider window;
-- 16:9-fill: the 256 columns fill 16:9, so 165 of the 192 lines show, 13 cut at the top and 14
-  at the bottom.
-
-`VideoOutput` presents those lines at the 8:7 pixel shape. While the game draws no HUD split (title,
-file select, cinematics, game over) the whole 224 lines fit the window's height instead.
-
-Over the playfield the overlay views lay the game's own HUD pieces (`ui/hud_overlay.*`).
+Over the playfield the overlay lays the game's own HUD pieces (`ui/hud_overlay.*`).
 `game/hud_layout.*` draws the HUD as the game defines it, not from the rendered frame: the three
 rows of 32 entries in `HUDTilemap` (`$7E:C608`), decoded as BG3 2bpp tiles
 (`snesport::DrawTile2bpp`) from VRAM at the tile base in the `BG34NBA` shadow (`DP_BGTilesAddr`,
@@ -63,7 +67,7 @@ top left, wrapping to a new row where the next would reach the minimap or the ed
 a translucent shade. So digits, counts, the selection box and the minimap are exactly the game's.
 
 The options menu's HUD size (50-200% of the playfield's pixels) and HUD opacity (25-100%, the shade
-with it) apply to the overlay views, saved as `hud_size` and `hud_opacity`.
+with it) apply to the overlay, saved as `hud_size` and `hud_opacity`.
 
 ## Position in the room
 
@@ -81,9 +85,10 @@ Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3
 
 ## Check
 
-`tools/warp_scan.py <name> --aspect 16:9 --native <native scan>` (and `21:9`) warps to every room,
+`tools/warp_scan.py <name> --view-width 348 --native <native scan>` (and `456`) warps to every room,
 lays the wide frames out as contact sheets to look at, and reports any room whose centre 512
 columns differ from the native scan's frame, line for line. A door crossing is checked with
 `tools/capture.py` through a warp script (Homing Geemer Room to `$C98E` and back shows a margin
 inside a room through both fades). The overlay HUD is checked against the game's on the same frames:
-the same script with "equip everything" at frame 4026, captured at `native` and at an overlay view.
+the same script with "equip everything" at frame 4026, captured with the strip and with the overlay. Fit is checked with `--window 1920x1080` at
+`--fit 0`, `50` and `100`, on gameplay and on the file select screen.

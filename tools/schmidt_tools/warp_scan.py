@@ -63,7 +63,7 @@ def main() -> int:
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
     parser.add_argument("--rooms", help="catalog positions first-last (0-260), all when omitted")
     parser.add_argument("--wide-rooms", action="store_true", help="scan with the wide rooms mod")
-    parser.add_argument("--aspect", help="scan at a widescreen aspect (16:9, 21:9)")
+    parser.add_argument("--view-width", help="scan at a wider view (298, 348, 456)")
     parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     args = parser.parse_args()
     if args.native and args.wide_rooms:
@@ -71,8 +71,8 @@ def main() -> int:
     extra = ("--warp-scan-rooms", args.rooms) if args.rooms else ("--warp-scan",)
     if args.wide_rooms:
         extra += ("--wide-rooms",)
-    if args.aspect:
-        extra += ("--aspect", args.aspect)
+    if args.view_width:
+        extra += ("--view-width", args.view_width)
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, NEW_GAME, extra=extra)
     log = (out / "run.log").read_text()
     rooms = [(match["room"], int(match["frame"])) for match in ROOM_LINE.finditer(log)]

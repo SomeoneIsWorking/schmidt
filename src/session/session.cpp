@@ -47,9 +47,9 @@ snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomW
 	return registry;
 }
 
-snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
+snesport::RuntimeConfig MakeRuntimeConfig(const Config &config, bool wideRooms) {
 	snesport::RuntimeConfig runtime;
-	if (config.WideRooms) {
+	if (wideRooms) {
 		runtime.ActiveOverrideScopes.emplace_back(WideRoomMap::kScope);
 	}
 	if (!config.Faithful) {
@@ -95,16 +95,22 @@ std::filesystem::path SaveDirectory(const Config &config) {
 	return *directory;
 }
 
-// --aspect or SCHMIDT_ASPECT for this run, else the player's saved choice; --faithful is the console's
-ViewAspect StartingAspect(const Config &config, const PlayerSettings &settings) {
+// the command line's view for this run where it gives one, else the player's; --faithful keeps the
+// console's width and HUD
+ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
+	ViewChoice view = settings.Chosen().View;
 	if (config.Faithful) {
-		return ViewAspect::Native;
+		view.Width = kNativeColumns;
+		view.Hud = HudPlacement::Strip;
 	}
-	return config.Aspect.value_or(settings.Chosen().Aspect.value_or(ViewAspect::Native));
+	view.Width = config.ViewWidth.value_or(view.Width);
+	view.Hud = config.Hud.value_or(view.Hud);
+	view.Fit = config.Fit.value_or(view.Fit);
+	return view;
 }
 
-WideRooms::Widened Program(const Config &config, const RomImage &rom) {
-	if (!config.WideRooms) {
+WideRooms::Widened Program(bool wideRooms, const RomImage &rom) {
+	if (!wideRooms) {
 		return WideRooms::Widened{.Rom = rom.Bytes(), .MapColumns = {}};
 	}
 	return WideRooms::Widen(rom.Bytes(), RoomCatalog::FromRom(rom.Bytes()));
@@ -117,16 +123,15 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _program(Program(config, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
+	: _config(config), _settings(SaveDirectory(config)), _wideRooms(!config.Faithful && (config.WideRooms || _settings.Chosen().WideRooms)),
+	  _program(Program(_wideRooms, rom)), _wideRoomMap(_program.MapColumns), _rooms(RoomCatalog::FromRom(_program.Rom)),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _controls)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine), _settings(SaveDirectory(config)),
-	  _aspect(StartingAspect(config, _settings)), _video(config.Hidden, MarginFor(_aspect), ShapedLines(_aspect)),
-	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _options(_aspect, _settings.Chosen().Layout, _settings.Chosen().AlwaysDash, _settings.Chosen().Hud),
-	  _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
-	  _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)), _capture(MakeCapture(config)),
-	  _scan(MakeScan(config, _rooms, _roomWarp)) {
-	ApplyMargin(_aspect);
+	  _machine(MakeRuntimeConfig(config, _wideRooms), _overrides), _margins(_machine), _view(StartingView(config, _settings)),
+	  _video(config.Hidden, config.WindowSize, _view), _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
+	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
+	  _save(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)),
+	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	ApplyMargin(_view.Width);
 	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
 		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
@@ -185,6 +190,10 @@ bool Session::PollEvents() {
 		if (event.type == SDL_EVENT_QUIT) {
 			return false;
 		}
+		if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
+			_video.ToggleFullscreen();
+			continue;
+		}
 		if (_prompt) {
 			HandlePrompt(event);
 			continue;
@@ -219,28 +228,26 @@ void Session::HandleMenu(const SDL_Event &event) {
 	}
 }
 
-void Session::ApplyMargin(ViewAspect aspect) {
-	int margin = MarginFor(aspect);
+void Session::ApplyMargin(int width) {
+	int margin = MarginFor(width);
 	_machine.SetMargins(margin, [this](const snesport::MarginPixel &pixel) {
 		return _margins.Tile(pixel);
 	});
 	_frame.resize(static_cast<std::size_t>(snesport::WideFrameWidth(margin)) * snesport::kFrameHeight * 4);
 }
 
-void Session::ApplyAspect(ViewAspect aspect) {
-	_aspect = aspect;
-	ApplyMargin(aspect);
-	_video.SetView(MarginFor(aspect), ShapedLines(aspect));
+void Session::ApplyView(ViewChoice view) {
+	if (view.Width != _view.Width) {
+		ApplyMargin(view.Width);
+	}
+	_view = view;
+	_video.SetView(view);
 }
 
 void Session::ApplyOptions() {
-	PlayerSettings::Choices choices{
-		.Aspect = _settings.Chosen().Aspect, .Layout = _options.Layout(), .AlwaysDash = _options.AlwaysDash(), .Hud = _options.Hud()};
-	// an --aspect for this run is kept only once the player changes it
-	if (_options.Aspect() != _aspect) {
-		ApplyAspect(_options.Aspect());
-		choices.Aspect = _aspect;
-	}
+	// what the menu shows is saved, a command-line view for this run included
+	const PlayerSettings::Choices &choices = _options.Chosen();
+	ApplyView(choices.View);
 	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
 	_video.SetHudStyle(choices.Hud);
 	_settings.Save(choices);
@@ -295,10 +302,10 @@ void Session::Present(bool capture) {
 	}
 	bool split = guest::DrawsHudSplit(_machine);
 	std::optional<HudLayout> hud;
-	if (split && DropsHudStrip(_aspect)) {
+	if (split && _view.Hud == HudPlacement::Overlay) {
 		hud = HudLayout::Read(_machine);
 	}
-	_video.Draw(_frame, LinesShown(_aspect, split), hud, overlay);
+	_video.Draw(_frame, LinesShown(_view.Hud, split), hud, overlay);
 	if (_capture && capture) {
 		VideoOutput::Surface screen = _video.ReadScreen();
 		_capture->Write(_frameIndex, _frame, _machine, *screen);

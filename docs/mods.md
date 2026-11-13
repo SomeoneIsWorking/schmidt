@@ -200,7 +200,8 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 ## Wide rooms (`--wide-rooms`)
 
 `WideRooms` (`src/mods/wide_rooms.*`, `SCHMIDT_WIDE_ROOMS`) is an optional mod, off unless
-asked for and refused with `--faithful`. It rewrites the room data in the ROM image before
+asked for (the options menu's Wide rooms row, from the next start, or `--wide-rooms` for a run)
+and refused with `--faithful`. It rewrites the room data in the ROM image before
 `Machine::LoadRom`, never the file. The game's code is unchanged
 (`docs/plans/0003-wider-rooms.md`); without the option the machine runs the player's ROM byte
 for byte.
@@ -267,7 +268,7 @@ seam would split. Ceres Ridley's Room `$E0B5`: Ridley's flight is
 bounded by x `$28-$E0` and steered to fixed points in bank `$A6`, and the getaway turns the room
 into mode 7 with a fixed origin.
 
-Room code check (`--wide-rooms --aspect 16:9`): Homing Geemer Room (F1, Crateria, room 17)
+Room code check (`--wide-rooms --view-width 348`): Homing Geemer Room (F1, Crateria, room 17)
 walks from the left door to the right one, the two ladders and the Geemer where the native room
 has them, one screen apart. Bomb Torizo Room (room 21): the statue stands at the new right wall,
 and shooting the orb and taking the bombs wakes Bomb Torizo there (enemy 0 at x 475, 219
@@ -306,7 +307,7 @@ Samus's x into a screen column, before adding the room's map x (`ADC $07A1`): th
 (`$82:9E44`, `$82:9047`). Check: Crateria Save Room with `--wide-rooms`, in either half; the
 minimap and the pause map show only the save room's tile, with Samus on it.
 
-Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--aspect 16:9
+Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--view-width 348
 --wide-rooms`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256
 to 0 as she walks left, past the centred pit and the Beetoms, to the left door at the new edge.
 Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, Green Brinstar
