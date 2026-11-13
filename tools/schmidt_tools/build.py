@@ -31,6 +31,8 @@ def _lakesnes_config_dir() -> str:
 
 
 def _generate_guest_labels(purpose: str) -> None:
+    if not paths.DECOMP_SYMBOLS.exists():
+        subprocess.run(["git", "-C", str(paths.ROOT), "submodule", "update", "--init", "decomp"], check=True)
     tool = paths.SNESPORT / "tools" / "guest_labels.py"
     subprocess.run(
         ["uv", "run", "--frozen", "--project", str(paths.SNESPORT), "python", str(tool),
