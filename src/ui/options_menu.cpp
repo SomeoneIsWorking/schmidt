@@ -4,7 +4,18 @@
 #include <format>
 
 namespace schmidt {
-OptionsMenu::OptionsMenu(ViewAspect aspect, PadLayout layout, bool alwaysDash) : _aspect(aspect), _layout(layout), _alwaysDash(alwaysDash) {
+namespace {
+// the next or previous of the steps, wrapping around
+template <typename T, std::size_t N> T Step(const std::array<T, N> &steps, T value, bool forward) {
+	const auto *at = std::ranges::find(steps, value);
+	auto index = static_cast<std::size_t>(at - steps.begin());
+	std::size_t step = forward ? 1 : N - 1;
+	return steps[(index + step) % N];
+}
+} // namespace
+
+OptionsMenu::OptionsMenu(ViewAspect aspect, PadLayout layout, bool alwaysDash, HudStyle hud)
+	: _aspect(aspect), _layout(layout), _alwaysDash(alwaysDash), _hud(hud) {
 }
 
 OptionsMenu::Command OptionsMenu::CommandOf(const SDL_Event &event) {
@@ -83,18 +94,20 @@ bool OptionsMenu::Handle(const SDL_Event &event) {
 
 void OptionsMenu::Change(bool forward) {
 	switch (_row) {
-	case Row::Aspect: {
-		const auto *at = std::ranges::find(kViewAspects, _aspect);
-		auto index = static_cast<std::size_t>(at - kViewAspects.begin());
-		std::size_t step = forward ? 1 : kViewAspects.size() - 1;
-		_aspect = kViewAspects[(index + step) % kViewAspects.size()];
+	case Row::Aspect:
+		_aspect = Step(kViewAspects, _aspect, forward);
 		return;
-	}
 	case Row::Controls:
 		_layout = _layout == PadLayout::Classic ? PadLayout::Modern : PadLayout::Classic;
 		return;
 	case Row::AlwaysDash:
 		_alwaysDash = !_alwaysDash;
+		return;
+	case Row::HudSize:
+		_hud.Size = Step(kHudSizes, _hud.Size, forward);
+		return;
+	case Row::HudOpacity:
+		_hud.Opacity = Step(kHudOpacities, _hud.Opacity, forward);
 		return;
 	}
 }
@@ -109,10 +122,13 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	lines.push_back(std::format("{} Aspect       < {:^12} >", mark(Row::Aspect), AspectName(_aspect)));
 	lines.push_back(std::format("{} Controls     < {:^12} >", mark(Row::Controls), LayoutName(_layout)));
 	lines.push_back(std::format("{} Always dash  < {:^12} >", mark(Row::AlwaysDash), _alwaysDash ? "on" : "off"));
+	lines.push_back(std::format("{} HUD size     < {:^12} >", mark(Row::HudSize), std::format("{}%", _hud.Size)));
+	lines.push_back(std::format("{} HUD opacity  < {:^12} >", mark(Row::HudOpacity), std::format("{}%", _hud.Opacity)));
 	lines.emplace_back("");
 	lines.emplace_back("modern pad: A jump, B dash, X fire, Y x-ray,");
 	lines.emplace_back("RT+X missile (power bomb in ball), RT+Y super,");
 	lines.emplace_back("RT+B grapple; always dash puts grapple on B");
+	lines.emplace_back("HUD size and opacity: the overlay views' HUD");
 	lines.emplace_back("");
 	lines.emplace_back("up/down pick, left/right change, F2 or Esc closes");
 	return lines;

@@ -2,6 +2,7 @@
 #define SCHMIDT_SAVE_PLAYER_SETTINGS_H
 
 #include "mods/modern_controls.h"
+#include "ui/hud_overlay.h"
 #include "widescreen/view_width.h"
 
 #include <filesystem>
@@ -18,6 +19,7 @@ class PlayerSettings final {
 		std::optional<ViewAspect> Aspect;
 		PadLayout Layout = PadLayout::Classic;
 		bool AlwaysDash = false;
+		HudStyle Hud;
 	};
 
 	explicit PlayerSettings(const std::filesystem::path &directory);

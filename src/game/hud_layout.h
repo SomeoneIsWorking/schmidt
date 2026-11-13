@@ -3,6 +3,7 @@
 
 #include "game/guest_ram.h"
 
+#include <snesport/background_tile.h>
 #include <snesport/machine.h>
 
 #include <array>
@@ -38,20 +39,25 @@ inline constexpr std::array kHudIconSlots{
 		.Tiles = guest::label::Tilemap_HUD_xray, .Row1 = guest::label::HUDTilemap_Row1Xray, .Row2 = guest::label::HUDTilemap_Row2Xray},
 };
 
-// A run of the game's HUD tile columns, rows 1-3 of BG3's HUD page.
+// A run of the game's HUD tile columns, all three rows.
 struct HudPiece final {
 	int Column = 0;
 	int Columns = 0;
 };
 
-// What the game's HUD shows this frame, as pieces of its own picture: the energy block, each icon
-// slot the game has drawn, and the minimap.
+// What the game's HUD shows this frame: its picture, drawn from the game's HUD tilemap
+// (HUDTilemap, three rows of 32 tiles) with BG3's tiles and palettes as the HUD interrupt sets them
+// ($80:968B: tilemap $5A, mode 1, so 2bpp; tiles at the BG34NBA shadow in DP_BGTilesAddr), and its
+// pieces: the energy block, each icon slot the game has drawn, and the minimap.
 struct HudLayout final {
-	static constexpr int kTileSize = 8;
-	static constexpr int kFirstLine = 8;
-	// line 31 is cut: the interrupt hands it to the room partway along ($80:9616)
-	static constexpr int kLines = 23;
+	static constexpr int kTileSize = snesport::kTileSize;
+	static constexpr int kRows = 3;
+	static constexpr int kColumns = 32;
+	static constexpr int kWidth = kColumns * kTileSize;
+	static constexpr int kHeight = kRows * kTileSize;
 
+	// kWidth x kHeight ARGB8888, transparent where the HUD shows its black backdrop
+	std::vector<std::uint32_t> Pixels;
 	std::vector<HudPiece> Status;
 	HudPiece Minimap;
 

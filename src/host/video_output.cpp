@@ -3,7 +3,6 @@
 #include <snesport/machine.h>
 
 #include <algorithm>
-#include <cstring>
 #include <stdexcept>
 #include <string>
 
@@ -47,7 +46,6 @@ VideoOutput::VideoOutput(bool hidden, int margin, PictureLines shaped) {
 	}
 	SDL_SetRenderVSync(_renderer, hidden ? 0 : 1);
 	_hud = std::make_unique<HudOverlay>(_renderer);
-	_hudStrip.resize(std::size_t{kNativeColumns} * HudLayout::kLines);
 	SetView(margin, shaped);
 }
 
@@ -93,18 +91,7 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, c
 	SDL_RenderTexture(_renderer, _texture, &source, &target);
 	if (hud) {
 		SDL_FPoint unit{target.w * kCoreColumnsPerColumn / static_cast<float>(_frameWidth), target.h / static_cast<float>(shown.Count)};
-		// the native 256 columns of the HUD's lines, one core pixel per game pixel
-		for (int line = 0; line < HudLayout::kLines; line++) {
-			int rowNumber = kFirstVisibleRow + (kRowsPerLine * (HudLayout::kFirstLine + line));
-			auto row = static_cast<std::size_t>(rowNumber);
-			for (int column = 0; column < kNativeColumns; column++) {
-				int coreColumn = kCoreColumnsPerColumn * (_margin + column);
-				auto core = static_cast<std::size_t>(coreColumn);
-				std::memcpy(&_hudStrip[(static_cast<std::size_t>(line) * kNativeColumns) + static_cast<std::size_t>(column)],
-							&xrgb[((row * static_cast<std::size_t>(_frameWidth)) + core) * kBytesPerPixel], kBytesPerPixel);
-			}
-		}
-		_hud->Draw(_hudStrip, *hud, target, unit);
+		_hud->Draw(*hud, target, unit, _hudStyle);
 	}
 	if (overlay.empty()) {
 		return;

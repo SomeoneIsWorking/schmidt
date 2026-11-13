@@ -2,7 +2,7 @@
 
 The F2 options menu (right stick button on a gamepad) steps the aspect through native, 16:9,
 21:9 and the HUD overlay views 16:9-overlay, 14:9-overlay and 16:9-fill, applies it at once (letterboxed in the open window, which takes the new shape on the next
-run) and saves it in `settings.json` beside the battery save
+run) and saves it, with the controls and the overlay HUD's size and opacity, in `settings.json` beside the battery save
 (`src/save/player_settings.*`). `--aspect <name>` (`SCHMIDT_ASPECT`) overrides the saved
 choice for one run; with neither the picture is 4:3. `--faithful` refuses a widescreen `--aspect`
 and ignores the saved choice. Plan: `docs/plans/0001-widescreen.md`.
@@ -49,14 +49,21 @@ aspect shows (`ShapedLines`, `LinesShown`):
 `VideoOutput` presents those lines at the 8:7 pixel shape. While the game draws no HUD split (title,
 file select, cinematics, game over) the whole 224 lines fit the window's height instead.
 
-Over the playfield the overlay views lay the game's own HUD pieces (`ui/hud_overlay.*`), lifted
-from the frame's HUD strip, lines 8-30 (line 31 is cut: the interrupt hands it to the room partway
-along). `game/hud_layout.*` names the pieces from the HUD tilemap: the energy block (tanks, ENERGY
-and AUTO, columns 1-9), each icon slot the game has drawn (missiles, supers, power bombs, grapple,
-x-ray: a slot holding a tile other than the blank `$0F`, the rule of `Write2x2TileIconToHUDTilemap`),
-and the minimap. Each piece is trimmed to its drawn pixels; the pieces sit left to right along the
-top, the minimap top right, and the strip's black backdrop is a translucent shade. So digits, counts,
-the selection box and the minimap are exactly the game's, scaled like the playfield.
+Over the playfield the overlay views lay the game's own HUD pieces (`ui/hud_overlay.*`).
+`game/hud_layout.*` draws the HUD as the game defines it, not from the rendered frame: the three
+rows of 32 entries in `HUDTilemap` (`$7E:C608`), decoded as BG3 2bpp tiles
+(`snesport::DrawTile2bpp`) from VRAM at the tile base in the `BG34NBA` shadow (`DP_BGTilesAddr`,
+`$5E`), with their palettes from CGRAM, as the HUD interrupt sets the layer up (`$80:968B`: BG3
+tilemap `$5A`, mode 1). Colour 0 and the blank tile `$0F` (solid colour 3, black) are backdrop. It
+names the pieces from the same tilemap: the energy block (tanks, ENERGY and AUTO, columns 1-9),
+each icon slot the game has drawn (missiles, supers, power bombs, grapple, x-ray: a slot holding a
+tile other than `$0F`, the rule of `Write2x2TileIconToHUDTilemap`), and the minimap. Each piece is
+trimmed to its drawn pixels; the minimap sits top right and the pieces flow left to right from the
+top left, wrapping to a new row where the next would reach the minimap or the edge; the backdrop is
+a translucent shade. So digits, counts, the selection box and the minimap are exactly the game's.
+
+The options menu's HUD size (50-200% of the playfield's pixels) and HUD opacity (25-100%, the shade
+with it) apply to the overlay views, saved as `hud_size` and `hud_opacity`.
 
 ## Position in the room
 

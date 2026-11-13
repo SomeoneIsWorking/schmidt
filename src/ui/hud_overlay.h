@@ -5,13 +5,21 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <cstdint>
-#include <span>
 #include <vector>
 
 namespace schmidt {
-// The overlay views' HUD: the game's own HUD pieces lifted from the frame's HUD strip and laid
-// over the playfield, the strip's black backdrop turned translucent.
+// the overlay HUD's size against the playfield's pixels and its opacity, both in percent
+struct HudStyle final {
+	int Size = 100;
+	int Opacity = 100;
+};
+inline constexpr std::array kHudSizes{50, 75, 100, 125, 150, 200};
+inline constexpr std::array kHudOpacities{25, 50, 75, 100};
+
+// The overlay views' HUD: the pieces of the game's HUD picture laid over the playfield, its black
+// backdrop a translucent shade.
 class HudOverlay final {
   public:
 	explicit HudOverlay(SDL_Renderer *renderer);
@@ -22,9 +30,8 @@ class HudOverlay final {
 	HudOverlay(HudOverlay &&) = delete;
 	HudOverlay &operator=(HudOverlay &&) = delete;
 
-	// strip: the HUD's lines as 256 XRGB pixels each; picture: where the playfield was drawn;
-	// unit: logical pixels per game pixel
-	void Draw(std::span<const std::uint32_t> strip, const HudLayout &layout, SDL_FRect picture, SDL_FPoint unit);
+	// picture: where the playfield was drawn; unit: logical pixels per game pixel
+	void Draw(const HudLayout &layout, SDL_FRect picture, SDL_FPoint unit, HudStyle style);
 
   private:
 	// the piece's drawn pixels, its empty edges trimmed; empty when it draws nothing

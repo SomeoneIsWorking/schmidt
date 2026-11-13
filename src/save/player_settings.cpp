@@ -5,6 +5,9 @@
 #include <lucent/platform.h>
 #include <lucent/text.h>
 
+#include <algorithm>
+#include <array>
+#include <cstdint>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -15,6 +18,27 @@ namespace {
 inline constexpr std::string_view kAspectKey = "aspect";
 inline constexpr std::string_view kControlsKey = "controls";
 inline constexpr std::string_view kAlwaysDashKey = "always_dash";
+inline constexpr std::string_view kHudSizeKey = "hud_size";
+inline constexpr std::string_view kHudOpacityKey = "hud_opacity";
+
+// a percent from the menu's steps
+template <std::size_t N>
+std::optional<int> ReadPercent(const lucent::json::Value &settings, std::string_view key, const std::array<int, N> &steps,
+							   const std::filesystem::path &path) {
+	const lucent::json::Value *value = settings.find(key);
+	if (value == nullptr) {
+		return std::nullopt;
+	}
+	std::optional<std::int64_t> percent = value->integer();
+	if (!percent || std::ranges::find(steps, *percent) == steps.end()) {
+		std::string allowed;
+		for (int step : steps) {
+			allowed += (allowed.empty() ? "" : ", ") + std::to_string(step);
+		}
+		throw std::runtime_error(path.string() + ": " + std::string(key) + " must be one of " + allowed);
+	}
+	return static_cast<int>(*percent);
+}
 
 PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 	PlayerSettings::Choices choices;
@@ -47,6 +71,8 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 		}
 		choices.AlwaysDash = *alwaysDash->boolean();
 	}
+	choices.Hud.Size = ReadPercent(*settings, kHudSizeKey, kHudSizes, path).value_or(choices.Hud.Size);
+	choices.Hud.Opacity = ReadPercent(*settings, kHudOpacityKey, kHudOpacities, path).value_or(choices.Hud.Opacity);
 	return choices;
 }
 } // namespace
@@ -60,7 +86,9 @@ void PlayerSettings::Save(const Choices &choices) {
 		text += lucent::text::json_quote(kAspectKey) + ": " + lucent::text::json_quote(AspectName(*choices.Aspect)) + ", ";
 	}
 	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";
-	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + (choices.AlwaysDash ? "true" : "false") + "}\n";
+	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + (choices.AlwaysDash ? "true" : "false") + ", ";
+	text += lucent::text::json_quote(kHudSizeKey) + ": " + std::to_string(choices.Hud.Size) + ", ";
+	text += lucent::text::json_quote(kHudOpacityKey) + ": " + std::to_string(choices.Hud.Opacity) + "}\n";
 	std::string error;
 	if (!lucent::platform::write_file_atomically(_path, text, error)) {
 		throw std::runtime_error("cannot save the settings: " + error);

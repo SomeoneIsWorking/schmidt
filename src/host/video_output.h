@@ -39,6 +39,9 @@ class VideoOutput final {
 	// a new view: the frame texture and presentation follow it, letterboxed in the window as it is;
 	// the window opens at the new shape on the next run
 	void SetView(int margin, PictureLines shaped);
+	void SetHudStyle(HudStyle style) {
+		_hudStyle = style;
+	}
 	// draws the shown lines of the frame, fitted to the shaped ones, over them the game's HUD pieces
 	// when given, and over that the overlay's lines of text; Show() presents it
 	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudLayout> &hud,
@@ -55,7 +58,7 @@ class VideoOutput final {
 	int _margin = 0;
 	PictureLines _shaped;
 	std::unique_ptr<HudOverlay> _hud;
-	std::vector<std::uint32_t> _hudStrip;
+	HudStyle _hudStyle;
 };
 } // namespace schmidt
 

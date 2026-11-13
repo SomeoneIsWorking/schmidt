@@ -122,11 +122,12 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine), _settings(SaveDirectory(config)),
 	  _aspect(StartingAspect(config, _settings)), _video(config.Hidden, MarginFor(_aspect), ShapedLines(_aspect)),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _options(_aspect, _settings.Chosen().Layout, _settings.Chosen().AlwaysDash),
+	  _options(_aspect, _settings.Chosen().Layout, _settings.Chosen().AlwaysDash, _settings.Chosen().Hud),
 	  _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
 	  _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)), _capture(MakeCapture(config)),
 	  _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyMargin(_aspect);
+	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
 		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
 	}
@@ -233,13 +234,15 @@ void Session::ApplyAspect(ViewAspect aspect) {
 }
 
 void Session::ApplyOptions() {
-	PlayerSettings::Choices choices{.Aspect = _settings.Chosen().Aspect, .Layout = _options.Layout(), .AlwaysDash = _options.AlwaysDash()};
+	PlayerSettings::Choices choices{
+		.Aspect = _settings.Chosen().Aspect, .Layout = _options.Layout(), .AlwaysDash = _options.AlwaysDash(), .Hud = _options.Hud()};
 	// an --aspect for this run is kept only once the player changes it
 	if (_options.Aspect() != _aspect) {
 		ApplyAspect(_options.Aspect());
 		choices.Aspect = _aspect;
 	}
 	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
+	_video.SetHudStyle(choices.Hud);
 	_settings.Save(choices);
 }
 

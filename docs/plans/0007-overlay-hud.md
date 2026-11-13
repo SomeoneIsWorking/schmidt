@@ -50,3 +50,7 @@ UI-overlay 16:9 separate." An optional mode, off unless asked for.
 - 16:9-fill in vertical shafts: Toilet Bowl scrolls cleanly from camera y 0 to 2335 (Samus is hidden
   in the tube by the game itself); in Crab Shaft the crabs show partly at the cut top and bottom
   edges, which is what cutting 27 lines costs.
+- The HUD is drawn from the game's HUD tilemap, BG3 tiles and palettes rather than lifted from the
+  frame (the user, 2026-11-13): the lifted strip started two lines late and cut the icons' top row
+  and the minimap's top border. HUD size and opacity are options-menu choices (the user,
+  2026-11-13); at large sizes the pieces wrap below the minimap.

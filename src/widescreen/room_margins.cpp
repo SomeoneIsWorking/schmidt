@@ -2,6 +2,8 @@
 
 #include "game/guest_ram.h"
 
+#include <snesport/background_tile.h>
+
 #include <cmath>
 #include <cstdint>
 
@@ -20,8 +22,6 @@ inline constexpr int kScreenPixels = 256;
 inline constexpr std::uint16_t kBlockNumber = 0x03FF;
 inline constexpr std::uint16_t kBlockFlipX = 0x0400;
 inline constexpr std::uint16_t kBlockFlipY = 0x0800;
-inline constexpr std::uint16_t kTileFlipX = 0x4000;
-inline constexpr std::uint16_t kTileFlipY = 0x8000;
 
 // the value congruent to scrolled modulo the scroll period that lies nearest the camera's guess
 int Unwrap(int scrolled, int guess) {
@@ -69,10 +69,10 @@ int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPo
 		guest::label::TileTable + static_cast<std::uint32_t>(block & kBlockNumber) * 8 + static_cast<std::uint32_t>(row * 2 + column) * 2;
 	std::uint16_t tile = machine.PeekWord(entry);
 	if (flipX) {
-		tile ^= kTileFlipX;
+		tile ^= snesport::kTileFlipX;
 	}
 	if (flipY) {
-		tile ^= kTileFlipY;
+		tile ^= snesport::kTileFlipY;
 	}
 	return tile;
 }
