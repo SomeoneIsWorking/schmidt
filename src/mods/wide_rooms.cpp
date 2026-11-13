@@ -1,5 +1,7 @@
 #include "mods/wide_rooms.h"
 
+#include "mods/wide_room_code.h"
+
 #include "rom/lorom.h"
 #include "rom/lz.h"
 
@@ -88,7 +90,6 @@ inline constexpr std::uint8_t kWramBank = 0x7E;
 inline constexpr std::uint8_t kPhp = 0x08;
 inline constexpr std::uint8_t kPlp = 0x28;
 inline constexpr std::uint8_t kSep = 0xE2;
-inline constexpr std::uint8_t kRep = 0xC2;
 inline constexpr std::uint8_t kLdaImmediate = 0xA9;
 inline constexpr std::uint8_t kStaLong = 0x8F;
 inline constexpr std::uint8_t kAccumulator8 = 0x20;
@@ -217,10 +218,6 @@ std::vector<std::uint16_t> StatesOf(const LoRom &rom, std::uint16_t header) {
 	}
 }
 
-bool IsEmptyCode(const LoRom &rom, std::uint16_t code) {
-	return code == 0 || rom.Byte(kRoomBank, code) == kRts;
-}
-
 bool IsScrollPlm(std::uint16_t plm) {
 	return plm == kScrollPlm || plm == kSolidScrollPlm;
 }
@@ -265,64 +262,6 @@ std::vector<std::uint8_t> ScrollTable(const LoRom &rom, const Room &room, std::u
 		}
 	}
 	return scrolls;
-}
-
-struct ScrollWrite final {
-	int Index = 0;
-	std::uint8_t Value = 0;
-};
-
-// Door code that only stores immediates into Scrolls, as the code doors run into rooms with
-// hidden screens does; nothing when it does anything else.
-std::optional<std::vector<ScrollWrite>> ReadScrollCode(const LoRom &rom, std::uint16_t code) {
-	std::vector<ScrollWrite> writes;
-	std::optional<bool> narrow;
-	std::uint16_t value = 0;
-	std::uint16_t at = code;
-	auto next = [&]() {
-		return rom.Byte(kRoomBank, at++);
-	};
-	while (true) {
-		std::uint8_t opcode = next();
-		switch (opcode) {
-		case kRts:
-			return writes;
-		case kPhp:
-		case kPlp:
-			break;
-		case kSep:
-		case kRep:
-			if ((next() & kAccumulator8) != 0) {
-				narrow = opcode == kSep;
-			}
-			break;
-		case kLdaImmediate:
-			if (!narrow) {
-				return std::nullopt;
-			}
-			value = next();
-			if (!*narrow) {
-				value |= static_cast<std::uint16_t>(next() << 8);
-			}
-			break;
-		case kStaLong: {
-			std::uint16_t address = next();
-			address |= static_cast<std::uint16_t>(next() << 8);
-			int index = address - kScrollsAddress;
-			int bytes = narrow.value_or(true) ? 1 : 2;
-			if (next() != kWramBank || index < 0 || index + bytes > kMaxScreens) {
-				return std::nullopt;
-			}
-			writes.push_back({index, static_cast<std::uint8_t>(value)});
-			if (bytes == 2) {
-				writes.push_back({index + 1, static_cast<std::uint8_t>(value >> 8)});
-			}
-			break;
-		}
-		default:
-			return std::nullopt;
-		}
-	}
 }
 
 class Widener final {
@@ -377,6 +316,7 @@ class Widener final {
   private:
 	std::span<const std::uint8_t> _source;
 	LoRom _rom{_source};
+	WideRoomCode _code{_rom};
 	const RoomCatalog &_rooms;
 	std::vector<std::uint8_t> _out;
 	std::map<std::string, std::vector<std::uint16_t>> _native;
@@ -501,13 +441,13 @@ class Widener final {
 		}
 		for (std::uint16_t door : room.Entries) {
 			std::uint16_t code = _rom.Word(kDoorBank, door + kDoorSetupCode);
-			if (!IsEmptyCode(_rom, code) && !ReadScrollCode(_rom, code)) {
+			if (!_code.IsEmpty(code) && !_code.ReadDoorCode(code)) {
 				return "door code on the way in that does more than set scrolls";
 			}
 		}
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
-			if (!IsEmptyCode(_rom, _rom.Word(kRoomBank, state + kStateSetupCode)) ||
-				!IsEmptyCode(_rom, _rom.Word(kRoomBank, state + kStateMainCode))) {
+			if (!_code.IsEmpty(_rom.Word(kRoomBank, state + kStateSetupCode)) ||
+				!_code.IsEmpty(_rom.Word(kRoomBank, state + kStateMainCode))) {
 				return "room code";
 			}
 		}
@@ -595,7 +535,7 @@ class Widener final {
 			int newScreen = layout.NewColumn(screen) + (layout.Widened(screen) && rightWall ? 1 : 0);
 			Put(kDoorBank, door + kDoorScreenX, static_cast<std::uint8_t>(newScreen));
 			std::uint16_t code = _rom.Word(kDoorBank, door + kDoorSetupCode);
-			if (!IsEmptyCode(_rom, code)) {
+			if (!_code.IsEmpty(code)) {
 				PutWord(kDoorBank, door + kDoorSetupCode, MoveScrollCode(room, code, layout));
 			}
 			std::uint8_t capX = _rom.Byte(kDoorBank, door + kDoorCapX);
@@ -760,11 +700,11 @@ class Widener final {
 			return moved->second;
 		}
 		std::vector<std::uint8_t> wide{kPhp, kSep, kAccumulator8};
-		std::optional<std::vector<ScrollWrite>> writes = ReadScrollCode(_rom, code);
+		std::optional<std::vector<WideRoomCode::ScrollWrite>> writes = _code.ReadDoorCode(code);
 		if (!writes) {
 			throw std::logic_error(std::format("door code ${:04X} was accepted but is not scroll stores", code));
 		}
-		for (ScrollWrite write : *writes) {
+		for (WideRoomCode::ScrollWrite write : *writes) {
 			for (int target : layout.ScreenIndices(write.Index)) {
 				auto address = static_cast<std::uint16_t>(kScrollsAddress + target);
 				wide.insert(wide.end(), {kLdaImmediate, write.Value, kStaLong, static_cast<std::uint8_t>(address),
