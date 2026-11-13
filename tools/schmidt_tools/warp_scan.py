@@ -25,19 +25,36 @@ def contact_sheets(out: Path, rooms: list[tuple[str, int]]) -> None:
     sheets = out / "sheets"
     sheets.mkdir(exist_ok=True)
     per_sheet = COLUMNS * ROWS
-    width, height = COLUMNS * png.PICTURE_WIDTH, ROWS * png.PICTURE_HEIGHT
     index: list[str] = []
     for first in range(0, len(rooms), per_sheet):
+        pictures = [png.visible_picture(out / f"frame_{frame:06}.png") for _, frame in rooms[first:first + per_sheet]]
+        cell_width = pictures[0][0]
+        width, height = COLUMNS * cell_width, ROWS * png.PICTURE_HEIGHT
         canvas = bytearray(width * height * 3)
-        for cell, (room, frame) in enumerate(rooms[first:first + per_sheet]):
-            picture = png.visible_picture(out / f"frame_{frame:06}.png")
-            left, top = (cell % COLUMNS) * png.PICTURE_WIDTH, (cell // COLUMNS) * png.PICTURE_HEIGHT
+        for cell, ((room, _), (_, picture)) in enumerate(zip(rooms[first:first + per_sheet], pictures)):
+            left, top = (cell % COLUMNS) * cell_width, (cell // COLUMNS) * png.PICTURE_HEIGHT
             for y in range(png.PICTURE_HEIGHT):
                 row = ((top + y) * width + left) * 3
-                canvas[row:row + png.PICTURE_WIDTH * 3] = picture[y * png.PICTURE_WIDTH * 3:(y + 1) * png.PICTURE_WIDTH * 3]
+                canvas[row:row + cell_width * 3] = picture[y * cell_width * 3:(y + 1) * cell_width * 3]
             index.append(f"sheet {first // per_sheet:02} cell {cell:2}: {room}")
         png.write_rgb(sheets / f"sheet_{first // per_sheet:02}.png", width, height, bytes(canvas))
     (out / "rooms.txt").write_text("\n".join(index) + "\n")
+
+
+def centre_differences(out: Path, native: Path, rooms: list[tuple[str, int]]) -> list[str]:
+    """Rooms whose wide frame's centre differs from the native scan's frame, which margins must never change."""
+    differences = []
+    for room, frame in rooms:
+        name = f"frame_{frame:06}.png"
+        wide_width, _, wide = png.read_rgb(out / name)
+        native_width, native_height, picture = png.read_rgb(native / name)
+        left = (wide_width - native_width) // 2
+        rows = [y for y in range(native_height)
+                if wide[(y * wide_width + left) * 3:(y * wide_width + left + native_width) * 3]
+                != picture[y * native_width * 3:(y + 1) * native_width * 3]]
+        if rows:
+            differences.append(f"{room} (frame {frame}): {len(rows)} lines of the centre differ from native, first {rows[0]}")
+    return differences
 
 
 def main() -> int:
@@ -46,15 +63,24 @@ def main() -> int:
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
     parser.add_argument("--rooms", help="catalog positions first-last (0-260), all when omitted")
     parser.add_argument("--wide-rooms", action="store_true", help="scan with the wide rooms mod")
+    parser.add_argument("--aspect", help="scan at a widescreen aspect (16:9, 21:9)")
+    parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     args = parser.parse_args()
     extra = ("--warp-scan-rooms", args.rooms) if args.rooms else ("--warp-scan",)
     if args.wide_rooms:
         extra += ("--wide-rooms",)
+    if args.aspect:
+        extra += ("--aspect", args.aspect)
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, NEW_GAME, extra=extra)
     log = (out / "run.log").read_text()
     rooms = [(match["room"], int(match["frame"])) for match in ROOM_LINE.finditer(log)]
     contact_sheets(out, rooms)
     for match in REPORT_LINE.finditer(log):
         print(match["text"])
+    if args.native:
+        differences = centre_differences(out, paths.SCRATCH / args.native, rooms)
+        for difference in differences:
+            print(difference)
+        print(f"{len(rooms) - len(differences)} of {len(rooms)} centres equal the native scan {args.native}")
     print(f"{len(rooms)} rooms captured; sheets in {out / 'sheets'}, cells named in {out / 'rooms.txt'}")
     return 0

@@ -69,21 +69,21 @@ def read_ppm(path: Path) -> tuple[int, int, bytes]:
     return width, height, header[3][: width * height * 3]
 
 
-PICTURE_WIDTH = 256
 PICTURE_HEIGHT = 224
 
 
-def visible_picture(path: Path) -> bytes:
-    """The 256x224 SNES picture inside a captured 512x480 core frame."""
+def visible_picture(path: Path) -> tuple[int, bytes]:
+    """The SNES picture inside a captured core frame and its width: 256 at 4:3, wider with margins."""
     # line y of the picture is core row 16 + 2y, each pixel doubled
     width, _, rgb = read_rgb(path)
+    picture_width = width // 2
     out = bytearray()
     for y in range(PICTURE_HEIGHT):
         row = (16 + 2 * y) * width * 3
-        for x in range(PICTURE_WIDTH):
+        for x in range(picture_width):
             start = row + 2 * x * 3
             out += rgb[start:start + 3]
-    return bytes(out)
+    return picture_width, bytes(out)
 
 
 def write_rgb(path: Path, width: int, height: int, rgb: bytes) -> None:

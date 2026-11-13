@@ -66,7 +66,7 @@ def compare(ours: Path, theirs: Path, frame: int) -> FrameDiff:
     wram_ours = (ours / f"{name}.wram").read_bytes()
     wram_theirs = (theirs / f"{name}.wram").read_bytes()
     differing = [i for i in range(len(wram_ours)) if wram_ours[i] != wram_theirs[i]]
-    picture_ours = png.visible_picture(ours / f"{name}.png")
+    _, picture_ours = png.visible_picture(ours / f"{name}.png")
     _, _, picture_theirs = png.read_ppm(theirs / f"{name}.ppm")
     pixels = sum(1 for i in range(0, len(picture_ours), 3) if picture_ours[i:i + 3] != picture_theirs[i:i + 3])
     voices = voice_differences((ours / f"{name}.dsp").read_bytes(), (theirs / f"{name}.dsp").read_bytes())

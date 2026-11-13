@@ -29,3 +29,8 @@ Fixed: Yoink Room put Samus at x -73 after a warp from Toilet Bowl, whose main c
 transition starts (`docs/mods.md`). The scan still reports "left the room for `$D86E`" for Yoink
 Room when Samus arrives in a falling pose: she drops to the sand floor, and the room's Yapping
 Maw (`$E7BF`) drags her into the pit and through its floor door. That is the room's own enemy.
+
+Sponge Bath reached by a warp from Phantoon's Room keeps another room's tiles in BG2's left
+tilemap page (VRAM `$4800`), although its library background writes both pages; walking to its
+right end shows them in the native 4:3 view too. The game cannot leave Phantoon's Room while
+Phantoon is alive, so only the warp reaches this.
