@@ -44,6 +44,7 @@ UI-overlay 16:9 separate." An optional mode, off unless asked for.
 - Phase 2 done: `--aspect 16:9-overlay`, `14:9-overlay` and `16:9-fill` (`docs/widescreen.md`),
   looked at in the Homing Geemer Room, on the pause map and on the unsplit intro. The fill view's
   cut edges are not yet checked in a vertical shaft.
-- Phase 3 done: `game/hud_state.*` and `ui/hud_overlay.*`, energy, 14 tanks, the reserve and the
-  minimap checked against the game's HUD on the same frames after the debug equip. Ammo counts
-  wait for a save that holds ammo.
+- Phase 3 done: the game's own HUD pieces lifted from the frame (`game/hud_layout.*`,
+  `ui/hud_overlay.*`; the user chose the game's style over drawn shapes, 2026-11-13). Checked
+  against the native HUD on the same frames after the debug equip: 14 tanks, AUTO, 230 missiles,
+  50 supers, 50 power bombs, missiles selected and 229 after a shot.

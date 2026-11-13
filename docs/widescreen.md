@@ -49,14 +49,14 @@ aspect shows (`ShapedLines`, `LinesShown`):
 `VideoOutput` presents those lines at the 8:7 pixel shape. While the game draws no HUD split (title,
 file select, cinematics, game over) the whole 224 lines fit the window's height instead.
 
-Over the playfield the overlay views draw their own HUD (`ui/hud_overlay.*`) from what the game's
-HUD shows (`game/hud_state.*`, the rules of `HandleHUDTilemap_PausedAndRunning`): energy as two
-seven-segment digits beside the tanks (full ones lit, the auto-reserve bar under them, lit while the
-reserve holds energy), then missiles, supers and power bombs once their maximum is not zero, grapple
-and x-ray once equipped (the game draws those icons at pickup and at load, so after the debug
-menu's equip only ours shows them), the selected one outlined. The minimap top right is the game's own, lifted
-from columns 208-247 of lines 8-31 of the frame. Shapes are sized in game pixels and drawn at the
-window's resolution.
+Over the playfield the overlay views lay the game's own HUD pieces (`ui/hud_overlay.*`), lifted
+from the frame's HUD strip, lines 8-30 (line 31 is cut: the interrupt hands it to the room partway
+along). `game/hud_layout.*` names the pieces from the HUD tilemap: the energy block (tanks, ENERGY
+and AUTO, columns 1-9), each icon slot the game has drawn (missiles, supers, power bombs, grapple,
+x-ray: a slot holding a tile other than the blank `$0F`, the rule of `Write2x2TileIconToHUDTilemap`),
+and the minimap. Each piece is trimmed to its drawn pixels; the pieces sit left to right along the
+top, the minimap top right, and the strip's black backdrop is a translucent shade. So digits, counts,
+the selection box and the minimap are exactly the game's, scaled like the playfield.
 
 ## Position in the room
 

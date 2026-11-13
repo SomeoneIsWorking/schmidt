@@ -4,8 +4,8 @@
 #include <snesport/machine.h>
 
 namespace schmidt {
-// Gives Samus every item, beam and tank by writing the equipment words the item pickup PLMs
-// write ($84:88F3 and the tank instructions after it).
+// Gives Samus every item, beam, tank and expansion by writing the words the item pickup PLMs
+// write ($84:88F3 and the tank instructions after it), with their HUD icons.
 class DebugEquipment final {
   public:
 	static void Apply(snesport::Machine &machine);

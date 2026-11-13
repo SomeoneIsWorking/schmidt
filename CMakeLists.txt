@@ -11,7 +11,7 @@ find_package(SDL3 3.4 REQUIRED CONFIG)
 add_executable(schmidt
 	src/app/main.cpp
 	src/config/config.cpp
-	src/game/hud_state.cpp
+	src/game/hud_layout.cpp
 	src/game/room_catalog.cpp
 	src/game/room_names.cpp
 	src/host/audio_output.cpp

@@ -1,7 +1,7 @@
 #include "session/session.h"
 
 #include "game/guest_ram.h"
-#include "game/hud_state.h"
+#include "game/hud_layout.h"
 #include "game/room_names.h"
 #include "mods/debug_equipment.h"
 #include "mods/fast_elevators.h"
@@ -279,9 +279,9 @@ void Session::Present(bool capture) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
 	bool split = guest::DrawsHudSplit(_machine);
-	std::optional<HudState> hud;
+	std::optional<HudLayout> hud;
 	if (split && DropsHudStrip(_aspect)) {
-		hud = HudState::Read(_machine);
+		hud = HudLayout::Read(_machine);
 	}
 	_video.Draw(_frame, LinesShown(_aspect, split), hud, overlay);
 	if (_capture && capture) {

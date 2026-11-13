@@ -20,7 +20,7 @@ modules never see each other; `session` wires them.
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
 - `src/game/guest_ram.h` — Super Metroid's data banks, game states and state predicates over the generated labels.
 - `src/game/guest_labels.txt` — the decomp labels schmidt reads; generated into `game/guest_labels.h` by snesport's `tools/guest_labels.py`.
-- `src/game/hud_state.*` — what the game's HUD shows (energy, tanks, ammo, selected item), read from WRAM (`docs/widescreen.md`).
+- `src/game/hud_layout.*` — the game's HUD as pieces of its tilemap (energy block, drawn icon slots, minimap) and the icon slots' ROM tiles (`docs/widescreen.md`).
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
 - `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/debug_equipment.*` — debug menu entry giving Samus every item, beam and tank (`docs/mods.md`).
@@ -30,7 +30,7 @@ modules never see each other; `session` wires them.
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
 - `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
-- `src/ui/hud_overlay.*` — the overlay views' HUD drawn as shapes over the playfield, and the game's minimap (`docs/widescreen.md`).
+- `src/ui/hud_overlay.*` — the overlay views' HUD: the game's own HUD pieces from the frame, laid over the playfield (`docs/widescreen.md`).
 - `src/ui/options_menu.*` — the F2 options menu: the aspect, applied live.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).

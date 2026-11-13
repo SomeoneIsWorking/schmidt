@@ -57,9 +57,11 @@ was left, so a script backs out with escape before picking an area.
 (`$84:88F3` and the tank instructions after it): equipped and collected items `$F32F`,
 collected beams `$100F`, energy 1499 of 1499, reserve 400 on auto. Beams are collected, not
 equipped, since equipping one also reloads its tiles and palette (pick them on the pause
-screen); missiles, supers and power bombs are not given, since their pickup also draws the HUD
-icon. Check: after the pick, the frame's WRAM reads `$09A2 = $09A4 = $F32F` and the HUD shows 14
-tanks.
+screen). Missiles, supers and power bombs are filled to every expansion's worth (230, 50, 50), and
+the missile, super, power bomb, grapple and x-ray icons are drawn into the HUD tilemap as
+`AddMissilesToHUDTilemap` and `Write2x2TileIconToHUDTilemap` (`$80:99CF-$9A78`) draw them, over a
+blank slot only. Check: after the pick, the frame's WRAM reads `$09A2 = $09A4 = $F32F` and the HUD
+shows 14 tanks, 230 missiles, 50 supers, 50 power bombs and the grapple and x-ray icons.
 
 `RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
 frame in game state 8 (`$82:8B44`): `DoorPointer` = the entry door, `DoorTransitionFunction` =

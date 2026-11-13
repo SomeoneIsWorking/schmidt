@@ -115,5 +115,5 @@ frame-exact and refuses one from another program image. The real-time walk is wi
 ### S014
 
 Plan 0007, `docs/widescreen.md`: `16:9-overlay`, `14:9-overlay` and `16:9-fill` looked at in
-gameplay, a door and the pause map; the host HUD matches the game's energy, tanks, reserve and
-minimap on the same frames. Ammo counts and the fill view in a vertical shaft are not yet checked.
+gameplay, a door and the pause map; the overlay HUD is the game's own pieces and matches the native
+HUD on the same frames, ammo counts, selection and a shot included.

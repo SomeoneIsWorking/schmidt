@@ -3,6 +3,7 @@
 #include <snesport/machine.h>
 
 #include <algorithm>
+#include <cstring>
 #include <stdexcept>
 #include <string>
 
@@ -19,12 +20,8 @@ inline constexpr float kTextScale = 2.0F;
 inline constexpr float kTextMargin = 8.0F;
 inline constexpr float kLineGap = 1.0F;
 inline constexpr Uint8 kOverlayShade = 210;
-// the game's minimap in its HUD strip: columns 208-247 of lines 8-31
-inline constexpr int kMinimapColumn = 208;
-inline constexpr int kMinimapLine = 8;
-inline constexpr int kMinimapColumns = 40;
-inline constexpr int kMinimapLines = 24;
 inline constexpr int kCoreColumnsPerColumn = 2;
+inline constexpr int kBytesPerPixel = 4;
 
 int LogicalWidth(int margin) {
 	return kNativeLogicalWidth * snesport::WideFrameWidth(margin) / snesport::kFrameWidth;
@@ -49,6 +46,8 @@ VideoOutput::VideoOutput(bool hidden, int margin, PictureLines shaped) {
 		ThrowSdl("cannot create the window");
 	}
 	SDL_SetRenderVSync(_renderer, hidden ? 0 : 1);
+	_hud = std::make_unique<HudOverlay>(_renderer);
+	_hudStrip.resize(std::size_t{kNativeColumns} * HudLayout::kLines);
 	SetView(margin, shaped);
 }
 
@@ -77,9 +76,9 @@ VideoOutput::~VideoOutput() {
 	SDL_DestroyWindow(_window);
 }
 
-void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudState> &hud,
+void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudLayout> &hud,
 					   std::span<const std::string> overlay) {
-	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * 4)) {
+	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * kBytesPerPixel)) {
 		ThrowSdl("cannot upload the frame");
 	}
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
@@ -94,10 +93,18 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, c
 	SDL_RenderTexture(_renderer, _texture, &source, &target);
 	if (hud) {
 		SDL_FPoint unit{target.w * kCoreColumnsPerColumn / static_cast<float>(_frameWidth), target.h / static_cast<float>(shown.Count)};
-		SDL_FRect minimap{static_cast<float>(kCoreColumnsPerColumn * (_margin + kMinimapColumn)),
-						  static_cast<float>(kFirstVisibleRow + (kRowsPerLine * kMinimapLine)), kCoreColumnsPerColumn * kMinimapColumns,
-						  kRowsPerLine * kMinimapLines};
-		_hud.Draw(_renderer, *hud, target, unit, _texture, minimap);
+		// the native 256 columns of the HUD's lines, one core pixel per game pixel
+		for (int line = 0; line < HudLayout::kLines; line++) {
+			int rowNumber = kFirstVisibleRow + (kRowsPerLine * (HudLayout::kFirstLine + line));
+			auto row = static_cast<std::size_t>(rowNumber);
+			for (int column = 0; column < kNativeColumns; column++) {
+				int coreColumn = kCoreColumnsPerColumn * (_margin + column);
+				auto core = static_cast<std::size_t>(coreColumn);
+				std::memcpy(&_hudStrip[(static_cast<std::size_t>(line) * kNativeColumns) + static_cast<std::size_t>(column)],
+							&xrgb[((row * static_cast<std::size_t>(_frameWidth)) + core) * kBytesPerPixel], kBytesPerPixel);
+			}
+		}
+		_hud->Draw(_hudStrip, *hud, target, unit);
 	}
 	if (overlay.empty()) {
 		return;
