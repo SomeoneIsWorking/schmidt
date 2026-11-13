@@ -62,15 +62,16 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S009
 
-Partial (plan 0003, `docs/mods.md`): `--wide-rooms`, an optional mod, widens 49 of the 88 rooms
-with a screen that looks like the whole room (1x1 rooms, and lone screens behind hidden ones),
-and the rest are reported with their reasons. In Construction Zone, breaking the shot-block floor fires the moved
-scroll PLM, which opens the hidden lower screen in the widened layout at 4:3 and 16:9 (frames
-looked at), and in Brinstar Reserve Tank Room the hidden screen opens sideways into the 16:9
-margin. In the Green Brinstar Beetom Room at 16:9, with scripted input
-and the frames looked at, both doors lead out and back in, the camera scrolls across both
-screens, and the pit and Beetoms sit centred. The other 38 rooms have not been looked at yet.
-Known: the map marks the tile right of a widened room explored.
+Partial (plan 0003, `docs/mods.md`): `--wide-rooms`, an optional mod, widens 86 of the 88 rooms
+with a screen that looks like the whole room (1x1 rooms, and lone screens behind hidden ones);
+Statues Room and Ceres Ridley's Room stay native, their statues and boss placed by positions in
+code. A wide-rooms warp scan of all 261 rooms shows each widened room drawn whole, and the map
+keeps each at its one tile. Walked with scripted input and the frames looked at: in Construction
+Zone and Brinstar Reserve Tank Room the scroll PLMs open the hidden screens; in the Green
+Brinstar Beetom Room both doors lead out and back in; Homing Geemer Room walks door to door;
+Bomb Torizo wakes at the statue on the new right wall, and its escape state puts the escape
+block and the waiting etecoon there; Oasis entered from Toilet Bowl opens all four screens and
+unlocks Samus. Not yet: the real-time walk by the player, and the warp placement in Yoink Room.
 
 ### S007
 

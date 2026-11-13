@@ -185,8 +185,11 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
   - the scroll table;
   - the lists of the scroll PLMs `$B703` and `$B707`: (screen, value) pairs ended by bit 7,
     `$84:8B55`;
-  - door code on the way in that only stores immediates into `Scrolls`. It is rewritten as
-    `PHP; SEP #$20; LDA #v : STA $7E:CD20+i ...; PLP; RTS`.
+  - door code on the way in that stores immediates into `Scrolls` (`WideRoomCode`,
+    `src/mods/wide_room_code.*`; `Execute_Door_ASM` `$8F:E8A5` enters it with 16-bit registers).
+    It is rewritten as `PHP; SEP #$20; LDA #v : STA $7E:CD20+i ...; PLP; RTS`. Code that goes
+    on to a Samus command (`LDA #n; JSL $90:F084; RTS`, Oasis's entry from Toilet Bowl unlocks
+    her) ends in `JMP` to that tail instead of `RTS`.
 - **Positions.**
   - PLMs and the enemy population move by the block map.
   - Door entries get the new cap x and screen x, the right half for a right-wall door of a
@@ -194,16 +197,42 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
   - Load-station entries (`$80:C4B5`, one list per area, read by `$80:C437`) of a widened room
     put Samus at her old x through the block map, with the camera as far left of her as before,
     kept inside the room.
+  - Positions the game's code carries instead of room data move by the block map too: the
+    block x of each `Spawn_Hardcoded_PLM` (`$84:83D7`) call in room setup code (Bomb Torizo
+    Room's escape setup `$8F:91B2` spawns the critters escape block in the right wall), and the
+    start x an enemy's initialisation takes from a table, ignoring the population: Bomb Torizo
+    (`$AA:C95F`, by area) and the escape etecoons (`$B3:E718`, by parameter 1). A position in
+    code serves one room.
+
+Room setup and main code is accepted when it is empty, made of those PLM spawns, or one of the
+routines known to read no room position: the scrolling sky ocean HDMA and tilemap rows
+(`$8F:91CE`, `$8F:C11B`, which the 8-screen-wide ocean rooms also run) and the escape's
+explosions on random tiles in view with an earthquake (`$8F:C124`).
 
 A room is left native, and reported once at load with its reason, when:
 
 - a floor, ceiling or elevator door is right of every interior column of a widened screen;
-- door code on the way in does more than store scrolls, or room setup or main code is not an
-  RTS;
+- door code on the way in does more than store scrolls and end in a Samus command, or room
+  setup or main code is not known to read no room position;
 - its PLM or enemy list is shared with a native room;
 - it would have more than the 50 screens `Scrolls` holds.
 
-The report reads: widened 83 of 88 rooms with a screen that looks like the whole room.
+The report reads: widened 86 of 88 rooms with a screen that looks like the whole room. The two
+left native, for room code, are boss arenas laid out by absolute positions in code. Statues Room
+`$A66A`: the statues are enemy projectiles placed by immediates and the eye table `$86:B90E`
+(x `$68-$9E`; the base decoration is a sprite about 120 px wide), drawn over level data the
+seam would split. Ceres Ridley's Room `$E0B5`: Ridley's flight is
+bounded by x `$28-$E0` and steered to fixed points in bank `$A6`, and the getaway turns the room
+into mode 7 with a fixed origin.
+
+Room code check (`--wide-rooms --aspect 16:9`): Homing Geemer Room (F1, Crateria, room 17)
+walks from the left door to the right one, the two ladders and the Geemer where the native room
+has them, one screen apart. Bomb Torizo Room (room 21): the statue stands at the new right wall,
+and shooting the orb and taking the bombs wakes Bomb Torizo there (enemy 0 at x 475, 219
+native). In its escape state (a slot A save with event `$0E` set, then the same warp) the escape
+block crumbles at row 10 of the new right wall, with the waiting etecoon beside it at x 488 (232
+native). Oasis (Maridia 27), entered by falling from Toilet Bowl (Maridia 24): `Scrolls` reads
+2,2,2,2 for its two widened screens and Samus's handlers are `$E695/$E725`, unlocked.
 
 Elevator check: Green Brinstar Elevator Room `$9938` with `--wide-rooms`; walk onto the elevator
 at x 128, ride down to Green Brinstar Main Shaft and back up. Samus arrives on the platform at x

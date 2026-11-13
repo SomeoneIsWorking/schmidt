@@ -92,6 +92,7 @@ inline constexpr std::uint8_t kPlp = 0x28;
 inline constexpr std::uint8_t kSep = 0xE2;
 inline constexpr std::uint8_t kLdaImmediate = 0xA9;
 inline constexpr std::uint8_t kStaLong = 0x8F;
+inline constexpr std::uint8_t kJmpAbsolute = 0x4C;
 inline constexpr std::uint8_t kAccumulator8 = 0x20;
 inline constexpr int kDoorBlockType = 0x9;
 
@@ -325,6 +326,8 @@ class Widener final {
 	std::map<std::pair<std::uint16_t, std::uint16_t>, std::uint16_t> _movedScrolls;
 	std::map<std::pair<std::uint16_t, std::uint16_t>, std::uint16_t> _movedScrollLists;
 	std::map<std::pair<std::uint16_t, std::uint16_t>, std::uint16_t> _movedDoorCode;
+	// file offset to the room the position was moved for
+	std::map<std::size_t, std::uint16_t> _movedCodePositions;
 	std::set<std::uint16_t> _shiftedPlmLists;
 	std::set<std::uint16_t> _shiftedEnemyLists;
 	std::size_t _levelDataEnd = kOriginalSize;
@@ -446,8 +449,8 @@ class Widener final {
 			}
 		}
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
-			if (!_code.IsEmpty(_rom.Word(kRoomBank, state + kStateSetupCode)) ||
-				!_code.IsEmpty(_rom.Word(kRoomBank, state + kStateMainCode))) {
+			if (!_code.ReadRoomCode(_rom.Word(kRoomBank, state + kStateSetupCode)) ||
+				!_code.ReadRoomCode(_rom.Word(kRoomBank, state + kStateMainCode))) {
 				return "room code";
 			}
 		}
@@ -526,7 +529,16 @@ class Widener final {
 			MoveLevelData(room, state, layout);
 			MoveScrolls(room, state, layout);
 			ShiftPlms(room, _rom.Word(kRoomBank, state + kStatePlms), layout);
-			ShiftEnemies(_rom.Word(kRoomBank, state + kStateEnemies), layout);
+			ShiftEnemies(room, _rom.Word(kRoomBank, state + kStateEnemies), layout);
+			for (std::uint16_t code : {_rom.Word(kRoomBank, state + kStateSetupCode), _rom.Word(kRoomBank, state + kStateMainCode)}) {
+				std::optional<std::vector<WideRoomCode::Position>> positions = _code.ReadRoomCode(code);
+				if (!positions) {
+					throw std::logic_error(std::format("room code ${:04X} was refused but its room is widened", code));
+				}
+				for (WideRoomCode::Position position : *positions) {
+					MoveCodePosition(room, position, layout);
+				}
+			}
 		}
 		ShiftLoadStations(room, layout);
 		for (std::uint16_t door : room.Entries) {
@@ -693,36 +705,62 @@ class Widener final {
 		return moved->second;
 	}
 
-	// the same stores at the widened screen indices, in 8-bit mode, flags restored
+	// the same stores at the widened screen indices, in 8-bit mode, flags restored, then the tail
 	std::uint16_t MoveScrollCode(const Room &room, std::uint16_t code, const Layout &layout) {
 		auto [moved, added] = _movedDoorCode.try_emplace(std::pair{room.Header, code});
 		if (!added) {
 			return moved->second;
 		}
 		std::vector<std::uint8_t> wide{kPhp, kSep, kAccumulator8};
-		std::optional<std::vector<WideRoomCode::ScrollWrite>> writes = _code.ReadDoorCode(code);
-		if (!writes) {
+		std::optional<WideRoomCode::DoorCode> door = _code.ReadDoorCode(code);
+		if (!door) {
 			throw std::logic_error(std::format("door code ${:04X} was accepted but is not scroll stores", code));
 		}
-		for (WideRoomCode::ScrollWrite write : *writes) {
+		for (WideRoomCode::ScrollWrite write : door->Writes) {
 			for (int target : layout.ScreenIndices(write.Index)) {
 				auto address = static_cast<std::uint16_t>(kScrollsAddress + target);
 				wide.insert(wide.end(), {kLdaImmediate, write.Value, kStaLong, static_cast<std::uint8_t>(address),
 										 static_cast<std::uint8_t>(address >> 8), kWramBank});
 			}
 		}
-		wide.insert(wide.end(), {kPlp, kRts});
+		wide.push_back(kPlp);
+		if (door->Tail) {
+			wide.insert(wide.end(), {kJmpAbsolute, static_cast<std::uint8_t>(*door->Tail), static_cast<std::uint8_t>(*door->Tail >> 8)});
+		} else {
+			wide.push_back(kRts);
+		}
 		moved->second = AllocateInRoomBank(wide);
 		return moved->second;
 	}
 
 	// enemy entry: enemy, x, y, then its parameters
-	void ShiftEnemies(std::uint16_t list, const Layout &layout) {
+	void ShiftEnemies(const Room &room, std::uint16_t list, const Layout &layout) {
 		if (!_shiftedEnemyLists.insert(list).second) {
 			return;
 		}
 		for (std::uint16_t entry : EnemyEntries(_rom, list)) {
 			PutWord(kEnemyBank, entry + 2, static_cast<std::uint16_t>(layout.PixelX(_rom.Word(kEnemyBank, entry + 2))));
+			std::optional<WideRoomCode::Position> start = _code.EnemyStart(entry, room.Area);
+			if (start) {
+				MoveCodePosition(room, *start, layout);
+			}
+		}
+	}
+
+	// a position in code serves one room; a second room reading it would need it unmoved
+	void MoveCodePosition(const Room &room, WideRoomCode::Position position, const Layout &layout) {
+		auto [owner, added] = _movedCodePositions.try_emplace(LoRom::Offset(position.Bank, position.Address), room.Header);
+		if (owner->second != room.Header) {
+			throw std::logic_error(std::format("${:02X}:{:04X} is a position in code for rooms ${:04X} and ${:04X}", position.Bank,
+											   position.Address, owner->second, room.Header));
+		}
+		if (!added) {
+			return;
+		}
+		if (position.Block) {
+			Put(position.Bank, position.Address, static_cast<std::uint8_t>(layout.BlockX(_rom.Byte(position.Bank, position.Address))));
+		} else {
+			PutWord(position.Bank, position.Address, static_cast<std::uint16_t>(layout.PixelX(_rom.Word(position.Bank, position.Address))));
 		}
 	}
 

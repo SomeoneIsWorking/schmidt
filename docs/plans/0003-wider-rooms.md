@@ -53,11 +53,14 @@ Phase 1 is done for the Green Brinstar Beetom Room (`docs/mods.md`, check there)
 now "widen screen column c" and covers the rooms that only look like one screen: 49 of 88
 candidate rooms are widened. Save rooms are widened too: their load-station entries move with
 the station, and rooms with floor, ceiling or elevator doors take a seam right of those doors
-(83 of 88). Left native: 4 with room code and 1 whose door code does more than set scrolls. A scroll PLM opening a hidden screen works in play, downward in Construction Zone and sideways
+(83 of 88). Room code that reads no room position, positions carried in code, and door code
+ending in a Samus command take Homing Geemer Room, Bomb Torizo Room and Oasis (86 of 88). A scroll PLM opening a hidden screen works in play, downward in Construction Zone and sideways
 into the 16:9 margin in Brinstar Reserve Tank Room (`docs/mods.md`). A wide-rooms warp scan of
 all 261 rooms shows every widened room drawn whole, with no repeated objects; it found and fixed
-a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. The map keeps each widened room at its one tile (`WideRoomMap`). Open: the 4 rooms with room
-code, Oasis `$D48E`, and the Yoink Room warp placement.
+a boss room's pending enemy BG2 upload that overwrote the next room's layer 2. The map keeps each widened room at its one tile (`WideRoomMap`). Open: the Yoink Room warp
+placement. Statues Room and Ceres Ridley's Room stay native: their statues and boss are placed
+and steered by absolute positions in code (`docs/mods.md`); widening them means rewriting that
+code, which waits on the user.
 
 ## Rooms that look like one screen
 
