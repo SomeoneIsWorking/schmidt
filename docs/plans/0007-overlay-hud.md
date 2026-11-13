@@ -48,3 +48,6 @@ UI-overlay 16:9 separate." An optional mode, off unless asked for.
   `ui/hud_overlay.*`; the user chose the game's style over drawn shapes, 2026-11-13). Checked
   against the native HUD on the same frames after the debug equip: 14 tanks, AUTO, 230 missiles,
   50 supers, 50 power bombs, missiles selected and 229 after a shot.
+- 16:9-fill in vertical shafts: Toilet Bowl scrolls cleanly from camera y 0 to 2335 (Samus is hidden
+  in the tube by the game itself); in Crab Shaft the crabs show partly at the cut top and bottom
+  edges, which is what cutting 27 lines costs.
