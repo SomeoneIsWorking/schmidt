@@ -45,20 +45,20 @@ WorldPoint Locate(const snesport::Machine &machine, const snesport::MarginPixel 
 }
 
 bool InsideRoom(const snesport::Machine &machine, WorldPoint point) {
-	int width = machine.PeekWord(guest::kRoomWidthBlocks) * kBlockPixels;
-	int height = machine.PeekWord(guest::kRoomHeightBlocks) * kBlockPixels;
+	int width = machine.PeekWord(guest::label::RoomWidthBlocks) * kBlockPixels;
+	int height = machine.PeekWord(guest::label::RoomHeightBlocks) * kBlockPixels;
 	return point.X >= 0 && point.Y >= 0 && point.X < width && point.Y < height;
 }
 
 // a red screen is hidden from the camera until the room's scroll PLMs open it
 bool OnShownScreen(const snesport::Machine &machine, WorldPoint point) {
-	int index = (point.Y / kScreenPixels) * machine.PeekWord(guest::kRoomWidthScrolls) + point.X / kScreenPixels;
-	return machine.Peek(guest::kScrolls + static_cast<std::uint32_t>(index)) != guest::kScrollRed;
+	int index = (point.Y / kScreenPixels) * machine.PeekWord(guest::label::RoomWidthScrolls) + point.X / kScreenPixels;
+	return machine.Peek(guest::label::Scrolls + static_cast<std::uint32_t>(index)) != guest::kScrollRed;
 }
 
 // the tilemap word the game would have streamed for this point of a level-data layer
 int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPoint point) {
-	int widthBlocks = machine.PeekWord(guest::kRoomWidthBlocks);
+	int widthBlocks = machine.PeekWord(guest::label::RoomWidthBlocks);
 	int index = (point.Y / kBlockPixels) * widthBlocks + point.X / kBlockPixels;
 	std::uint16_t block = machine.PeekWord(layerData + static_cast<std::uint32_t>(index) * 2);
 	bool flipX = (block & kBlockFlipX) != 0;
@@ -66,7 +66,7 @@ int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPo
 	int column = ((point.X / 8) & 1) ^ (flipX ? 1 : 0);
 	int row = ((point.Y / 8) & 1) ^ (flipY ? 1 : 0);
 	std::uint32_t entry =
-		guest::kTileTable + static_cast<std::uint32_t>(block & kBlockNumber) * 8 + static_cast<std::uint32_t>(row * 2 + column) * 2;
+		guest::label::TileTable + static_cast<std::uint32_t>(block & kBlockNumber) * 8 + static_cast<std::uint32_t>(row * 2 + column) * 2;
 	std::uint16_t tile = machine.PeekWord(entry);
 	if (flipX) {
 		tile ^= kTileFlipX;
@@ -86,23 +86,23 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 		return snesport::kMarginTransparent;
 	}
 	// the matte: layer 1's position on this column decides whether the camera may show it, for every layer
-	WorldPoint column{static_cast<std::int16_t>(_machine.PeekWord(guest::kLayer1XPosition)) + pixel.ScreenX,
-					  static_cast<std::int16_t>(_machine.PeekWord(guest::kLayer1YPosition)) + pixel.Line};
+	WorldPoint column{static_cast<std::int16_t>(_machine.PeekWord(guest::label::Layer1XPosition)) + pixel.ScreenX,
+					  static_cast<std::int16_t>(_machine.PeekWord(guest::label::Layer1YPosition)) + pixel.Line};
 	if (!InsideRoom(_machine, column) || !OnShownScreen(_machine, column)) {
 		return snesport::kMarginTransparent;
 	}
 	if (pixel.Layer == kLayer1) {
-		WorldPoint layer1 =
-			Locate(_machine, pixel, guest::kLayer1XPosition, guest::kLayer1YPosition, guest::kBg1XOffset, guest::kBg1YOffset);
-		return InsideRoom(_machine, layer1) ? LevelTile(_machine, guest::kLevelData, layer1) : snesport::kMarginTransparent;
+		WorldPoint layer1 = Locate(_machine, pixel, guest::label::Layer1XPosition, guest::label::Layer1YPosition, guest::label::BG1XOffset,
+								   guest::label::BG1YOffset);
+		return InsideRoom(_machine, layer1) ? LevelTile(_machine, guest::label::LevelData, layer1) : snesport::kMarginTransparent;
 	}
 	if (pixel.Layer == kLayer2) {
-		if ((_machine.Peek(guest::kLayer2ScrollX) & 1) != 0) {
+		if ((_machine.Peek(guest::label::Layer2ScrollX) & 1) != 0) {
 			return snesport::kMarginTileFromVram;
 		}
-		WorldPoint layer2 =
-			Locate(_machine, pixel, guest::kLayer2XPosition, guest::kLayer2YPosition, guest::kBg2XOffset, guest::kBg2YOffset);
-		return InsideRoom(_machine, layer2) ? LevelTile(_machine, guest::kCustomBackground, layer2) : snesport::kMarginTransparent;
+		WorldPoint layer2 = Locate(_machine, pixel, guest::label::Layer2XPosition, guest::label::Layer2YPosition, guest::label::BG2XOffset,
+								   guest::label::BG2YOffset);
+		return InsideRoom(_machine, layer2) ? LevelTile(_machine, guest::label::CustomBackground, layer2) : snesport::kMarginTransparent;
 	}
 	if (pixel.Layer == kLayer3 && pixel.TilemapAddress >= kHudPageFirst && pixel.TilemapAddress < kHudPageEnd) {
 		return snesport::kMarginTransparent;

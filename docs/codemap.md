@@ -18,7 +18,8 @@ modules never see each other; `session` wires them.
 - `src/save/autosave.*` — machine snapshot at each room entry, resumed from the boot prompt (`docs/saves.md`).
 - `src/save/player_settings.*` — the options menu's choices kept in `settings.json` beside the save (`docs/widescreen.md`).
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).
-- `src/game/guest_ram.h` — Super Metroid's WRAM addresses and game states, by disassembly label.
+- `src/game/guest_ram.h` — Super Metroid's data banks, game states and state predicates over the generated labels.
+- `src/game/guest_labels.txt` — the decomp labels schmidt reads; generated into `game/guest_labels.h` by snesport's `tools/guest_labels.py`.
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
 - `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/debug_equipment.*` — debug menu entry giving Samus every item, beam and tank (`docs/mods.md`).
@@ -43,4 +44,6 @@ modules never see each other; `session` wires them.
 - `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon.
 - `tools/schmidt_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
   `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths;
-  `oracle.py` — oracle checkout, build and frame/WRAM/DSP voice compare; `png.py` — PNG and PPM reading.
+  `oracle.py` — oracle checkout, build and frame/WRAM/DSP voice compare; `png.py` — PNG and PPM reading;
+  `decomp_symbols.py` —
+  assembles the decomp from the ROM, proves it byte-exact and exports `decomp/symbols/sm_ntsc.sym`.

@@ -26,8 +26,8 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 			return false;
 		}
 		// the scan judges rooms, not survival: every warp starts with every energy tank full
-		machine.PokeWord(guest::kMaxEnergy, guest::kAllEnergyTanks);
-		machine.PokeWord(guest::kEnergy, guest::kAllEnergyTanks);
+		machine.PokeWord(guest::label::MaxEnergy, guest::kAllEnergyTanks);
+		machine.PokeWord(guest::label::Energy, guest::kAllEnergyTanks);
 		_warp.Request(_rooms.Rooms()[_next]);
 		_inFlight = true;
 		_arrived = false;
@@ -35,7 +35,8 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 		return false;
 	}
 	const Room &room = _rooms.Rooms()[_next];
-	if (!_arrived && guest::InMainGameplay(machine) && machine.PeekWord(guest::kRoomPointer) == room.Header && frame > _requestedAt + 1) {
+	if (!_arrived && guest::InMainGameplay(machine) && machine.PeekWord(guest::label::RoomPointer) == room.Header &&
+		frame > _requestedAt + 1) {
 		_arrived = true;
 		_arrivedAt = frame;
 	}
@@ -51,10 +52,10 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 }
 
 void WarpScan::Judge(const snesport::Machine &machine, const Room &room, std::uint64_t frame) {
-	std::uint8_t state = machine.Peek(guest::kGameState);
-	std::uint16_t inRoom = machine.PeekWord(guest::kRoomPointer);
-	auto x = static_cast<std::int16_t>(machine.PeekWord(guest::kSamusXPosition));
-	auto y = static_cast<std::int16_t>(machine.PeekWord(guest::kSamusYPosition));
+	std::uint8_t state = machine.Peek(guest::label::GameState);
+	std::uint16_t inRoom = machine.PeekWord(guest::label::RoomPointer);
+	auto x = static_cast<std::int16_t>(machine.PeekWord(guest::label::SamusXPosition));
+	auto y = static_cast<std::int16_t>(machine.PeekWord(guest::label::SamusYPosition));
 	std::string where =
 		std::format("{} {} ${:04X} {} (frame {})", RoomCatalog::AreaName(room.Area), room.Index, room.Header, room.Name, frame);
 	lucent::info("scan", "room {}", where);

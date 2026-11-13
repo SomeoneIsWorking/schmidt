@@ -4,8 +4,15 @@ Widescreen Super Metroid on `shared/snesport` (`../../shared/snesport`). Plan:
 docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 
 - `env-assets/` (gitignored) holds the ROM drop-in `super-metroid.sfc` (a link to the player's
-  file is fine) and the prior-art reference copies. Nothing in it is copied into source; see
-  docs/prior-art.md for licences.
+  file is fine).
+- `decomp/` is the submodule SomeoneIsWorking/sm_disassembly, our fork of
+  InsaneFirebat/sm_disassembly (0BSD), pinned by revision. It holds the RE: labels, RAM notes,
+  `docs/prior-art.md` (sources and licences) and `docs/re-frontier.md`. Guest addresses come
+  from its `symbols/sm_ntsc.sym`: `src/game/guest_labels.txt` names the labels schmidt reads and
+  the build generates `game/guest_labels.h` from them with snesport's `tools/guest_labels.py`. A
+  new address is a label in the fork first. After changing the fork's asm, `uv run --frozen
+  python tools/decomp_symbols.py` assembles it from the ROM (asar 1.81, built under
+  `~/dev/asar-1.81` on first use), fails unless the image equals the ROM, and rewrites the map.
 - The only accepted ROM is Super Metroid (Japan, USA) (En,Ja), sha256 `12b77c4b…ca72`
   (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
   addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.

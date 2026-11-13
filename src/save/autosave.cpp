@@ -60,18 +60,18 @@ void Autosave::Resume(snesport::Machine &machine) {
 	}
 	machine.LoadState(std::span(_loaded).subspan(kStateOffset));
 	lucent::info("autosave", "resumed in {}", RoomName(RoomAt(_loaded)));
-	_gameState = machine.Peek(guest::kGameState);
+	_gameState = machine.Peek(guest::label::GameState);
 	_loaded.clear();
 }
 
 void Autosave::AfterFrame(const snesport::Machine &machine) {
-	std::uint8_t state = machine.Peek(guest::kGameState);
+	std::uint8_t state = machine.Peek(guest::label::GameState);
 	bool entered = _gameState == guest::kStateDoorTransition && state == guest::kStateMainGameplay;
 	_gameState = state;
 	if (!entered) {
 		return;
 	}
-	std::uint16_t room = machine.PeekWord(guest::kRoomPointer);
+	std::uint16_t room = machine.PeekWord(guest::label::RoomPointer);
 	std::vector<std::uint8_t> machineState = machine.SaveState();
 	std::string bytes(kMagic);
 	bytes.append(reinterpret_cast<const char *>(_program.data()), _program.size());

@@ -183,7 +183,7 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
   Columns right of a widened screen move 16 blocks per widened column. The result is recompressed into the fourth megabyte the image is expanded to
   (banks `$E0-$FF`).
 - **Room header.** The header's width grows by one per widened column.
-- **Scroll data.** The new copies go in bank `$8F`'s free space from `$E99A`, and every screen
+- **Scroll data.** The new copies go in bank `$8F`'s free space from `Freespace_Bank8F_E99B`, and every screen
   index is remapped, a widened screen to both of its halves:
   - the scroll table;
   - the lists of the scroll PLMs `$B703` and `$B707`: (screen, value) pairs ended by bit 7,
@@ -274,7 +274,7 @@ Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, G
 Main Shaft `$9AD9`), and walking back in through the left door works too. In the Brinstar
 Reserve Tank Room (`$9C07`, 2x1 with screen 1 hidden), the game loads a room 48 blocks wide.
 `Scrolls` reads blue, blue, red, so the matte keeps the hidden screen black. The scroll PLM is
-at block (30,11), with its list moved to `$8F:E9B4`.
+at block (30,11), with its list moved to `$8F:E9E4`.
 
 A scroll PLM opening a hidden screen in play: Construction Zone (`$9F11`, 1x2, the lower screen
 hidden), F1, Brinstar, room 15. Samus enters through the left door, jumps onto the row-8 ledge

@@ -15,16 +15,16 @@ inline constexpr std::uint16_t kReserveAuto = 1;
 } // namespace
 
 void DebugEquipment::Apply(snesport::Machine &machine) {
-	machine.PokeWord(guest::kEquippedItems, kAllItems);
-	machine.PokeWord(guest::kCollectedItems, kAllItems);
+	machine.PokeWord(guest::label::EquippedItems, kAllItems);
+	machine.PokeWord(guest::label::CollectedItems, kAllItems);
 	// equipping a beam also reloads its tiles and palette, so beams are only collected
-	machine.PokeWord(guest::kCollectedBeams, kAllBeams);
-	machine.PokeWord(guest::kMaxEnergy, guest::kAllEnergyTanks);
-	machine.PokeWord(guest::kEnergy, guest::kAllEnergyTanks);
-	machine.PokeWord(guest::kMaxReserveEnergy, kAllReserveEnergy);
-	machine.PokeWord(guest::kReserveEnergy, kAllReserveEnergy);
-	if (machine.PeekWord(guest::kReserveTankMode) == 0) {
-		machine.PokeWord(guest::kReserveTankMode, kReserveAuto);
+	machine.PokeWord(guest::label::CollectedBeams, kAllBeams);
+	machine.PokeWord(guest::label::MaxEnergy, guest::kAllEnergyTanks);
+	machine.PokeWord(guest::label::Energy, guest::kAllEnergyTanks);
+	machine.PokeWord(guest::label::MaxReserveEnergy, kAllReserveEnergy);
+	machine.PokeWord(guest::label::ReserveEnergy, kAllReserveEnergy);
+	if (machine.PeekWord(guest::label::ReserveTankMode) == 0) {
+		machine.PokeWord(guest::label::ReserveTankMode, kReserveAuto);
 	}
 }
 } // namespace schmidt

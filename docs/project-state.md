@@ -1,5 +1,10 @@
 # Project state
 
+## Decomp
+
+`decomp/`: SomeoneIsWorking/sm_disassembly, our fork of InsaneFirebat/sm_disassembly (0BSD),
+byte-exact against the player's ROM; guest addresses come from its symbol map (plan 0008).
+
 ## Comparison baseline
 
 Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).

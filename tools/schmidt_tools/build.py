@@ -30,9 +30,21 @@ def _lakesnes_config_dir() -> str:
     return out.stdout.strip().splitlines()[-1]
 
 
+def _generate_guest_labels(purpose: str) -> None:
+    tool = paths.SNESPORT / "tools" / "guest_labels.py"
+    subprocess.run(
+        ["uv", "run", "--frozen", "--project", str(paths.SNESPORT), "python", str(tool),
+         "--symbols", str(paths.DECOMP_SYMBOLS), "--labels", str(paths.GUEST_LABELS),
+         "--namespace", "schmidt::guest::label",
+         "--out", str(paths.generated_dir(purpose) / "game" / "guest_labels.h")],
+        check=True,
+    )
+
+
 def build(purpose: str) -> Path:
     _require_tools()
     tree = paths.build_dir(purpose)
+    _generate_guest_labels(purpose)
     subprocess.run(
         ["cmake", "-S", str(paths.ROOT), "-B", str(tree), "-G", "Ninja",
          "-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++",

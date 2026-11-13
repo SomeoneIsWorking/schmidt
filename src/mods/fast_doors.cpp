@@ -7,23 +7,9 @@
 
 namespace schmidt {
 namespace {
-// $82:DA02 Advance_GradualColorChange_ofAllPalettes, one step of a palette fade
-inline constexpr std::uint32_t kAdvanceAllPalettes = 0x82DA02;
-// $80:AE75, the RTL of DoorTransitionScrolling ($80:AE4E), run from the IRQ once a frame
-inline constexpr std::uint32_t kDoorScrollReturn = 0x80AE75;
-inline constexpr std::uint16_t kDoorScroll = 0xAE4E;
 inline constexpr int kStepsPerFrame = 2;
 
-inline constexpr std::uint32_t kPalettes = 0x7EC000;
-inline constexpr std::uint32_t kTargetPalettes = 0x7EC200;
-inline constexpr std::uint32_t kPaletteChangeNumerator = 0x7EC400;
-inline constexpr std::uint32_t kPaletteChangeDenominator = 0x7EC402;
-inline constexpr std::uint32_t kPaletteChangeColorIndex = 0x7EC404;
 inline constexpr std::uint16_t kPaletteBytes = 0x200;
-inline constexpr std::uint16_t kTemp12 = 0x12;
-inline constexpr std::uint16_t kTemp14 = 0x14;
-inline constexpr std::uint32_t kDoorTransitionFrameCounter = 0x7E0925;
-inline constexpr std::uint32_t kDoorTransitionFinishScrolling = 0x7E0931;
 inline constexpr std::uint16_t kFinishScrolling = 0x8000;
 
 inline constexpr std::uint8_t kCarry = 0x01;
@@ -94,31 +80,32 @@ std::uint16_t Colour(const FadeStep &step, Blend blend, std::uint16_t (&temps)[2
 
 // $82:DA02 on guest memory: one step, or the reset once the numerator has passed the denominator
 StepResult Step(snesport::NativeCall &call, const snesport::CpuRegisters &registers) {
-	std::uint16_t denominator = call.PeekWord(kPaletteChangeDenominator);
-	std::uint16_t numerator = call.PeekWord(kPaletteChangeNumerator);
+	std::uint16_t denominator = call.PeekWord(guest::label::PaletteChangeDenominator);
+	std::uint16_t numerator = call.PeekWord(guest::label::PaletteChangeNumerator);
 	StepResult result{.A = 0, .X = registers.X, .Y = registers.Y, .Finished = false};
 	if (static_cast<std::uint16_t>(denominator + 1) < numerator) {
-		call.WriteWord(kPaletteChangeNumerator, 0);
+		call.WriteWord(guest::label::PaletteChangeNumerator, 0);
 		result.Finished = true;
 		return result;
 	}
 	auto direct = static_cast<std::uint32_t>(registers.D);
-	std::uint16_t temps[2] = {call.PeekWord(direct + kTemp12), call.PeekWord(direct + kTemp14)};
+	std::uint16_t temps[2] = {call.PeekWord(direct + AddressOf(guest::label::DP_Temp12)),
+							  call.PeekWord(direct + AddressOf(guest::label::DP_Temp14))};
 	for (std::uint16_t offset = 0; offset < kPaletteBytes; offset += 2) {
-		std::uint16_t target = call.PeekWord(kTargetPalettes + offset);
-		std::uint16_t current = call.PeekWord(kPalettes + offset);
+		std::uint16_t target = call.PeekWord(guest::label::TargetPalettes_BGP0 + offset);
+		std::uint16_t current = call.PeekWord(guest::label::Palettes + offset);
 		result.A = target;
 		if (target == current) {
 			continue;
 		}
 		result.Y = target;
 		result.A = Colour(FadeStep{.Numerator = numerator, .Denominator = denominator}, Blend{.Current = current, .Target = target}, temps);
-		call.WriteWord(kPalettes + offset, result.A);
+		call.WriteWord(guest::label::Palettes + offset, result.A);
 	}
-	call.WriteWord(direct + kTemp12, temps[0]);
-	call.WriteWord(direct + kTemp14, temps[1]);
-	call.WriteWord(kPaletteChangeColorIndex, kPaletteBytes - 2);
-	call.WriteWord(kPaletteChangeNumerator, static_cast<std::uint16_t>(numerator + 1));
+	call.WriteWord(direct + AddressOf(guest::label::DP_Temp12), temps[0]);
+	call.WriteWord(direct + AddressOf(guest::label::DP_Temp14), temps[1]);
+	call.WriteWord(guest::label::PaletteChangeColorIndex, kPaletteBytes - 2);
+	call.WriteWord(guest::label::PaletteChangeNumerator, static_cast<std::uint16_t>(numerator + 1));
 	result.X = kPaletteBytes;
 	return result;
 }
@@ -126,7 +113,7 @@ StepResult Step(snesport::NativeCall &call, const snesport::CpuRegisters &regist
 
 void FastDoors::Register(snesport::NativeOverrideRegistry &registry) {
 	registry.Register(snesport::NativeOverride{
-		.GuestAddress = kAdvanceAllPalettes,
+		.GuestAddress = guest::label::Advance_GradualColorChange_ofAllPalettes,
 		.Name = "fast-doors-fade",
 		.Scope = std::string(kScope),
 		.Handler =
@@ -135,7 +122,8 @@ void FastDoors::Register(snesport::NativeOverrideRegistry &registry) {
 			},
 	});
 	registry.Register(snesport::NativeOverride{
-		.GuestAddress = kDoorScrollReturn,
+		// the IRQ runs door transition scrolling once a frame
+		.GuestAddress = guest::label::DoorTransitionScrolling_exit,
 		.Name = "fast-doors-scroll",
 		.Scope = std::string(kScope),
 		.Handler =
@@ -148,14 +136,14 @@ void FastDoors::Register(snesport::NativeOverrideRegistry &registry) {
 // During a door's fades, the step runs natively and twice per call; the second step is skipped
 // when the first one finished the fade, so the fade still ends with the game's reset call.
 snesport::NativeOverrideAction FastDoors::OnPaletteStep(snesport::NativeCall &call) {
-	if (call.Peek(guest::kGameState) != guest::kStateDoorTransition) {
+	if (call.Peek(guest::label::GameState) != guest::kStateDoorTransition) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
 	snesport::CpuRegisters registers = call.Registers();
 	StepResult result = Step(call, registers);
 	for (int step = 1; step < kStepsPerFrame && !result.Finished; step++) {
-		std::uint16_t numerator = call.PeekWord(kPaletteChangeNumerator);
-		if (static_cast<std::uint16_t>(call.PeekWord(kPaletteChangeDenominator) + 1) < numerator) {
+		std::uint16_t numerator = call.PeekWord(guest::label::PaletteChangeNumerator);
+		if (static_cast<std::uint16_t>(call.PeekWord(guest::label::PaletteChangeDenominator) + 1) < numerator) {
 			break;
 		}
 		result = Step(call, registers);
@@ -189,13 +177,13 @@ snesport::NativeOverrideAction FastDoors::OnScrollReturn(snesport::NativeCall &c
 		_repeating = false;
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
-	bool finished = (call.PeekWord(kDoorTransitionFinishScrolling) & kFinishScrolling) != 0;
-	if (finished || call.PeekWord(kDoorTransitionFrameCounter) < 2) {
+	bool finished = (call.PeekWord(guest::label::DoorTransitionFinishScrolling) & kFinishScrolling) != 0;
+	if (finished || call.PeekWord(guest::label::DoorTransitionFrameCounter) < 2) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
 	_repeating = true;
 	snesport::CpuRegisters registers = call.Registers();
-	registers.PC = kDoorScroll;
+	registers.PC = AddressOf(guest::label::DoorTransitionScrolling);
 	call.SetRegisters(registers);
 	return snesport::NativeOverrideAction::Handled;
 }

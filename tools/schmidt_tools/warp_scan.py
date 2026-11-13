@@ -66,6 +66,8 @@ def main() -> int:
     parser.add_argument("--aspect", help="scan at a widescreen aspect (16:9, 21:9)")
     parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     args = parser.parse_args()
+    if args.native and args.wide_rooms:
+        parser.error("--native compares margins only: wide rooms move the room under the centre")
     extra = ("--warp-scan-rooms", args.rooms) if args.rooms else ("--warp-scan",)
     if args.wide_rooms:
         extra += ("--wide-rooms",)

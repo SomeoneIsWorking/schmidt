@@ -1,5 +1,6 @@
 #include "game/room_catalog.h"
 
+#include "game/guest_ram.h"
 #include "game/room_names.h"
 #include "rom/lorom.h"
 
@@ -14,13 +15,6 @@
 
 namespace schmidt {
 namespace {
-inline constexpr std::uint8_t kRoomBank = 0x8F;
-inline constexpr std::uint8_t kDoorBank = 0x83;
-inline constexpr std::uint16_t kLandingSite = 0x91F8;
-inline constexpr std::uint16_t kCeresStart = 0xDF45;
-// room headers lie in $8F:91F8-$8F:E1FF
-inline constexpr std::uint16_t kFirstRoomHeader = 0x91F8;
-inline constexpr std::uint16_t kRoomHeadersEnd = 0xE200;
 inline constexpr std::uint8_t kElevatorDoor = 0x80;
 inline constexpr std::size_t kMaxDoorsPerRoom = 64;
 
@@ -30,20 +24,21 @@ inline constexpr std::array<std::string_view, RoomCatalog::kAreaCount> kAreaName
 
 // room header: index, area, map x, map y, width, height, up/down scroller, CRE bitset, door list
 bool IsRoomHeader(const LoRom &rom, std::uint16_t header) {
-	return header >= kFirstRoomHeader && header < kRoomHeadersEnd && rom.Byte(kRoomBank, header + 1) < RoomCatalog::kAreaCount;
+	bool labelled = std::ranges::binary_search(guest::label::RoomHeaderList, (std::uint32_t{guest::kRoomBank} << 16) | header);
+	return labelled && rom.Byte(guest::kRoomBank, header + 1) < RoomCatalog::kAreaCount;
 }
 
 // The door list holds door entry pointers; it ends at the first word that is not one. A door
 // entry whose room is 0 marks an elevator platform, not a passage.
 std::vector<std::uint16_t> DoorsOf(const LoRom &rom, std::uint16_t header) {
-	std::uint16_t list = rom.Word(kRoomBank, header + 9);
+	std::uint16_t list = rom.Word(guest::kRoomBank, header + 9);
 	std::vector<std::uint16_t> doors;
 	for (std::size_t i = 0; i < kMaxDoorsPerRoom; i++) {
-		std::uint16_t door = rom.Word(kRoomBank, static_cast<std::uint16_t>(list + 2 * i));
+		std::uint16_t door = rom.Word(guest::kRoomBank, static_cast<std::uint16_t>(list + 2 * i));
 		if (door < 0x8000) {
 			break;
 		}
-		std::uint16_t destination = rom.Word(kDoorBank, door);
+		std::uint16_t destination = rom.Word(guest::kDoorBank, door);
 		if (destination != 0 && !IsRoomHeader(rom, destination)) {
 			break;
 		}
@@ -61,15 +56,15 @@ inline constexpr int kCaplessDoor = 2;
 inline constexpr int kNoFittingDoor = 3;
 
 int EntryRank(const LoRom &rom, const Room &room, std::uint16_t door) {
-	std::uint8_t capX = rom.Byte(kDoorBank, door + 4);
-	std::uint8_t capY = rom.Byte(kDoorBank, door + 5);
-	std::uint8_t screenX = rom.Byte(kDoorBank, door + 6);
-	std::uint8_t screenY = rom.Byte(kDoorBank, door + 7);
+	std::uint8_t capX = rom.Byte(guest::kDoorBank, door + 4);
+	std::uint8_t capY = rom.Byte(guest::kDoorBank, door + 5);
+	std::uint8_t screenX = rom.Byte(guest::kDoorBank, door + 6);
+	std::uint8_t screenY = rom.Byte(guest::kDoorBank, door + 7);
 	bool fits = screenX < room.Width && screenY < room.Height && capX < room.Width * 16 && capY < room.Height * 16;
 	if (!fits) {
 		return kNoFittingDoor;
 	}
-	if ((rom.Byte(kDoorBank, door + 2) & kElevatorDoor) != 0) {
+	if ((rom.Byte(guest::kDoorBank, door + 2) & kElevatorDoor) != 0) {
 		return kElevator;
 	}
 	return capX == 0 && capY == 0 ? kCaplessDoor : kCappedDoor;
@@ -78,12 +73,12 @@ int EntryRank(const LoRom &rom, const Room &room, std::uint16_t door) {
 Room ReadRoom(const LoRom &rom, std::uint16_t header) {
 	Room room;
 	room.Header = header;
-	room.Index = rom.Byte(kRoomBank, header);
-	room.Area = rom.Byte(kRoomBank, header + 1);
-	room.MapX = rom.Byte(kRoomBank, header + 2);
-	room.MapY = rom.Byte(kRoomBank, header + 3);
-	room.Width = rom.Byte(kRoomBank, header + 4);
-	room.Height = rom.Byte(kRoomBank, header + 5);
+	room.Index = rom.Byte(guest::kRoomBank, header);
+	room.Area = rom.Byte(guest::kRoomBank, header + 1);
+	room.MapX = rom.Byte(guest::kRoomBank, header + 2);
+	room.MapY = rom.Byte(guest::kRoomBank, header + 3);
+	room.Width = rom.Byte(guest::kRoomBank, header + 4);
+	room.Height = rom.Byte(guest::kRoomBank, header + 5);
 	return room;
 }
 } // namespace
@@ -91,14 +86,14 @@ Room ReadRoom(const LoRom &rom, std::uint16_t header) {
 RoomCatalog RoomCatalog::FromRom(std::span<const std::uint8_t> rom) {
 	LoRom image(rom);
 	std::map<std::uint16_t, std::vector<std::uint16_t>> entriesByRoom;
-	std::deque<std::uint16_t> pending{kLandingSite, kCeresStart};
-	entriesByRoom[kLandingSite];
-	entriesByRoom[kCeresStart];
+	std::deque<std::uint16_t> pending{AddressOf(guest::label::RoomHeader_LandingSite), AddressOf(guest::label::RoomHeader_CeresElev)};
+	entriesByRoom[AddressOf(guest::label::RoomHeader_LandingSite)];
+	entriesByRoom[AddressOf(guest::label::RoomHeader_CeresElev)];
 	while (!pending.empty()) {
 		std::uint16_t header = pending.front();
 		pending.pop_front();
 		for (std::uint16_t door : DoorsOf(image, header)) {
-			std::uint16_t destination = image.Word(kDoorBank, door);
+			std::uint16_t destination = image.Word(guest::kDoorBank, door);
 			if (destination == 0) {
 				continue;
 			}
@@ -127,9 +122,9 @@ RoomCatalog RoomCatalog::FromRom(std::span<const std::uint8_t> rom) {
 			throw std::runtime_error("no door into room " + std::to_string(header) + " lies inside it");
 		}
 		// door entry: room, flags, direction, cap x, cap y, screen x, screen y, distance, setup code
-		room.EntryDirection = image.Byte(kDoorBank, room.EntryDoor + 3) & 0x03;
-		room.EntryCapX = image.Byte(kDoorBank, room.EntryDoor + 4);
-		room.EntryCapY = image.Byte(kDoorBank, room.EntryDoor + 5);
+		room.EntryDirection = image.Byte(guest::kDoorBank, room.EntryDoor + 3) & 0x03;
+		room.EntryCapX = image.Byte(guest::kDoorBank, room.EntryDoor + 4);
+		room.EntryCapY = image.Byte(guest::kDoorBank, room.EntryDoor + 5);
 		room.Entries = doors;
 		room.Exits = DoorsOf(image, header);
 		catalog._rooms.push_back(room);

@@ -43,5 +43,9 @@ add_executable(schmidt
 	src/widescreen/view_width.cpp
 )
 target_compile_features(schmidt PRIVATE cxx_std_20)
-target_include_directories(schmidt PRIVATE src)
+set(SCHMIDT_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+if(NOT EXISTS "${SCHMIDT_GENERATED_DIR}/game/guest_labels.h")
+	message(FATAL_ERROR "game/guest_labels.h is not generated: build with tools/build.py")
+endif()
+target_include_directories(schmidt PRIVATE src "${SCHMIDT_GENERATED_DIR}")
 target_link_libraries(schmidt PRIVATE snesport::snesport SDL3::SDL3)
