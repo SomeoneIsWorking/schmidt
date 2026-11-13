@@ -189,7 +189,7 @@ Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
   - the lists of the scroll PLMs `$B703` and `$B707`: (screen, value) pairs ended by bit 7,
     `$84:8B55`;
   - door code on the way in that stores immediates into `Scrolls` (`WideRoomCode`,
-    `src/mods/wide_room_code.*`; `Execute_Door_ASM` `$8F:E8A5` enters it with 16-bit registers).
+    `src/mods/wide_room_code.*`; `Execute_Door_ASM` `$8F:E8A3` enters it with 16-bit registers).
     It is rewritten as `PHP; SEP #$20; LDA #v : STA $7E:CD20+i ...; PLP; RTS`. Code that goes
     on to a Samus command (`LDA #n; JSL $90:F084; RTS`, Oasis's entry from Toilet Bowl unlocks
     her) ends in `JMP` to that tail instead of `RTS`.
