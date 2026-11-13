@@ -49,6 +49,15 @@ aspect shows (`ShapedLines`, `LinesShown`):
 `VideoOutput` presents those lines at the 8:7 pixel shape. While the game draws no HUD split (title,
 file select, cinematics, game over) the whole 224 lines fit the window's height instead.
 
+Over the playfield the overlay views draw their own HUD (`ui/hud_overlay.*`) from what the game's
+HUD shows (`game/hud_state.*`, the rules of `HandleHUDTilemap_PausedAndRunning`): energy as two
+seven-segment digits beside the tanks (full ones lit, the auto-reserve bar under them, lit while the
+reserve holds energy), then missiles, supers and power bombs once their maximum is not zero, grapple
+and x-ray once equipped (the game draws those icons at pickup and at load, so after the debug
+menu's equip only ours shows them), the selected one outlined. The minimap top right is the game's own, lifted
+from columns 208-247 of lines 8-31 of the frame. Shapes are sized in game pixels and drawn at the
+window's resolution.
+
 ## Position in the room
 
 A line is drawn with the hardware scroll, which is the layer position plus `BG1XOffset` /
@@ -69,4 +78,5 @@ Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3
 lays the wide frames out as contact sheets to look at, and reports any room whose centre 512
 columns differ from the native scan's frame, line for line. A door crossing is checked with
 `tools/capture.py` through a warp script (Homing Geemer Room to `$C98E` and back shows a margin
-inside a room through both fades).
+inside a room through both fades). The overlay HUD is checked against the game's on the same frames:
+the same script with "equip everything" at frame 4026, captured at `native` and at an overlay view.

@@ -11,6 +11,7 @@ find_package(SDL3 3.4 REQUIRED CONFIG)
 add_executable(schmidt
 	src/app/main.cpp
 	src/config/config.cpp
+	src/game/hud_state.cpp
 	src/game/room_catalog.cpp
 	src/game/room_names.cpp
 	src/host/audio_output.cpp
@@ -38,6 +39,7 @@ add_executable(schmidt
 	src/session/warp_scan.cpp
 	src/ui/continue_prompt.cpp
 	src/ui/debug_menu.cpp
+	src/ui/hud_overlay.cpp
 	src/ui/options_menu.cpp
 	src/widescreen/room_margins.cpp
 	src/widescreen/view_width.cpp

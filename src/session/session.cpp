@@ -1,6 +1,7 @@
 #include "session/session.h"
 
 #include "game/guest_ram.h"
+#include "game/hud_state.h"
 #include "game/room_names.h"
 #include "mods/debug_equipment.h"
 #include "mods/fast_elevators.h"
@@ -12,6 +13,7 @@
 #include <lucent/log.h>
 #include <lucent/platform.h>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <variant>
@@ -276,7 +278,12 @@ void Session::Present(bool capture) {
 	} else if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
-	_video.Draw(_frame, LinesShown(_aspect, guest::DrawsHudSplit(_machine)), overlay);
+	bool split = guest::DrawsHudSplit(_machine);
+	std::optional<HudState> hud;
+	if (split && DropsHudStrip(_aspect)) {
+		hud = HudState::Read(_machine);
+	}
+	_video.Draw(_frame, LinesShown(_aspect, split), hud, overlay);
 	if (_capture && capture) {
 		VideoOutput::Surface screen = _video.ReadScreen();
 		_capture->Write(_frameIndex, _frame, _machine, *screen);

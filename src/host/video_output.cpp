@@ -19,6 +19,12 @@ inline constexpr float kTextScale = 2.0F;
 inline constexpr float kTextMargin = 8.0F;
 inline constexpr float kLineGap = 1.0F;
 inline constexpr Uint8 kOverlayShade = 210;
+// the game's minimap in its HUD strip: columns 208-247 of lines 8-31
+inline constexpr int kMinimapColumn = 208;
+inline constexpr int kMinimapLine = 8;
+inline constexpr int kMinimapColumns = 40;
+inline constexpr int kMinimapLines = 24;
+inline constexpr int kCoreColumnsPerColumn = 2;
 
 int LogicalWidth(int margin) {
 	return kNativeLogicalWidth * snesport::WideFrameWidth(margin) / snesport::kFrameWidth;
@@ -71,7 +77,8 @@ VideoOutput::~VideoOutput() {
 	SDL_DestroyWindow(_window);
 }
 
-void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, std::span<const std::string> overlay) {
+void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudState> &hud,
+					   std::span<const std::string> overlay) {
 	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * 4)) {
 		ThrowSdl("cannot upload the frame");
 	}
@@ -85,6 +92,13 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, s
 	float scale = std::min(1.0F, height / static_cast<float>(LogicalHeight(shown)));
 	SDL_FRect target{width * (1.0F - scale) / 2.0F, 0.0F, width * scale, height};
 	SDL_RenderTexture(_renderer, _texture, &source, &target);
+	if (hud) {
+		SDL_FPoint unit{target.w * kCoreColumnsPerColumn / static_cast<float>(_frameWidth), target.h / static_cast<float>(shown.Count)};
+		SDL_FRect minimap{static_cast<float>(kCoreColumnsPerColumn * (_margin + kMinimapColumn)),
+						  static_cast<float>(kFirstVisibleRow + (kRowsPerLine * kMinimapLine)), kCoreColumnsPerColumn * kMinimapColumns,
+						  kRowsPerLine * kMinimapLines};
+		_hud.Draw(_renderer, *hud, target, unit, _texture, minimap);
+	}
 	if (overlay.empty()) {
 		return;
 	}

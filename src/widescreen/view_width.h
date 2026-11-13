@@ -43,6 +43,8 @@ std::optional<ViewAspect> AspectNamed(std::string_view name);
 // wider than the core renders.
 int MarginFor(ViewAspect aspect);
 
+// the overlay views leave the game's HUD strip out and draw their own HUD
+bool DropsHudStrip(ViewAspect aspect);
 // the lines the aspect shapes its picture for: all of them, or the overlay views' playfield part
 PictureLines ShapedLines(ViewAspect aspect);
 // the lines shown on a frame: the shaped ones while the game draws its HUD split, all otherwise

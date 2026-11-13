@@ -1,12 +1,15 @@
 #ifndef SCHMIDT_HOST_VIDEO_OUTPUT_H
 #define SCHMIDT_HOST_VIDEO_OUTPUT_H
 
+#include "game/hud_state.h"
+#include "ui/hud_overlay.h"
 #include "widescreen/view_width.h"
 
 #include <SDL3/SDL.h>
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 
@@ -35,9 +38,10 @@ class VideoOutput final {
 	// a new view: the frame texture and presentation follow it, letterboxed in the window as it is;
 	// the window opens at the new shape on the next run
 	void SetView(int margin, PictureLines shaped);
-	// draws the shown lines of the frame, fitted to the shaped ones, and over it the overlay's lines
-	// of text; Show() presents it
-	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, std::span<const std::string> overlay);
+	// draws the shown lines of the frame, fitted to the shaped ones, over them the HUD when given, and
+	// over that the overlay's lines of text; Show() presents it
+	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudState> &hud,
+			  std::span<const std::string> overlay);
 	// what Draw() rendered, as the player will see it
 	Surface ReadScreen() const;
 	void Show();
@@ -49,6 +53,7 @@ class VideoOutput final {
 	int _frameWidth = 0;
 	int _margin = 0;
 	PictureLines _shaped;
+	HudOverlay _hud;
 };
 } // namespace schmidt
 

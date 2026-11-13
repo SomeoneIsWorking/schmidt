@@ -58,6 +58,10 @@ std::optional<ViewAspect> AspectNamed(std::string_view name) {
 	return shape == kShapes.end() ? std::nullopt : std::optional(shape->Aspect);
 }
 
+bool DropsHudStrip(ViewAspect aspect) {
+	return ShapeOf(aspect).HowFit != Fit::Whole;
+}
+
 PictureLines ShapedLines(ViewAspect aspect) {
 	const AspectShape &shape = ShapeOf(aspect);
 	switch (shape.HowFit) {
