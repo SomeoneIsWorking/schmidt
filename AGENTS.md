@@ -20,10 +20,10 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod that has no menu row on (`--fast-doors --fast-elevators --fast-save --autosave`; wide rooms and the view are the player's saved choices), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
   The same tool installs on the second machine (`ssh ally`) when it answers: the player build in
-  `~/Games/schmidt/`, the ROM from `~/ROM/SNES/` under its name here, the same flags, saves in its
+  `~/Games/schmidt/` with the SDL3 fork in `lib/` (`LD_LIBRARY_PATH` in the entry), the ROM from `~/ROM/SNES/` under its name here, the same flags, saves in its
   own `~/.config/schmidt`; `tools/build.py --purpose player` refreshes that copy.
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
-  prefix comes from snesport's `tools/deps.py`).
+  and SDL3 fork prefixes come from snesport's `tools/deps.py`, the fork for InputPlumber pads).
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
   [--input script.txt] [--faithful]` writes PNGs to `scratch/<name>/`; `--faithful` turns the
   mods off (`docs/mods.md`). Captures also write `screen_<n>.png`, the window as shown,

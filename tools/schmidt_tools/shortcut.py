@@ -19,6 +19,7 @@ ENTRY_PATHS = (Path(".local") / "share" / "applications" / f"{NAME}.desktop", Pa
 ALLY = "ally"
 ALLY_GAME_DIR = Path("Games") / NAME
 ALLY_ROM_DIR = Path("ROM") / "SNES"
+SYSTEM_LIBRARIES = ("/lib/", "/lib64/", "/usr/lib/", "/usr/lib64/")
 
 
 def _quoted(argument: str) -> str:
@@ -65,6 +66,13 @@ def ally_reachable() -> bool:
     return _ssh("true", capture_output=True).returncode == 0
 
 
+def _bundled_libraries(executable: Path) -> list[Path]:
+    """The libraries the build loads from outside the system directories (snesport's SDL3 fork)."""
+    listing = subprocess.run(["ldd", str(executable)], text=True, capture_output=True, check=True).stdout
+    found = [Path(line.split("=>", 1)[1].split("(", 1)[0].strip()) for line in listing.splitlines() if "=>" in line]
+    return [library for library in found if library.is_absolute() and not str(library).startswith(SYSTEM_LIBRARIES)]
+
+
 def install_ally() -> list[str]:
     """Copies the player build, icon and (when missing) ROM to the second machine and writes its entries."""
     executable = paths.executable("player")
@@ -80,11 +88,16 @@ def install_ally() -> list[str]:
     if _ssh(f"test -f {shlex.quote(str(home / rom))}").returncode != 0:
         subprocess.run(["rsync", "-L", "--protect-args", str(paths.ROM_DROP_IN), f"{ALLY}:{rom}"], check=True)
     subprocess.run(["rsync", "-a", str(executable), f"{ALLY}:{ALLY_GAME_DIR / NAME}"], check=True)
+    _ssh(f"mkdir -p {shlex.quote(str(game_dir / 'lib'))}", check=True)
+    subprocess.run(["rsync", "-aL", *map(str, _bundled_libraries(executable)), f"{ALLY}:{ALLY_GAME_DIR / 'lib'}/"],
+                   check=True)
     subprocess.run(["rsync", "-a", str(ICON), f"{ALLY}:{ICON_PATH}"], check=True)
-    missing = _ssh(f"ldd {shlex.quote(str(game_dir / NAME))} | grep 'not found'", capture_output=True).stdout.strip()
+    library_path = f"LD_LIBRARY_PATH={game_dir / 'lib'}"
+    missing = _ssh(f"{shlex.quote(library_path)} ldd {shlex.quote(str(game_dir / NAME))} | grep 'not found'",
+                   capture_output=True).stdout.strip()
     if missing:
         raise SystemExit(f"the second machine lacks libraries for the player build:\n{missing}")
-    text = _entry([str(game_dir / NAME), "--rom", str(home / rom), *MOD_ARGUMENTS], game_dir)
+    text = _entry(["env", library_path, str(game_dir / NAME), "--rom", str(home / rom), *MOD_ARGUMENTS], game_dir)
     targets = [str(home / entry) for entry in ENTRY_PATHS]
     for target in targets:
         quoted = shlex.quote(target)

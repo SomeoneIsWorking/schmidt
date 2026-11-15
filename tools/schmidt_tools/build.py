@@ -15,19 +15,20 @@ def _require_tools() -> None:
     if missing:
         raise SystemExit(
             f"missing build tools: {', '.join(missing)}\n"
-            "  Fedora: sudo dnf install clang cmake ninja-build SDL3-devel\n"
-            "  Debian/Ubuntu: sudo apt install clang cmake ninja-build libsdl3-dev\n"
-            "  macOS: brew install llvm cmake ninja sdl3"
+            "  Fedora: sudo dnf install clang cmake ninja-build\n"
+            "  Debian/Ubuntu: sudo apt install clang cmake ninja-build\n"
+            "  macOS: brew install llvm cmake ninja"
         )
 
 
-def _lakesnes_config_dir() -> str:
+def _dependency_definitions() -> list[str]:
+    """snesport's pinned LakeSnes and SDL3 prefixes, as -D<package>_DIR= definitions."""
     tool = paths.SNESPORT / "tools" / "deps.py"
     out = subprocess.run(
         ["uv", "run", "--frozen", "--project", str(paths.SNESPORT), "python", str(tool)],
         check=True, capture_output=True, text=True,
     )
-    return out.stdout.strip().splitlines()[-1]
+    return [line for line in out.stdout.splitlines() if line.startswith("-D")]
 
 
 def _generate_guest_labels(purpose: str) -> None:
@@ -51,7 +52,7 @@ def build(purpose: str) -> Path:
         ["cmake", "-S", str(paths.ROOT), "-B", str(tree), "-G", "Ninja",
          "-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++",
          "-DCMAKE_BUILD_TYPE=RelWithDebInfo", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-         f"-Dlakesnes_DIR={_lakesnes_config_dir()}"],
+         *_dependency_definitions()],
         check=True,
     )
     compiler_files = list((tree / "CMakeFiles").glob("*/CMakeCXXCompiler.cmake"))
