@@ -6,6 +6,7 @@ from __future__ import annotations
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from schmidt_tools import paths
@@ -20,6 +21,8 @@ ALLY = "ally"
 ALLY_GAME_DIR = Path("Games") / NAME
 ALLY_ROM_DIR = Path("ROM") / "SNES"
 SYSTEM_LIBRARIES = ("/lib/", "/lib64/", "/usr/lib/", "/usr/lib64/")
+STEAM_NAME = "Schmidt (Super Metroid)"
+STEAM_SHORTCUT = paths.ROOT / ".." / ".." / "shared" / "re-harness" / "tools" / "steam_shortcut.py"
 
 
 def _quoted(argument: str) -> str:
@@ -97,12 +100,22 @@ def install_ally() -> list[str]:
                    capture_output=True).stdout.strip()
     if missing:
         raise SystemExit(f"the second machine lacks libraries for the player build:\n{missing}")
-    text = _entry(["env", library_path, str(game_dir / NAME), "--rom", str(home / rom), *MOD_ARGUMENTS], game_dir)
+    launcher = game_dir / "play.sh"
+    command = " ".join(shlex.quote(word) for word in
+                       [str(game_dir / NAME), "--rom", str(home / rom), *MOD_ARGUMENTS])
+    script = f'#!/bin/sh\nexport {shlex.quote(library_path)}\nexec {command} "$@"\n'
+    _ssh(f"cat > {shlex.quote(str(launcher))} && chmod 755 {shlex.quote(str(launcher))}", input=script, check=True)
+    text = _entry([str(launcher)], game_dir)
     targets = [str(home / entry) for entry in ENTRY_PATHS]
     for target in targets:
         quoted = shlex.quote(target)
         _ssh(f"mkdir -p \"$(dirname {quoted})\" && cat > {quoted} && chmod 755 {quoted}", input=text, check=True)
-    return [f"{ALLY}:{target}" for target in targets]
+    # the Steam shortcut, for game mode; Steam is changed only while it runs, through its own client
+    steam = subprocess.run([sys.executable, "-I", str(STEAM_SHORTCUT), "--host", ALLY, "add", "--name", STEAM_NAME,
+                            "--exe", str(launcher)], text=True, capture_output=True, check=False)
+    if steam.returncode != 0:
+        print(f"{ALLY}: no Steam shortcut: {steam.stderr.strip()}")
+    return [f"{ALLY}:{target}" for target in targets] + ([f"{ALLY}: Steam {STEAM_NAME}"] if steam.returncode == 0 else [])
 
 
 def refresh_ally() -> None:
