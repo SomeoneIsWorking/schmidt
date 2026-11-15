@@ -17,8 +17,8 @@ Saves live in the per-user data directory (`~/.config/schmidt/super-metroid.srm`
 | L / R | Q / W | shoulders |
 | Start / Select | Enter / right Shift | start / back |
 | Fast-forward (hold, 4x, muted) | Tab | left trigger |
-| Options: wide rooms, view, HUD, fit, controls | F2 | right stick button |
-| Fullscreen | F11 | |
+| Options: wide rooms, view, HUD, fit, controls, fullscreen | F2 | right stick button |
+| Fullscreen (on by default, saved) | F11 or Alt+Enter | |
 | Skip a cutscene (intro, Ceres) | Start | start |
 | Debug menu: warp to any room | F1 | left stick button |
 

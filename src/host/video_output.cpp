@@ -48,11 +48,13 @@ FitScales ScalesFor(SDL_FPoint picture, SDL_Point window) {
 }
 } // namespace
 
-VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view) {
+VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view, bool fullscreen) : _hidden(hidden) {
 	auto [width, height] = windowSize.value_or(std::pair{LogicalWidth(MarginFor(view.Width)), LogicalHeight(ShapedLines(view.Hud))});
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (hidden) {
 		flags |= SDL_WINDOW_HIDDEN;
+	} else if (fullscreen) {
+		flags |= SDL_WINDOW_FULLSCREEN;
 	}
 	if (!SDL_CreateWindowAndRenderer("Super Metroid", width, height, flags, &_window, &_renderer)) {
 		ThrowSdl("cannot create the window");
@@ -81,9 +83,10 @@ void VideoOutput::SetView(ViewChoice view) {
 	_fit = view.Fit;
 }
 
-void VideoOutput::ToggleFullscreen() {
-	bool fullscreen = (SDL_GetWindowFlags(_window) & SDL_WINDOW_FULLSCREEN) != 0;
-	SDL_SetWindowFullscreen(_window, !fullscreen);
+void VideoOutput::SetFullscreen(bool fullscreen) {
+	if (!_hidden && !SDL_SetWindowFullscreen(_window, fullscreen)) {
+		ThrowSdl("cannot change fullscreen");
+	}
 }
 
 VideoOutput::~VideoOutput() {

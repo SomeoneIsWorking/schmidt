@@ -65,6 +65,13 @@ OptionsMenu::Command OptionsMenu::CommandOf(const SDL_Event &event) {
 	return Command::None;
 }
 
+bool OptionsMenu::IsFullscreenChord(const SDL_Event &event) {
+	if (event.type != SDL_EVENT_KEY_DOWN || event.key.repeat) {
+		return false;
+	}
+	return event.key.key == SDLK_F11 || (event.key.key == SDLK_RETURN && (event.key.mod & SDL_KMOD_ALT) != 0);
+}
+
 bool OptionsMenu::Handle(const SDL_Event &event) {
 	Command command = CommandOf(event);
 	if (command == Command::Toggle) {
@@ -125,6 +132,9 @@ void OptionsMenu::Change(bool forward) {
 	case Row::AlwaysDash:
 		_chosen.AlwaysDash = !_chosen.AlwaysDash;
 		return;
+	case Row::Fullscreen:
+		ToggleFullscreen();
+		return;
 	}
 }
 
@@ -150,12 +160,14 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	lines.push_back(row(Row::HudOpacity, "HUD opacity", std::format("{}%", _chosen.Hud.Opacity)));
 	lines.push_back(row(Row::Controls, "Controls", LayoutName(_chosen.Layout)));
 	lines.push_back(row(Row::AlwaysDash, "Always dash", onOff(_chosen.AlwaysDash)));
+	lines.push_back(row(Row::Fullscreen, "Fullscreen", onOff(_chosen.Fullscreen)));
 	lines.emplace_back("");
 	lines.emplace_back("wide rooms: blocks added to one-screen rooms, in the");
 	lines.emplace_back("middle or by the doors; 8 is a screen; next start");
 	lines.emplace_back("view width: columns of the room shown, 256 the console");
-	lines.emplace_back("fit: whole picture to filling the window, F11 fullscreen");
+	lines.emplace_back("fit: whole picture to filling the window");
 	lines.emplace_back("HUD size, opacity: the overlay HUD");
+	lines.emplace_back("fullscreen: also F11 or Alt+Enter");
 	lines.emplace_back("modern pad: A jump, B dash, X fire, Y x-ray,");
 	lines.emplace_back("RT+X missile (power bomb in ball), RT+Y super,");
 	lines.emplace_back("RT+B grapple; always dash puts grapple on B");

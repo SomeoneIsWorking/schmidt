@@ -33,7 +33,7 @@ modules never see each other; `session` wires them.
 - `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).
-- `src/ui/options_menu.*` — the F2 options menu: wide rooms, view width, HUD, fit, HUD size and opacity, controls, always dash.
+- `src/ui/options_menu.*` — the F2 options menu: wide rooms, view width, HUD, fit, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp, a door's camera, the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
@@ -41,7 +41,7 @@ modules never see each other; `session` wires them.
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).
-- `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, F11 fullscreen.
+- `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, fullscreen.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad state, the classic pad by position, and the fast-forward hold.
 - `src/host/frame_capture.*` — PNG of a core frame, its WRAM, VRAM and DSP dumps and the window as shown.

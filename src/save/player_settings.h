@@ -23,6 +23,7 @@ class PlayerSettings final {
 		PadLayout Layout = PadLayout::Classic;
 		bool AlwaysDash = false;
 		HudStyle Hud;
+		bool Fullscreen = true;
 	};
 
 	explicit PlayerSettings(const std::filesystem::path &directory);

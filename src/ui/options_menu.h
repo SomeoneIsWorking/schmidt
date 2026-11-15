@@ -12,8 +12,8 @@
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; up and down pick
 // a row, left and right change it: wide rooms and where (from the next start), the view's width, HUD
-// placement and fit, the overlay HUD's size and opacity, the controls and always dash. All but wide
-// rooms apply at once.
+// placement and fit, the overlay HUD's size and opacity, the controls, always dash and fullscreen. All
+// but wide rooms apply at once. F11 or Alt+Enter flips fullscreen whether the menu is open or not.
 class OptionsMenu final {
   public:
 	explicit OptionsMenu(const PlayerSettings::Choices &choices);
@@ -28,6 +28,10 @@ class OptionsMenu final {
 	}
 	// true when this event changed a choice
 	bool Handle(const SDL_Event &event);
+	static bool IsFullscreenChord(const SDL_Event &event);
+	void ToggleFullscreen() {
+		_chosen.Fullscreen = !_chosen.Fullscreen;
+	}
 	std::vector<std::string> Lines() const;
 
   private:
@@ -50,8 +54,9 @@ class OptionsMenu final {
 		HudOpacity,
 		Controls,
 		AlwaysDash,
+		Fullscreen,
 	};
-	static constexpr int kRows = 9;
+	static constexpr int kRows = 10;
 
 	bool _open = false;
 	Row _row = Row::WideRooms;

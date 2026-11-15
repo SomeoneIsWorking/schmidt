@@ -24,6 +24,7 @@ inline constexpr std::string_view kControlsKey = "controls";
 inline constexpr std::string_view kAlwaysDashKey = "always_dash";
 inline constexpr std::string_view kHudSizeKey = "hud_size";
 inline constexpr std::string_view kHudOpacityKey = "hud_opacity";
+inline constexpr std::string_view kFullscreenKey = "fullscreen";
 
 // a number from the menu's steps
 template <std::size_t N>
@@ -94,6 +95,7 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 	choices.AlwaysDash = ReadFlag(*settings, kAlwaysDashKey, path).value_or(choices.AlwaysDash);
 	choices.Hud.Size = ReadStep(*settings, kHudSizeKey, kHudSizes, path).value_or(choices.Hud.Size);
 	choices.Hud.Opacity = ReadStep(*settings, kHudOpacityKey, kHudOpacities, path).value_or(choices.Hud.Opacity);
+	choices.Fullscreen = ReadFlag(*settings, kFullscreenKey, path).value_or(choices.Fullscreen);
 	return choices;
 }
 } // namespace
@@ -114,7 +116,8 @@ void PlayerSettings::Save(const Choices &choices) {
 	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";
 	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + flag(choices.AlwaysDash) + ", ";
 	text += lucent::text::json_quote(kHudSizeKey) + ": " + std::to_string(choices.Hud.Size) + ", ";
-	text += lucent::text::json_quote(kHudOpacityKey) + ": " + std::to_string(choices.Hud.Opacity) + "}\n";
+	text += lucent::text::json_quote(kHudOpacityKey) + ": " + std::to_string(choices.Hud.Opacity) + ", ";
+	text += lucent::text::json_quote(kFullscreenKey) + ": " + flag(choices.Fullscreen) + "}\n";
 	std::string error;
 	if (!lucent::platform::write_file_atomically(_path, text, error)) {
 		throw std::runtime_error("cannot save the settings: " + error);

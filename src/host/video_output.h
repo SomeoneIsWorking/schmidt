@@ -20,8 +20,8 @@ namespace schmidt {
 // margins, scaled from fitting the window to filling it as the view says.
 class VideoOutput final {
   public:
-	// windowSize: pixels, else the picture's own shape
-	VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view);
+	// windowSize: pixels, else the picture's own shape; a hidden window is never fullscreen
+	VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view, bool fullscreen);
 	~VideoOutput();
 
 	VideoOutput(const VideoOutput &) = delete;
@@ -38,7 +38,7 @@ class VideoOutput final {
 
 	// a new view: the frame texture and presentation follow it in the window as it is
 	void SetView(ViewChoice view);
-	void ToggleFullscreen();
+	void SetFullscreen(bool fullscreen);
 	void SetHudStyle(HudStyle style) {
 		_hudStyle = style;
 	}
@@ -51,6 +51,7 @@ class VideoOutput final {
 	void Show();
 
   private:
+	bool _hidden = false;
 	SDL_Window *_window = nullptr;
 	SDL_Renderer *_renderer = nullptr;
 	SDL_Texture *_texture = nullptr;

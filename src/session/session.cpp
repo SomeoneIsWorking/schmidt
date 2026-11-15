@@ -143,7 +143,7 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _rooms(RoomCatalog::FromRom(_program.Rom)),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls)),
 	  _machine(MakeRuntimeConfig(config, _wideRoomShape.BlocksPerSide != 0), _overrides), _margins(_machine, _wideRoomBounds),
-	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view),
+	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
 	  _save(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)),
@@ -207,8 +207,9 @@ bool Session::PollEvents() {
 		if (event.type == SDL_EVENT_QUIT) {
 			return false;
 		}
-		if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat) {
-			_video.ToggleFullscreen();
+		if (OptionsMenu::IsFullscreenChord(event)) {
+			_options.ToggleFullscreen();
+			ApplyOptions();
 			continue;
 		}
 		if (_prompt) {
@@ -267,6 +268,7 @@ void Session::ApplyOptions() {
 	ApplyView(choices.View);
 	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
 	_video.SetHudStyle(choices.Hud);
+	_video.SetFullscreen(choices.Fullscreen);
 	_settings.Save(choices);
 }
 
