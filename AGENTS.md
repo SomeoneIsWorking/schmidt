@@ -55,3 +55,5 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   <scan>` checks each frame's centre against an earlier native scan. Runs alone like any heavy run.
 - Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
   `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.
+
+- Per-operation cost metering is missing and needs building: Lucent `lucent::perf` scopes (`OperationMeter`) reporting the run-end lines of the re-harness `perf-units` skill.
