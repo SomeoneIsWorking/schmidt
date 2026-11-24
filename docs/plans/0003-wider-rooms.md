@@ -90,7 +90,9 @@ Botwoon's Room. The transform then becomes "widen screen column c":
    camera scrolls inside the room.
 2. **All 1x1 rooms**, through the warp scan. The owner reports every room it left native, and
    why.
-3. **Shafts** and the other one-screen-wide rooms, if the user wants them after playing phase 2.
+3. **Shafts** and the other one-screen-wide rooms. Asked for 2026-11-21, playing Red Tower at
+   8 blocks: "there is no widening here". Done: a column is widened when the camera never
+   scrolls sideways out of it, 119 of 130 rooms (`docs/mods.md`).
 
 ## Queue
 

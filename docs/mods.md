@@ -210,9 +210,11 @@ told where the room ends (below). Without the option the machine runs the player
 byte.
 
 **Which screens.** A screen column is widened when, in every room state, each screen in it the
-scroll table shows is red on all four sides. That is a screen that looks like the whole room
-until a scroll PLM or door opens a neighbour. Every 1x1 room qualifies, and so do rooms like the
-Brinstar Reserve Tank Room. Each widened column becomes two screens (`Layout`):
+scroll table shows is red to its left and right, so the camera never scrolls sideways out of the
+column until a scroll PLM or door opens a neighbour. Every room one screen wide qualifies, 1x1
+rooms and shafts like Red Tower alike, and so do rooms like the Brinstar Reserve Tank Room. Each
+widened column becomes two screens over its whole height, one seam for every screen in it
+(`Layout`):
 
 - **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
   the format of `$80:B119`). In the middle, a widened screen repeats one interior column, its
@@ -290,8 +292,16 @@ A room is left native, and reported once at load with its reason, when:
 - below 8 blocks a side, a screen lies right of the widened one (Brinstar Reserve Tank Room
   `$9C07` and four more at 2 blocks).
 
-At 8 blocks a side the report reads: widened 86 of 88 rooms with a screen that looks like the whole room. The two
-left native, for room code, are boss arenas laid out by absolute positions in code. Statues Room
+At 8 blocks a side the report reads: widened 119 of 130 rooms with a column the camera never
+leaves sideways. Left native: Toilet Bowl `$D408` and Ceres Elevator Room `$DF45` for door code;
+`$9AD9`, `$9D19` and `$CAF6`, past the 50 screens `Scrolls` holds once widened; and for room
+code Ridley's Room `$B32E`, Tourian First Room `$DAAE`, Tourian Escape Room 2 `$DE7A`, Magnet
+Stairs Room `$DFD7` and the two below, boss arenas laid out by absolute positions in code.
+
+Shaft check (`--wide-rooms 8 --view-width 348`): the debug warp into Red Tower (Brinstar, room
+20) enters by its right door; walking left, the camera scrolls a whole screen of widened floor
+and stops at the left wall. The level data in WRAM (`$7F:0002`, 32 blocks by 160) has both walls
+at the new edges, the doors on them and each platform stretched across the seam. Statues Room
 `$A66A`: the statues are enemy projectiles placed by immediates and the eye table `$86:B90E`
 (x `$68-$9E`; the base decoration is a sprite about 120 px wide), drawn over level data the
 seam would split. Ceres Ridley's Room `$E0B5`: Ridley's flight is

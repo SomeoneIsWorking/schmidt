@@ -36,7 +36,7 @@ struct Config final {
 	std::optional<int> Fit;
 	// the window's size in pixels for tools; a new window takes the picture's shape when unset
 	std::optional<std::pair<int, int>> WindowSize;
-	// blocks added on each side of one-screen rooms, and where (docs/plans/0011-wide-room-amounts.md);
+	// blocks added on each side of rooms a screen wide, and where (docs/plans/0011-wide-room-amounts.md);
 	// the player's saved choice applies where unset
 	std::optional<int> WideRooms;
 	std::optional<WideRoomsAt> WideRoomPlacement;

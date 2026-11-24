@@ -31,7 +31,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   `--save-dir` is given (`docs/saves.md`). The run is a hidden window on the
   user's session; input scripts are documented in `src/session/input_script.h`.
 - Wide rooms: `--wide-rooms 1|2|3|4|6|8` blocks a side and `--wide-rooms-at middle|edges`
-  (`SCHMIDT_WIDE_ROOMS`, `SCHMIDT_WIDE_ROOMS_AT`) widen the one-screen rooms over the menu's
+  (`SCHMIDT_WIDE_ROOMS`, `SCHMIDT_WIDE_ROOMS_AT`) widen the rooms a screen wide over the menu's
   choice; check in `docs/mods.md`.
 - Fast doors: `--fast-doors` (`SCHMIDT_FAST_DOORS`); check in `docs/mods.md`.
 - Fast elevators: `--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`); check in `docs/mods.md`.

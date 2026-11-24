@@ -72,10 +72,9 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S009
 
-Partial (plan 0003, `docs/mods.md`): `--wide-rooms` (1-8 blocks a side, middle or edges, plan 0011), an optional mod, widens at 8 blocks 86 of the 88 rooms
-with a screen that looks like the whole room (1x1 rooms, and lone screens behind hidden ones);
-Statues Room and Ceres Ridley's Room stay native, their statues and boss placed by positions in
-code. A wide-rooms warp scan of all 261 rooms shows each widened room drawn whole, and the map
+Partial (plan 0003, `docs/mods.md`): `--wide-rooms` (1-8 blocks a side, middle or edges, plan 0011), an optional mod, widens at 8 blocks 119 of the 130 rooms
+with a column the camera never leaves sideways (1x1 rooms, shafts, and lone screens behind hidden
+ones); 11 stay native for door code, room code or the scroll table's size (`docs/mods.md`). A wide-rooms warp scan of all 261 rooms shows each widened room drawn whole, and the map
 keeps each at its one tile. Walked with scripted input and the frames looked at: in Construction
 Zone and Brinstar Reserve Tank Room the scroll PLMs open the hidden screens; in the Green
 Brinstar Beetom Room both doors lead out and back in; Homing Geemer Room walks door to door;

@@ -295,13 +295,13 @@ class Widener final {
 
 	WideRooms::Widened Run() {
 		std::map<std::uint16_t, std::pair<const Room *, Layout>> candidates;
-		std::size_t looksOneScreen = 0;
+		std::size_t walledRooms = 0;
 		for (const Room &room : _rooms.Rooms()) {
-			std::optional<std::vector<bool>> widened = LoneScreens(room);
+			std::optional<std::vector<bool>> widened = WalledColumns(room);
 			if (!widened) {
 				continue;
 			}
-			looksOneScreen++;
+			walledRooms++;
 			std::variant<std::vector<std::vector<Insert>>, std::string> inserts = Inserts(room, *widened);
 			if (const std::string *reason = std::get_if<std::string>(&inserts)) {
 				_native[*reason].push_back(room.Header);
@@ -325,8 +325,8 @@ class Widener final {
 			}
 		}
 		ClearEnemyBg2TransferOnRoomLoad();
-		lucent::info("wide-rooms", "widened {} of {} rooms with a screen that looks like the whole room, {} blocks a side at the {}",
-					 candidates.size(), looksOneScreen, _shape.BlocksPerSide, WideRoomsAtName(_shape.At));
+		lucent::info("wide-rooms", "widened {} of {} rooms with a column the camera never leaves sideways, {} blocks a side at the {}",
+					 candidates.size(), walledRooms, _shape.BlocksPerSide, WideRoomsAtName(_shape.At));
 		for (const auto &[reason, headers] : _native) {
 			std::string list;
 			for (std::uint16_t header : headers) {
@@ -358,12 +358,12 @@ class Widener final {
 	// free bytes at the end of the bank holding room headers, scroll tables and scroll PLM lists
 	std::uint16_t _roomBankFree = AddressOf(guest::label::Freespace_Bank8F_E99B);
 
-	// The screen columns to widen: those whose every shown screen, in every state, is shown alone,
-	// red on all four sides, so the camera never leaves it until a scroll PLM opens a neighbour.
-	std::optional<std::vector<bool>> LoneScreens(const Room &room) const {
+	// The screen columns to widen: those whose every shown screen, in every state, is red left and
+	// right, so the camera never scrolls sideways out of it until a scroll PLM opens a neighbour.
+	std::optional<std::vector<bool>> WalledColumns(const Room &room) const {
 		int width = room.Width;
 		int height = room.Height;
-		std::vector<bool> lone(static_cast<std::size_t>(width), true);
+		std::vector<bool> walled(static_cast<std::size_t>(width), true);
 		std::vector<bool> shown(static_cast<std::size_t>(width), false);
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
 			std::vector<std::uint8_t> scrolls = ScrollTable(_rom, room, state);
@@ -377,8 +377,8 @@ class Widener final {
 						continue;
 					}
 					shown[static_cast<std::size_t>(x)] = true;
-					if (!red(x - 1, y) || !red(x + 1, y) || !red(x, y - 1) || !red(x, y + 1)) {
-						lone[static_cast<std::size_t>(x)] = false;
+					if (!red(x - 1, y) || !red(x + 1, y)) {
+						walled[static_cast<std::size_t>(x)] = false;
 					}
 				}
 			}
@@ -386,7 +386,7 @@ class Widener final {
 		std::vector<bool> widened(static_cast<std::size_t>(width));
 		bool any = false;
 		for (std::size_t x = 0; x < widened.size(); x++) {
-			widened[x] = lone[x] && shown[x];
+			widened[x] = walled[x] && shown[x];
 			any = any || widened[x];
 		}
 		if (!any) {

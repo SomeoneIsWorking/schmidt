@@ -37,7 +37,7 @@ modules never see each other; `session` wires them.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp, a door's camera, the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
-- `src/mods/wide_rooms.*` — one-screen rooms widened by a chosen number of blocks, in the middle or at the edges, by rewriting the ROM's room data before load (`docs/mods.md`).
+- `src/mods/wide_rooms.*` — rooms a screen wide (shafts too) widened by a chosen number of blocks, in the middle or at the edges, by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).

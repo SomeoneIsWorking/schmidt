@@ -35,7 +35,7 @@ struct WideRoomShape final {
 	bool operator==(const WideRoomShape &) const = default;
 };
 
-// Widens one-screen rooms by rewriting the room data in the ROM image before it loads
+// Widens rooms a screen wide by rewriting the room data in the ROM image before it loads
 // (docs/plans/0003-wider-rooms.md, 0011-wide-room-amounts.md). A room whose behaviour is not all
 // data is left as it is and reported once, with the reason.
 class WideRooms final {
