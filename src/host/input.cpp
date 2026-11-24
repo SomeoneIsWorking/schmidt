@@ -75,7 +75,7 @@ inline constexpr Sint16 kTriggerPressed = 16384;
 
 void SetBit(std::uint16_t &mask, Button button, bool pressed) {
 	auto bit = static_cast<std::uint16_t>(1U << static_cast<unsigned>(button));
-	mask = pressed ? static_cast<std::uint16_t>(mask | bit) : static_cast<std::uint16_t>(mask & ~bit);
+	mask = pressed ? static_cast<std::uint16_t>(unsigned{mask} | bit) : static_cast<std::uint16_t>(mask & ~unsigned{bit});
 }
 } // namespace
 
@@ -99,7 +99,7 @@ std::uint16_t Input::ClassicPad() const {
 std::uint16_t Input::Buttons(std::uint16_t pad) {
 	_held = _keyboard | pad;
 	_suppressed &= _held;
-	return _held & ~_suppressed;
+	return static_cast<std::uint16_t>(_held & ~unsigned{_suppressed});
 }
 
 void Input::Handle(const SDL_Event &event) {

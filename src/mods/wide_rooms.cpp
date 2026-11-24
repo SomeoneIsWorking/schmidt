@@ -266,7 +266,7 @@ std::uint32_t LevelDataPointer(const LoRom &rom, std::uint16_t state) {
 }
 
 std::size_t LayerBytes(std::span<const std::uint8_t> level) {
-	return level.size() < 2 ? 0 : level[0] | (level[1] << 8);
+	return level.size() < 2 ? 0 : std::size_t{level[0]} | (std::size_t{level[1]} << 8);
 }
 
 // The room's scroll table in one state: a pointer below $8000 fills every screen with a scrolling
@@ -460,9 +460,9 @@ class Widener final {
 			for (std::size_t row = 0; row < heightBlocks; row++) {
 				std::size_t block = (row * widthBlocks) + column;
 				auto word = [&](std::size_t plane, std::size_t at) {
-					return level[plane + (2 * at)] | (level[plane + (2 * at) + 1] << 8);
+					return static_cast<std::uint16_t>(level[plane + (2 * at)] | (unsigned{level[plane + (2 * at) + 1]} << 8));
 				};
-				if (word(2, block) >> 12 == kDoorBlockType) {
+				if (unsigned{word(2, block)} >> 12 == kDoorBlockType) {
 					return std::nullopt;
 				}
 				std::size_t bts = 2 + (2 * blocks);

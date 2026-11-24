@@ -51,7 +51,7 @@ void Emit(std::vector<std::uint8_t> &out, Emitted emitted, std::size_t length) {
 		out.push_back(static_cast<std::uint8_t>(command | stored));
 		return;
 	}
-	out.push_back(static_cast<std::uint8_t>(kLongForm | (command >> 3) | (stored >> 8)));
+	out.push_back(static_cast<std::uint8_t>(unsigned{kLongForm} | (unsigned{command} >> 3) | (stored >> 8)));
 	out.push_back(static_cast<std::uint8_t>(stored & 0xFF));
 }
 
@@ -79,7 +79,7 @@ std::vector<std::uint8_t> Decompress(std::span<const std::uint8_t> rom, std::siz
 		std::uint8_t command = head & kLongForm;
 		std::size_t length = (head & 0x1FU) + 1;
 		if (command == kLongForm) {
-			command = static_cast<std::uint8_t>((head << 3) & kLongForm);
+			command = static_cast<std::uint8_t>((unsigned{head} << 3) & kLongForm);
 			length = ((static_cast<std::size_t>(head & 0x03) << 8) | in.Next()) + 1;
 		}
 		if ((command & kCopy) != 0) {

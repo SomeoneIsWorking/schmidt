@@ -295,7 +295,8 @@ bool Session::FramesRemain() const {
 void Session::StepFrame(bool audible) {
 	std::uint16_t pad = _controls.IsModern() ? _controls.Buttons(_input.Pad(), _machine) : _input.ClassicPad();
 	// the layout's hold is no player button, so the menus' held-button suppression leaves it alone
-	ApplyButtons(_input.Buttons(pad) | _controls.Hold(_machine) | (_script ? _script->ButtonsAt(_frameIndex) : 0));
+	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
+											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {
@@ -334,8 +335,8 @@ void Session::Present(bool capture) {
 
 void Session::ApplyButtons(std::uint16_t buttons) {
 	for (unsigned bit = 0; bit <= static_cast<unsigned>(snesport::Button::R); bit++) {
-		bool pressed = ((buttons >> bit) & 1U) != 0;
-		if (pressed != (((_heldButtons >> bit) & 1U) != 0)) {
+		bool pressed = ((unsigned{buttons} >> bit) & 1U) != 0;
+		if (pressed != (((unsigned{_heldButtons} >> bit) & 1U) != 0)) {
 			_machine.SetButton(1, static_cast<snesport::Button>(bit), pressed);
 		}
 	}

@@ -19,6 +19,6 @@ std::uint8_t LoRom::Byte(std::uint8_t bank, std::uint16_t address) const {
 }
 
 std::uint16_t LoRom::Word(std::uint8_t bank, std::uint16_t address) const {
-	return static_cast<std::uint16_t>(Byte(bank, address) | (Byte(bank, static_cast<std::uint16_t>(address + 1)) << 8));
+	return static_cast<std::uint16_t>(Byte(bank, address) | (unsigned{Byte(bank, static_cast<std::uint16_t>(address + 1))} << 8));
 }
 } // namespace schmidt

@@ -13,8 +13,8 @@ inline constexpr std::int32_t kRideStep = 0x18000;
 // one ride step on the current enemy, the same 32-bit add the ride functions make
 void Ride(snesport::NativeCall &call, bool up) {
 	std::uint16_t index = call.PeekWord(guest::label::EnemyIndex);
-	auto position = static_cast<std::uint32_t>((call.PeekWord(guest::label::Enemy_YPosition + index) << 16) |
-											   call.PeekWord(guest::label::Enemy_YSubPosition + index));
+	std::uint32_t position = (std::uint32_t{call.PeekWord(guest::label::Enemy_YPosition + index)} << 16) |
+							 call.PeekWord(guest::label::Enemy_YSubPosition + index);
 	position += static_cast<std::uint32_t>(up ? -kRideStep : kRideStep);
 	call.WriteWord(guest::label::Enemy_YPosition + index, static_cast<std::uint16_t>(position >> 16));
 	call.WriteWord(guest::label::Enemy_YSubPosition + index, static_cast<std::uint16_t>(position));

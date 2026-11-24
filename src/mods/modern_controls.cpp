@@ -85,7 +85,7 @@ std::uint16_t ModernControls::Buttons(const PadState &pad, const snesport::Machi
 		// menus: confirm, back and fire where the names say, Y the item cancel button
 		_item = HudItem::Beam;
 		_chordItem = HudItem::Beam;
-		buttons |= (b ? dash : 0) | (x ? shot : 0) | (y ? binding(label::ItemCancelBinding) : 0);
+		buttons = static_cast<std::uint16_t>(buttons | (b ? dash : 0U) | (x ? shot : 0U) | (y ? binding(label::ItemCancelBinding) : 0U));
 		return buttons;
 	}
 	bool fire = x;
@@ -116,7 +116,7 @@ std::uint16_t ModernControls::Buttons(const PadState &pad, const snesport::Machi
 			dashing = true;
 		}
 	}
-	buttons |= (fire ? shot : 0) | (dashing ? dash : 0);
+	buttons = static_cast<std::uint16_t>(buttons | (fire ? shot : 0U) | (dashing ? dash : 0U));
 	return buttons;
 }
 

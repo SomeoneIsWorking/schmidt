@@ -62,8 +62,8 @@ int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPo
 	std::uint16_t block = machine.PeekWord(layerData + static_cast<std::uint32_t>(index) * 2);
 	bool flipX = (block & kBlockFlipX) != 0;
 	bool flipY = (block & kBlockFlipY) != 0;
-	int column = ((point.X / 8) & 1) ^ (flipX ? 1 : 0);
-	int row = ((point.Y / 8) & 1) ^ (flipY ? 1 : 0);
+	int column = ((point.X / 8) % 2 != 0) != flipX ? 1 : 0;
+	int row = ((point.Y / 8) % 2 != 0) != flipY ? 1 : 0;
 	std::uint32_t entry =
 		guest::label::TileTable + static_cast<std::uint32_t>(block & kBlockNumber) * 8 + static_cast<std::uint32_t>(row * 2 + column) * 2;
 	std::uint16_t tile = machine.PeekWord(entry);

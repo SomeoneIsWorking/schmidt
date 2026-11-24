@@ -13,3 +13,6 @@ HeaderFilterRegex: '^.*[/\\]schmidt[/\\](include|src|tests)[/\\]'
 FormatStyle: file
 CheckOptions:
   readability-braces-around-statements.ShortStatementLines: 0
+  # A shift distance or mask written as a plain literal is an int; the check still reports
+  # signed values.
+  bugprone-signed-bitwise.IgnorePositiveIntegerLiterals: true

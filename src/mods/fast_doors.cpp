@@ -52,7 +52,7 @@ std::uint16_t Component(const FadeStep &step, Blend blend, std::uint16_t (&temps
 	bool negative = (difference & 0x8000) != 0;
 	auto magnitude = static_cast<std::uint16_t>(negative ? -difference : difference);
 	auto divisor = static_cast<std::uint8_t>((step.Denominator & 0xFF) - (step.Numerator & 0xFF) + 1);
-	auto quotient = static_cast<std::uint16_t>(static_cast<std::uint16_t>((magnitude & 0xFF) << 8) / divisor);
+	auto quotient = static_cast<std::uint16_t>(static_cast<std::uint16_t>((unsigned{magnitude} & 0xFF) << 8) / divisor);
 	if (negative) {
 		quotient = static_cast<std::uint16_t>(-quotient);
 	}
@@ -64,18 +64,18 @@ std::uint16_t Component(const FadeStep &step, Blend blend, std::uint16_t (&temps
 
 // $82:DA4A: the step's colour, a component at a time
 std::uint16_t Colour(const FadeStep &step, Blend blend, std::uint16_t (&temps)[2]) {
-	auto part = [&](int shift) {
+	auto part = [&](unsigned shift) {
 		return Component(step,
-						 Blend{.Current = static_cast<std::uint16_t>((blend.Current >> shift) & kComponentMask),
-							   .Target = static_cast<std::uint16_t>((blend.Target >> shift) & kComponentMask)},
+						 Blend{.Current = static_cast<std::uint16_t>((unsigned{blend.Current} >> shift) & kComponentMask),
+							   .Target = static_cast<std::uint16_t>((unsigned{blend.Target} >> shift) & kComponentMask)},
 						 temps);
 	};
 	std::uint16_t red = part(0);
 	std::uint16_t green = part(5);
 	std::uint16_t blue = part(10);
 	auto shiftedBlue = static_cast<std::uint16_t>(blue << 2);
-	auto swappedBlue = static_cast<std::uint16_t>((shiftedBlue << 8) | (shiftedBlue >> 8));
-	return static_cast<std::uint16_t>(red | static_cast<std::uint16_t>(green << 5) | swappedBlue);
+	auto swappedBlue = static_cast<std::uint16_t>((unsigned{shiftedBlue} << 8) | (unsigned{shiftedBlue} >> 8));
+	return static_cast<std::uint16_t>(unsigned{red} | (unsigned{green} << 5) | swappedBlue);
 }
 
 // $82:DA02 on guest memory: one step, or the reset once the numerator has passed the denominator
@@ -154,16 +154,16 @@ snesport::NativeOverrideAction FastDoors::OnPaletteStep(snesport::NativeCall &ca
 	auto low = call.Read(stack);
 	auto high = call.Read(static_cast<std::uint16_t>(stack + 1));
 	registers.S = static_cast<std::uint16_t>(registers.S + 2);
-	registers.PC = static_cast<std::uint16_t>(((high << 8) | low) + 1);
+	registers.PC = static_cast<std::uint16_t>(((unsigned{high} << 8) | low) + 1);
 	registers.A = result.A;
 	registers.X = result.X;
 	registers.Y = result.Y;
-	auto flags = static_cast<std::uint8_t>(registers.P & ~(kMemory8 | kIndex8 | kCarry | kZero | kNegative));
+	auto flags = static_cast<std::uint8_t>(unsigned{registers.P} & ~(unsigned{kMemory8} | kIndex8 | kCarry | kZero | kNegative));
 	if (result.Finished) {
-		flags |= kCarry | kZero;
+		flags = static_cast<std::uint8_t>(unsigned{flags} | kCarry | kZero);
 	} else {
-		flags |= (registers.DB & 0x80) != 0 ? kNegative : 0;
-		flags |= registers.DB == 0 ? kZero : 0;
+		flags = static_cast<std::uint8_t>(flags | ((registers.DB & 0x80) != 0 ? kNegative : 0U));
+		flags = static_cast<std::uint8_t>(flags | (registers.DB == 0 ? kZero : 0U));
 	}
 	registers.P = flags;
 	call.SetRegisters(registers);

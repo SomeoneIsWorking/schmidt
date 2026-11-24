@@ -115,7 +115,7 @@ std::optional<WideRoomCode::DoorCode> WideRoomCode::ReadDoorCode(std::uint16_t c
 // LDA #command : JSL RunSamusCommand : RTS, with a 16-bit accumulator
 bool WideRoomCode::IsSamusCommandTail(std::uint16_t at) const {
 	// A selects lock, unlock and the like, none of which reads a position
-	auto target = static_cast<std::uint32_t>(_rom.Word(guest::kRoomBank, at + 4) | (_rom.Byte(guest::kRoomBank, at + 6) << 16));
+	auto target = _rom.Word(guest::kRoomBank, at + 4) | (std::uint32_t{_rom.Byte(guest::kRoomBank, at + 6)} << 16);
 	return _rom.Byte(guest::kRoomBank, at) == kLdaImmediate && _rom.Byte(guest::kRoomBank, at + 3) == kJsl &&
 		   target == guest::label::Run_Samus_Command && _rom.Byte(guest::kRoomBank, at + 7) == kRts;
 }
@@ -127,7 +127,7 @@ std::optional<std::vector<WideRoomCode::Position>> WideRoomCode::ReadRoomCode(st
 	std::vector<Position> positions;
 	std::uint16_t at = code;
 	for (; _rom.Byte(guest::kRoomBank, at) == kJsl; at += kHardcodedPlmBytes) {
-		auto target = static_cast<std::uint32_t>(_rom.Word(guest::kRoomBank, at + 1) | (_rom.Byte(guest::kRoomBank, at + 3) << 16));
+		auto target = _rom.Word(guest::kRoomBank, at + 1) | (std::uint32_t{_rom.Byte(guest::kRoomBank, at + 3)} << 16);
 		if (target != guest::label::Spawn_Hardcoded_PLM) {
 			return std::nullopt;
 		}

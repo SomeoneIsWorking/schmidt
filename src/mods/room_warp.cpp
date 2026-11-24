@@ -37,9 +37,9 @@ void PlaceAtDoor(snesport::NativeCall &call, const Room &room) {
 	if (room.EntryDirection == kTravelRight || room.EntryDirection == kTravelLeft) {
 		std::uint8_t contact = room.EntryDirection == kTravelRight ? kRightDoorContact : kLeftDoorContact;
 		x = static_cast<std::uint16_t>(call.PeekWord(guest::label::Layer1XPosition) + contact);
-		y = static_cast<std::uint8_t>(((room.EntryCapY & 0x0F) << 4) + kStandingInDoor);
+		y = static_cast<std::uint8_t>(((unsigned{room.EntryCapY} & 0x0F) << 4) + kStandingInDoor);
 	} else {
-		x = static_cast<std::uint8_t>(((room.EntryCapX & 0x0F) << 4) + kCentredInDoor);
+		x = static_cast<std::uint8_t>(((unsigned{room.EntryCapX} & 0x0F) << 4) + kCentredInDoor);
 		y = room.EntryDirection == kTravelDown ? kBottomDoorContact : kTopDoorContact;
 	}
 	call.WriteWord(guest::label::SamusXPosition, x);

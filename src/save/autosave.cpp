@@ -25,7 +25,7 @@ inline constexpr std::size_t kRoomOffset = kDigestOffset + std::tuple_size_v<luc
 inline constexpr std::size_t kStateOffset = kRoomOffset + 2;
 
 std::uint16_t RoomAt(std::span<const std::uint8_t> file) {
-	return static_cast<std::uint16_t>(file[kRoomOffset] | (file[kRoomOffset + 1] << 8));
+	return static_cast<std::uint16_t>(file[kRoomOffset] | (unsigned{file[kRoomOffset + 1]} << 8));
 }
 } // namespace
 
