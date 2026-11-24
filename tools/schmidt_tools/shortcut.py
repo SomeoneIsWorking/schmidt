@@ -1,5 +1,6 @@
 """Per-machine desktop shortcuts, never committed: here to the launcher on the newest build, and on the
-second machine (`ssh ally`) to a copy of the player build under ~/Games/schmidt."""
+second machine (`ssh ally`) to a copy of the player build under ~/Games/schmidt. On macOS, an app in
+~/Applications instead, running the same launcher."""
 
 from __future__ import annotations
 
@@ -119,7 +120,11 @@ def install_ally() -> list[str]:
 
 
 def refresh_ally() -> None:
-    """Installs on the second machine when it answers; says so when it does not."""
+    """Installs on the second machine when it answers; says so when it does not. Only a Linux build is
+    one the second machine can run: a macOS build would replace its game with a binary it cannot start."""
+    if not sys.platform.startswith("linux"):
+        print(f"{ALLY}: not updated from {sys.platform}, only from a Linux build")
+        return
     if not ally_reachable():
         print(f"{ALLY} does not answer: its shortcut is not updated")
         return
@@ -127,7 +132,69 @@ def refresh_ally() -> None:
         print(target)
 
 
+MAC_APP = Path("Applications") / f"{STEAM_NAME}.app"
+# a Finder launch has only /usr/bin:/bin:/usr/sbin:/sbin; uv, cmake, ninja and Homebrew's Clang (Apple's reports
+# itself as AppleClang, which the build refuses) live in these
+MAC_PATH = ("/opt/homebrew/opt/llvm/bin", "~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin",
+            "/usr/bin", "/bin", "/usr/sbin", "/sbin")
+ICON_SIZES = (16, 32, 128, 256, 512)
+
+
+def _png(size: int, target: Path) -> None:
+    """The product's SVG drawn at `size` pixels square, by rsvg-convert when present, else Quick Look."""
+    if shutil.which("rsvg-convert"):
+        subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), "-o", str(target), str(ICON)], check=True)
+        return
+    subprocess.run(["qlmanage", "-t", "-s", str(size), "-o", str(target.parent), str(ICON)],
+                   check=True, capture_output=True)
+    (target.parent / f"{ICON.name}.png").rename(target)
+
+
+def _icns(target: Path) -> None:
+    iconset = target.with_suffix(".iconset")
+    shutil.rmtree(iconset, ignore_errors=True)
+    iconset.mkdir()
+    for size in ICON_SIZES:
+        _png(size, iconset / f"icon_{size}x{size}.png")
+        _png(size * 2, iconset / f"icon_{size}x{size}@2x.png")
+    subprocess.run(["iconutil", "-c", "icns", "-o", str(target), str(iconset)], check=True)
+    shutil.rmtree(iconset)
+
+
+def install_macos() -> list[Path]:
+    """An app in ~/Applications that runs the newest player build, building only when none exists."""
+    app = Path.home() / MAC_APP
+    contents = app / "Contents"
+    shutil.rmtree(app, ignore_errors=True)
+    (contents / "MacOS").mkdir(parents=True)
+    (contents / "Resources").mkdir()
+    _icns(contents / "Resources" / f"{NAME}.icns")
+    (contents / "Info.plist").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+        '<plist version="1.0"><dict>\n'
+        f"<key>CFBundleName</key><string>{STEAM_NAME}</string>\n"
+        f"<key>CFBundleIdentifier</key><string>local.{NAME}</string>\n"
+        f"<key>CFBundleExecutable</key><string>{NAME}</string>\n"
+        f"<key>CFBundleIconFile</key><string>{NAME}</string>\n"
+        "<key>CFBundlePackageType</key><string>APPL</string>\n"
+        "<key>LSApplicationCategoryType</key><string>public.app-category.games</string>\n"
+        "<key>NSHighResolutionCapable</key><true/>\n"
+        "</dict></plist>\n")
+    search = ":".join(entry.replace("~", "$HOME", 1) for entry in MAC_PATH)
+    command = " ".join(shlex.quote(word) for word in [str(paths.ROOT / "run.sh"), "--prebuilt", *MOD_ARGUMENTS])
+    script = contents / "MacOS" / NAME
+    script.write_text(f'#!/bin/sh\nexport PATH="{search}"\nexec {command} "$@"\n')
+    script.chmod(0o755)
+    subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True, capture_output=True)
+    return [app]
+
+
 def main() -> int:
+    if sys.platform == "darwin":
+        for path in install_macos():
+            print(path)
+        return 0
     for path in install():
         print(path)
     refresh_ally()
