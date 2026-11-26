@@ -1,10 +1,17 @@
 # Mods
 
-Title-owned changes to the game, made on purpose (`src/mods/`): native overrides, and one ROM
-data transform (wide rooms). Each registers
+Title-owned changes to the game, made on purpose (`src/mods/`). Each registers
 in the session's `NativeOverrideRegistry` under its own scope; `Session` activates every mod
 scope unless `Config::Faithful` (`--faithful`, `SCHMIDT_FAITHFUL`) is set. `tools/oracle.py`
 always runs faithful.
+
+## Mod contract
+
+A mod changes the game only through a native override of the guest function that owns the data
+or decision it changes: the routine that grants an item, the dispatch that runs a cinematic, the
+loader or handler that reads room data. It never writes guest memory from outside such an
+override, and never rewrites the ROM image. Plan 0012 moves the three mods that still do (cutscene
+skip, debug equipment, wide rooms) onto overrides.
 
 ## Cutscene skip (`skip-cutscenes`)
 
