@@ -10,15 +10,17 @@ always runs faithful.
 A mod changes the game only through a native override of the guest function that owns the data
 or decision it changes: the routine that grants an item, the dispatch that runs a cinematic, the
 loader or handler that reads room data. It never writes guest memory from outside such an
-override, and never rewrites the ROM image. Plan 0012 moves the three mods that still do (cutscene
-skip, debug equipment, wide rooms) onto overrides.
+override, and never rewrites the ROM image. Plan 0012 moves the two mods that still do (debug
+equipment, wide rooms) onto overrides.
 
 ## Cutscene skip (`skip-cutscenes`)
 
-`CutsceneSkip` hooks `$8B:A35B`, the game state 1E/22/25 handler that jumps through
-`CinematicFunction` (`$7E:1F51`), once per cinematic frame. A new Start press on the
+`CutsceneSkip` overrides the dispatch of the game state 1E/22/25 handler, its `JMP
+(CinematicFunction)` at `$8B:A364` (`..._8B_dispatch`), once per cinematic frame, and picks the
+jump's target; `CinematicFunction` (`$7E:1F51`) is only read. A new Start press on the
 controller-1 auto-joypad result (`$4219` bit 4; not `$8F`, which the intro's demo input
-overwrites) replaces `CinematicFunction` with the cinematic's own fade-out:
+overwrites) dispatches the cinematic's own fade-out instead, every frame until the game stores a
+function past the skipped range:
 
 | State | Cinematic | Functions | Jumps to |
 |---|---|---|---|
@@ -31,6 +33,9 @@ overwrites) replaces `CinematicFunction` with the cinematic's own fade-out:
 Each cinematic's initial function is never cut: it sets up what the finish undoes (the intro
 backs up button assignments that Intro_Finish restores). The ending and credits are not skipped.
 The Ceres load resets the intro's demo input and Samus input handler itself.
+
+Each fade ends by storing the next cinematic's setup or a new game state. A chained setup
+(FlyToCeres_Initial, FlyToZebes_Initial) is dispatched as the table's target instead.
 
 Check: `tools/capture.py` with a script pressing Start during the intro reaches Ceres gameplay
 (state 08, room `$DF45`) about 300 frames later, with energy 99, no missiles and the Ceres

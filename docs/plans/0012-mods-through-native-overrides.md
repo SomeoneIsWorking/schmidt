@@ -27,4 +27,5 @@ decompile the guest function, fix, prove in the running game through the warp, u
 
 ## Progress
 
-Recorded; the contract is in `docs/mods.md`.
+Recorded; the contract is in `docs/mods.md`. Cutscene skip done: it overrides the dispatch jump
+`$8B:A364` and picks its target; the intro skip's frames match the old mod's on all 140 samples.
