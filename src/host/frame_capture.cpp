@@ -35,15 +35,23 @@ std::vector<std::uint8_t> ReadWram(const snesport::Machine &machine) {
 }
 } // namespace
 
+FrameCapture::Files FrameCapture::NamesFor(std::uint64_t frame) {
+	return Files{.Frame = std::format("frame_{:06}.png", frame),
+				 .Wram = std::format("frame_{:06}.wram", frame),
+				 .Dsp = std::format("frame_{:06}.dsp", frame),
+				 .Vram = std::format("frame_{:06}.vram", frame),
+				 .Screen = std::format("screen_{:06}.png", frame)};
+}
+
 void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine,
 						 SDL_Surface &screen) const {
-	std::filesystem::path path = _directory / std::format("frame_{:06}.png", frame);
-	WriteBytes(_directory / std::format("frame_{:06}.wram", frame), ReadWram(machine));
-	WriteBytes(_directory / std::format("frame_{:06}.dsp", frame), machine.DspRegisters());
+	Files files = NamesFor(frame);
+	std::filesystem::path path = _directory / files.Frame;
+	WriteBytes(_directory / files.Wram, ReadWram(machine));
+	WriteBytes(_directory / files.Dsp, machine.DspRegisters());
 	// host byte order, little-endian on every supported host
 	std::span<const std::uint16_t> vram = machine.Vram();
-	WriteBytes(_directory / std::format("frame_{:06}.vram", frame),
-			   {reinterpret_cast<const std::uint8_t *>(vram.data()), vram.size_bytes()});
+	WriteBytes(_directory / files.Vram, {reinterpret_cast<const std::uint8_t *>(vram.data()), vram.size_bytes()});
 	// SDL reads the pixels only; the surface does not own or modify them
 	auto width = static_cast<int>(xrgb.size() / (std::size_t{snesport::kFrameHeight} * 4));
 	SDL_Surface *surface =
@@ -56,7 +64,7 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	if (!saved) {
 		throw std::runtime_error("cannot write " + path.string() + ": " + SDL_GetError());
 	}
-	std::filesystem::path screenPath = _directory / std::format("screen_{:06}.png", frame);
+	std::filesystem::path screenPath = _directory / files.Screen;
 	if (!SDL_SavePNG(&screen, screenPath.string().c_str())) {
 		throw std::runtime_error("cannot write " + screenPath.string() + ": " + SDL_GetError());
 	}

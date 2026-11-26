@@ -39,6 +39,8 @@ class VideoOutput final {
 	// a new view: the frame texture and presentation follow it in the window as it is
 	void SetView(ViewChoice view);
 	void SetFullscreen(bool fullscreen);
+	// text input events while a form takes typing
+	void SetTextInput(bool on);
 	void SetHudStyle(HudStyle style) {
 		_hudStyle = style;
 	}

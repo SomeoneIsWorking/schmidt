@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace schmidt {
 namespace {
@@ -107,6 +108,15 @@ InputScript InputScript::Load(const std::filesystem::path &path) {
 				event.key.down = type == SDL_EVENT_KEY_DOWN;
 				script._events.emplace(frame, event);
 			}
+			continue;
+		}
+		if (buttons == "text") {
+			std::string text;
+			std::getline(fields >> std::ws, text);
+			SDL_Event event{};
+			event.type = SDL_EVENT_TEXT_INPUT;
+			event.text.text = script._texts.emplace_back(std::move(text)).c_str();
+			script._events.emplace(frame, event);
 			continue;
 		}
 		if (buttons == "pad") {

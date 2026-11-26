@@ -13,6 +13,7 @@ modules never see each other; `session` wires them.
   audio, fast-forward (emulated frames per presented frame).
 - `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
   count.
+- `src/session/bug_report.*` — the B key's bug report: the draft, its captures, facts and replay folder (`docs/bug-reports.md`).
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/save/autosave.*` — machine snapshot at each room entry, resumed from the boot prompt (`docs/saves.md`).
@@ -30,6 +31,7 @@ modules never see each other; `session` wires them.
 - `src/mods/fast_save.*` — save station flashes 3 passes instead of 21 (`docs/mods.md`).
 - `src/mods/modern_controls.*` — the modern gamepad layout and always dash through the game's bindings and HUD selection (`docs/mods.md`).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).
+- `src/ui/bug_report_form.*` — the bug report's summary and description, typed over the paused game (`docs/bug-reports.md`).
 - `src/ui/continue_prompt.*` — the boot prompt to resume an autosave (`docs/saves.md`).
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).

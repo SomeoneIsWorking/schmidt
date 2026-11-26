@@ -17,6 +17,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <variant>
 
 namespace schmidt {
@@ -146,8 +147,8 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
-	  _save(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)), _script(LoadScript(config)),
-	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	  _save(SaveDirectory(config)), _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)),
+	  _script(LoadScript(config)), _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyMargin(_view.Width);
 	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
@@ -165,7 +166,7 @@ void Session::Run() {
 		if (!PollEvents()) {
 			break;
 		}
-		if (!_menu.IsOpen() && !_options.IsOpen() && !_prompt) {
+		if (!Paused()) {
 			bool fastForward = _input.FastForward();
 			int steps = fastForward ? kFastForwardRatio : 1;
 			for (int step = 0; step < steps; step++) {
@@ -212,8 +213,16 @@ bool Session::PollEvents() {
 			ApplyOptions();
 			continue;
 		}
+		if (_reportForm.IsOpen()) {
+			HandleReportForm(event);
+			continue;
+		}
 		if (_prompt) {
 			HandlePrompt(event);
+			continue;
+		}
+		if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_B && !event.key.repeat && !_menu.IsOpen() && !_options.IsOpen()) {
+			_reportRequested = true;
 			continue;
 		}
 		_input.Handle(event);
@@ -288,6 +297,53 @@ void Session::HandlePrompt(const SDL_Event &event) {
 	_prompt.reset();
 }
 
+void Session::HandleReportForm(const SDL_Event &event) {
+	std::optional<BugReportForm::Outcome> outcome = _reportForm.Handle(event);
+	if (!outcome) {
+		return;
+	}
+	if (*outcome == BugReportForm::Outcome::Save) {
+		std::string error;
+		if (!_reports.Commit(_reportForm.Text(), error)) {
+			_reportForm.Refuse(error);
+			return;
+		}
+	} else {
+		_reports.Discard();
+	}
+	_reportForm.Close();
+	_video.SetTextInput(false);
+	_input.SuppressHeld();
+}
+
+void Session::TakeReport() {
+	_reportRequested = false;
+	VideoOutput::Surface screen = _video.ReadScreen();
+	std::optional<std::filesystem::path> draft = _reports.Begin(_frameIndex, _frame, _machine, *screen, ReportRun());
+	if (draft) {
+		_reportForm.Open(draft->parent_path().string());
+		_video.SetTextInput(true);
+	}
+}
+
+BugReport::Run Session::ReportRun() const {
+	PlayerSettings::Choices choices = _options.Chosen();
+	choices.WideRooms = _wideRoomShape;
+	choices.View = _view;
+	std::vector<std::string> flags;
+	for (auto [on, flag] : {std::pair{_config.FastDoors, "--fast-doors"}, std::pair{_config.FastElevators, "--fast-elevators"},
+							std::pair{_config.FastSave, "--fast-save"}}) {
+		if (on) {
+			flags.emplace_back(flag);
+		}
+	}
+	return BugReport::Run{.Choices = choices, .Program = _program.Rom, .Faithful = _config.Faithful, .ModFlags = std::move(flags)};
+}
+
+bool Session::Paused() const {
+	return _menu.IsOpen() || _options.IsOpen() || _prompt || _reportForm.IsOpen() || _reportRequested;
+}
+
 bool Session::FramesRemain() const {
 	return _config.FrameLimit == 0 || _frameIndex < _config.FrameLimit;
 }
@@ -313,7 +369,9 @@ void Session::StepFrame(bool audible) {
 void Session::Present(bool capture) {
 	_machine.CopyWideFrame(_frame);
 	std::vector<std::string> overlay;
-	if (_prompt) {
+	if (_reportForm.IsOpen()) {
+		overlay = _reportForm.Lines();
+	} else if (_prompt) {
 		overlay = _prompt->Lines();
 	} else if (_options.IsOpen()) {
 		overlay = _options.Lines();
@@ -326,6 +384,9 @@ void Session::Present(bool capture) {
 		hud = HudLayout::Read(_machine);
 	}
 	_video.Draw(_frame, LinesShown(_view.Hud, split), hud, overlay);
+	if (_reportRequested) {
+		TakeReport();
+	}
 	if (_capture && capture) {
 		VideoOutput::Surface screen = _video.ReadScreen();
 		_capture->Write(_frameIndex, _frame, _machine, *screen);

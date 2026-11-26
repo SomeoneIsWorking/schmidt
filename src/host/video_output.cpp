@@ -151,6 +151,12 @@ VideoOutput::Surface VideoOutput::ReadScreen() const {
 	return screen;
 }
 
+void VideoOutput::SetTextInput(bool on) {
+	if (!(on ? SDL_StartTextInput(_window) : SDL_StopTextInput(_window))) {
+		ThrowSdl("cannot switch text input");
+	}
+}
+
 void VideoOutput::Show() {
 	SDL_RenderPresent(_renderer);
 }

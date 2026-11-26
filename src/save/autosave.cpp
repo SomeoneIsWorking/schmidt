@@ -68,9 +68,12 @@ void Autosave::AfterFrame(const snesport::Machine &machine) {
 	std::uint8_t state = machine.Peek(guest::label::GameState);
 	bool entered = _gameState == guest::kStateDoorTransition && state == guest::kStateMainGameplay;
 	_gameState = state;
-	if (!entered) {
-		return;
+	if (entered) {
+		Write(machine);
 	}
+}
+
+void Autosave::Write(const snesport::Machine &machine) const {
 	std::uint16_t room = machine.PeekWord(guest::label::RoomPointer);
 	std::vector<std::uint8_t> machineState = machine.SaveState();
 	std::string bytes(kMagic);

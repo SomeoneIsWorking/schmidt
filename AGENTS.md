@@ -42,6 +42,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   `--hud strip|overlay`, `--fit 0|25|50|75|100` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_HUD`,
   `SCHMIDT_FIT`) override it for a run and `--window WxH` sizes the window; how to check it is in
   `docs/widescreen.md`.
+- Bug reports: the player's, filed with B in the game, are folders in `~/.config/schmidt/bug-reports/`
+  (the Ally's own `~/.config/schmidt`); how to read and replay one is in `docs/bug-reports.md`.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K
   [--input script.txt]` runs the product and Mesen's `snes_oracle` (MesenCE fork, branch
   `snes-oracle`, checkout `../../shared/mesence-oracle`, GPL, a separate process) on the same

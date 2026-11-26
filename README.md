@@ -7,6 +7,7 @@ Status: boots to the intro story on snesport; no widescreen yet. See [the plan](
 Built with AI assistance (Claude and other LLMs).
 
 Saves live in the per-user data directory (`~/.config/schmidt/super-metroid.srm` on Linux).
+Bug reports filed with B go beside them, in `~/.config/schmidt/bug-reports/` (`docs/bug-reports.md`).
 
 ## Controls
 
@@ -21,6 +22,7 @@ Saves live in the per-user data directory (`~/.config/schmidt/super-metroid.srm`
 | Fullscreen (on by default, saved) | F11 or Alt+Enter | |
 | Skip a cutscene (intro, Ceres) | Start | start |
 | Debug menu: warp to any room | F1 | left stick button |
+| Report a bug (pauses, saves picture and snapshot) | B | |
 
 The options menu's modern gamepad layout: A jump, B dash, X fire, Y x-ray scope; hold the right
 trigger with X for missiles (power bombs in morph ball), Y for super missiles, B for the grapple.

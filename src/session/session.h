@@ -16,9 +16,11 @@
 #include "save/autosave.h"
 #include "save/battery_save.h"
 #include "save/player_settings.h"
+#include "session/bug_report.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
 #include "session/warp_scan.h"
+#include "ui/bug_report_form.h"
 #include "ui/continue_prompt.h"
 #include "ui/debug_menu.h"
 #include "ui/options_menu.h"
@@ -70,6 +72,10 @@ class Session final {
 	OptionsMenu _options;
 	FramePacer _pacer;
 	BatterySave _save;
+	BugReport _reports;
+	BugReportForm _reportForm;
+	// B was pressed: the next present captures the report
+	bool _reportRequested = false;
 	std::optional<Autosave> _autosave;
 	std::optional<ContinuePrompt> _prompt;
 	std::optional<InputScript> _script;
@@ -90,6 +96,11 @@ class Session final {
 	// the options menu's choices applied and saved
 	void ApplyOptions();
 	void HandlePrompt(const SDL_Event &event);
+	void HandleReportForm(const SDL_Event &event);
+	// opens the report on the frame just drawn, before the form covers it
+	void TakeReport();
+	BugReport::Run ReportRun() const;
+	bool Paused() const;
 	bool FramesRemain() const;
 	void StepFrame(bool audible);
 	void Present(bool capture);

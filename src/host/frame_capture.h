@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <span>
+#include <string>
 
 namespace snesport {
 class Machine;
@@ -17,8 +18,17 @@ namespace schmidt {
 // overlays included, as screen_<n>.png.
 class FrameCapture final {
   public:
+	struct Files final {
+		std::string Frame;
+		std::string Wram;
+		std::string Dsp;
+		std::string Vram;
+		std::string Screen;
+	};
+
 	explicit FrameCapture(std::filesystem::path directory);
 
+	static Files NamesFor(std::uint64_t frame);
 	void Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine, SDL_Surface &screen) const;
 
   private:

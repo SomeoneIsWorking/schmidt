@@ -27,6 +27,8 @@ class Autosave final {
 	void Resume(snesport::Machine &machine);
 	// takes a snapshot when this frame ended a door transition
 	void AfterFrame(const snesport::Machine &machine);
+	// takes a snapshot now
+	void Write(const snesport::Machine &machine) const;
 
   private:
 	std::filesystem::path _path;

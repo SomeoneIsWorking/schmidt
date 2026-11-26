@@ -1,7 +1,7 @@
 ---
 id: 0013
 title: In-game bug reports
-status: active
+status: done
 created: 2026-11-26
 ---
 
@@ -21,3 +21,10 @@ trigger is keyboard B only, no gamepad button (the user's choice). The game is f
 form is open. Reports go under the per-user data directory beside the saves; the location and
 how an agent picks them up are documented in the docs and README. Proved by filing one report
 in the running game and reading its folder back.
+
+## Done
+
+Lucent's report owner with the form drawn in schmidt's overlay text, no RmlUi
+(`docs/bug-reports.md`). Proved by filing one report through `tools/capture.py` (B, typed
+summary and description, Enter) and reading its folder back; its replay resumed in Ceres
+Elevator Room with Samus where the screenshot shows her.
