@@ -13,7 +13,8 @@
 namespace schmidt {
 // Where a room widened by less than a screen ends. Its data still counts whole screens, so the
 // camera clamp and the margin matte are told the room's own edge (WideRoomLayout::Edge); the
-// door's camera is WideRoomLoader's, Samus through its doors DoorView's.
+// door's camera is WideRoomLoader's, Samus through its doors DoorView's. A door camera short of a
+// screen boundary leaves BG1's offset off one too, so the PLM tilemap draw is told the whole offset.
 class WideRoomBounds final {
   public:
 	static constexpr std::string_view kScope = "wide-rooms";
@@ -32,6 +33,7 @@ class WideRoomBounds final {
 	// the room in RAM's width in pixels when it is narrower than its screens
 	std::optional<int> Edge(std::uint16_t room) const;
 	snesport::NativeOverrideAction OnCameraClamped(snesport::NativeCall &call) const;
+	static snesport::NativeOverrideAction OnPlmTilemapColumn(snesport::NativeCall &call);
 };
 } // namespace schmidt
 

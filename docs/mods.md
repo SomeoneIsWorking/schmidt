@@ -300,6 +300,12 @@ and the loader tell the game's code:
   `(RoomWidthScrolls - 1) * 256`: the camera stops with the room's last column at the screen's
   right edge;
 - a door's camera, the loader's door screen x above: no further right than that;
+- the PLM tilemap draw (`DrawPLM` `$84:8E6A`, `Calculate_PLMDrawTilemap_VRAMDestination`
+  `$84:91E7`), which puts block x in tilemap column `x mod 32` and flips screens by
+  `BG1XOffset` bit 8, whole only while every door camera sits on a screen boundary. A door camera
+  short of one leaves the offset off a boundary in every room after it, so the draw is handed
+  `x + (BG1XOffset >> 4 & $F)`, the column the scroll's own draw puts that block in. Without it a
+  door cap, its opening or the save capsule lands blocks away from its place;
 - the margin matte (`RoomMargins`), which ends the room at the same width.
 
 Samus through a horizontal door is `DoorView`'s (`src/mods/door_view.*`, scope `door-view`, on

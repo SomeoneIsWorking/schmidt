@@ -7,6 +7,7 @@ BG1XOffset
 BG1YOffset
 BG2XOffset
 BG2YOffset
+Calculate_PLMDrawTilemap_VRAMDestination_tilemapColumn
 CheckIfColoredDoorcapWasSpawned_SwitchDoorPLMInstruction_capX
 CheckIfEnemyIsOnScreen_horizontal
 CheckIfEnemyIsOnScreen_offScreen
@@ -50,6 +51,7 @@ DoorTransitionFunction_PlaceSamus_LoadTiles
 DoorTransitionFunction_Wait48FramesForDownElevator
 DoorTransitionScrolling
 DoorTransitionScrolling_exit
+DrawPLM_tilemapColumn
 DownwardsElevatorDelayTimer
 ElevatorAI_1_LeavingRoom
 ElevatorAI_3_EnteringRoom
@@ -207,6 +209,7 @@ HandleHUDSpecificBehaviorAndProjectiles_pointers
 HUDSelectionHandler_MorphBall
 MovementType
 DP_Temp16
+DP_Temp18
 ShotBinding
 JumpBinding
 DashBinding

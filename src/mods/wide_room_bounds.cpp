@@ -10,6 +10,10 @@ namespace schmidt {
 namespace {
 using guest::kBlockPixels;
 using guest::kScreenPixels;
+// LDA.B DP_Temp18 at the PLM draw's tilemap column
+inline constexpr std::uint16_t kLoadColumnBytes = 2;
+inline constexpr unsigned kBlockShift = 4;
+inline constexpr unsigned kScreenBlocksMask = 0x0F;
 } // namespace
 
 void WideRoomBounds::Register(snesport::NativeOverrideRegistry &registry) {
@@ -22,6 +26,14 @@ void WideRoomBounds::Register(snesport::NativeOverrideRegistry &registry) {
 				[this](snesport::NativeCall &call) {
 					return OnCameraClamped(call);
 				},
+		});
+	}
+	for (std::uint32_t site : {guest::label::DrawPLM_tilemapColumn, guest::label::Calculate_PLMDrawTilemap_VRAMDestination_tilemapColumn}) {
+		registry.Register(snesport::NativeOverride{
+			.GuestAddress = site,
+			.Name = std::format("wide-rooms-plm-column-{:06X}", site),
+			.Scope = std::string(kScope),
+			.Handler = &WideRoomBounds::OnPlmTilemapColumn,
 		});
 	}
 }
@@ -46,4 +58,15 @@ snesport::NativeOverrideAction WideRoomBounds::OnCameraClamped(snesport::NativeC
 	return snesport::NativeOverrideAction::RunOriginal;
 }
 
+// The draw puts block x in tilemap column x mod 32, flipping screens by BG1XOffset bit 8, which is
+// whole only for door cameras on a screen boundary; the scroll's column draw adds all of it
+snesport::NativeOverrideAction WideRoomBounds::OnPlmTilemapColumn(snesport::NativeCall &call) {
+	snesport::CpuRegisters registers = call.Registers();
+	unsigned offsetBlocks = (unsigned{call.PeekWord(guest::label::BG1XOffset)} >> kBlockShift) & kScreenBlocksMask;
+	auto column = call.PeekWord(static_cast<std::uint16_t>(registers.D + guest::label::DP_Temp18));
+	registers.A = static_cast<std::uint16_t>(column + offsetBlocks);
+	registers.PC = static_cast<std::uint16_t>(registers.PC + kLoadColumnBytes);
+	call.SetRegisters(registers);
+	return snesport::NativeOverrideAction::Handled;
+}
 } // namespace schmidt
