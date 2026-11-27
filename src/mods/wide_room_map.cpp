@@ -22,13 +22,13 @@ void WideRoomMap::Register(snesport::NativeOverrideRegistry &registry) {
 }
 
 snesport::NativeOverrideAction WideRoomMap::OnScreenColumn(snesport::NativeCall &call) const {
-	auto room = _columns.find(call.PeekWord(guest::label::RoomPointer));
-	if (room == _columns.end()) {
+	const WideRoomPlan::Room *room = _plans.InForce().Find(call.PeekWord(guest::label::RoomPointer));
+	if (room == nullptr) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
 	snesport::CpuRegisters registers = call.Registers();
-	if (registers.A < room->second.size()) {
-		registers.A = room->second[registers.A];
+	if (registers.A < room->Layout.NewWidth()) {
+		registers.A = static_cast<std::uint16_t>(room->Layout.MapColumn(registers.A));
 		call.SetRegisters(registers);
 	}
 	return snesport::NativeOverrideAction::RunOriginal;

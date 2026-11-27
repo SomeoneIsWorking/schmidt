@@ -12,6 +12,10 @@
 #include "mods/fast_doors.h"
 #include "mods/modern_controls.h"
 #include "mods/room_warp.h"
+#include "mods/wide_room_bounds.h"
+#include "mods/wide_room_loader.h"
+#include "mods/wide_room_map.h"
+#include "mods/wide_room_plans.h"
 #include "mods/wide_rooms.h"
 #include "rom/rom_image.h"
 #include "save/autosave.h"
@@ -53,13 +57,12 @@ class Session final {
   private:
 	const Config &_config;
 	PlayerSettings _settings;
-	// --wide-rooms and --wide-rooms-at, or the player's choice when the run started
-	WideRoomShape _wideRoomShape;
-	// the ROM image the machine runs: the player's, or with the room mods applied
-	WideRooms::Widened _program;
+	const RomImage &_rom;
+	RoomCatalog _rooms;
+	WideRoomPlans _wideRoomPlans;
 	WideRoomMap _wideRoomMap;
 	WideRoomBounds _wideRoomBounds;
-	RoomCatalog _rooms;
+	WideRoomLoader _wideRoomLoader;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;
 	FastDoors _fastDoors;

@@ -8,7 +8,7 @@ modules never see each other; `session` wires them.
 - `src/rom/rom_image.*` — ROM resolution (argument, `SCHMIDT_ROM`, drop-in beside the
   executable) and identity by SHA-256 against the known builds.
 - `src/rom/lorom.*` — `LoRom`: bank:address to file offset and reads of the ROM image.
-- `src/rom/lz.*` — the game's compression format (`$80:B119`): decompress, and compress with fills and literals.
+- `src/rom/lz.*` — the game's compression format (`$80:B119`): decompress.
 - `src/session/session.*` — the frame loop: input to the machine, run a frame, capture, present,
   audio, fast-forward (emulated frames per presented frame).
 - `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
@@ -37,9 +37,13 @@ modules never see each other; `session` wires them.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).
 - `src/ui/options_menu.*` — the F2 options menu: wide rooms, view width, HUD, fit, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
-- `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp, a door's camera, the margin matte (`docs/mods.md`).
+- `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp and the margin matte (`docs/mods.md`).
+- `src/mods/wide_room_layout.h` — where a room's screen columns, blocks, pixels and scroll indices go when some screens are widened.
+- `src/mods/wide_room_plan.h` — the wide room shape and what it makes of each widened room: layout, level data, scroll tables, door code, code positions.
+- `src/mods/wide_room_plans.*` — the plan in force and the one queued by an option change, taking force at the next room header.
+- `src/mods/wide_room_loader.*` — overrides on the game's room loaders and readers that hand it the planned room (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
-- `src/mods/wide_rooms.*` — rooms a screen wide (shafts too) widened by a chosen number of blocks, in the middle or at the edges, by rewriting the ROM's room data before load (`docs/mods.md`).
+- `src/mods/wide_rooms.*` — plans rooms a screen wide (shafts too) widened by a chosen number of blocks, in the middle or at the edges (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
 - `src/widescreen/view_shift.*` — where the view sits around the game's 256 columns, stopping at the room's edge (`docs/widescreen.md`).

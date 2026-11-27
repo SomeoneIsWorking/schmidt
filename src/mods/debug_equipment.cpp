@@ -134,13 +134,7 @@ snesport::NativeOverrideAction DebugEquipment::OnFanfare(snesport::NativeCall &c
 	if (!_interrupted) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
-	snesport::CpuRegisters registers = call.Registers();
-	std::uint8_t low = call.Peek(static_cast<std::uint16_t>(registers.S + 1));
-	std::uint8_t high = call.Peek(static_cast<std::uint16_t>(registers.S + 2));
-	registers.K = call.Peek(static_cast<std::uint16_t>(registers.S + 3));
-	registers.S = static_cast<std::uint16_t>(registers.S + 3);
-	registers.PC = static_cast<std::uint16_t>(((unsigned{high} << kByteShift) | low) + 1);
-	call.SetRegisters(registers);
+	call.ReturnFromLong();
 	return snesport::NativeOverrideAction::Handled;
 }
 

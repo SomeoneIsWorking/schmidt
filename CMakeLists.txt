@@ -28,7 +28,9 @@ add_executable(schmidt
 	src/mods/room_warp.cpp
 	src/mods/wide_room_code.cpp
 	src/mods/wide_room_bounds.cpp
+	src/mods/wide_room_loader.cpp
 	src/mods/wide_room_map.cpp
+	src/mods/wide_room_plans.cpp
 	src/mods/wide_rooms.cpp
 	src/rom/lorom.cpp
 	src/rom/lz.cpp

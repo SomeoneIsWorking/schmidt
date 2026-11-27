@@ -24,11 +24,10 @@ class WideRoomCode final {
 		std::optional<std::uint16_t> Tail;
 	};
 
-	// a block x byte or a pixel x word in the ROM
+	// a block x byte or a pixel x word in the ROM; its reader knows which
 	struct Position final {
 		std::uint8_t Bank = 0;
 		std::uint16_t Address = 0;
-		bool Block = false;
 	};
 
 	explicit WideRoomCode(const LoRom &rom) : _rom(rom) {

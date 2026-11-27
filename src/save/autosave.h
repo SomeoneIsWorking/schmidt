@@ -1,6 +1,8 @@
 #ifndef SCHMIDT_SAVE_AUTOSAVE_H
 #define SCHMIDT_SAVE_AUTOSAVE_H
 
+#include "mods/wide_room_plan.h"
+
 #include <lucent/content.h>
 #include <snesport/machine.h>
 
@@ -13,7 +15,8 @@
 namespace schmidt {
 // A snapshot of the whole machine each time a door transition hands back to gameplay, written
 // atomically to the save directory; boot can resume from it. The snapshot names the program
-// image it was taken on, so a different ROM or room mod refuses it.
+// image it was taken on, so a different ROM refuses it, and the wide room shape its room was loaded
+// with, which takes force again on resume.
 class Autosave final {
   public:
 	static constexpr const char *kFileName = "super-metroid.autosave";
@@ -23,12 +26,12 @@ class Autosave final {
 	// reads the snapshot on disk; returns the room it resumes in when it fits this program and
 	// machine, and logs why when it does not
 	std::optional<std::uint16_t> Load(const snesport::Machine &machine);
-	// puts the machine in the loaded snapshot's state
-	void Resume(snesport::Machine &machine);
+	// puts the machine in the loaded snapshot's state; returns the wide room shape of its room
+	WideRoomShape Resume(snesport::Machine &machine);
 	// takes a snapshot when this frame ended a door transition
-	void AfterFrame(const snesport::Machine &machine);
-	// takes a snapshot now
-	void Write(const snesport::Machine &machine) const;
+	void AfterFrame(const snesport::Machine &machine, WideRoomShape wideRooms);
+	// takes a snapshot now, its room loaded with the given wide room shape
+	void Write(const snesport::Machine &machine, WideRoomShape wideRooms) const;
 
   private:
 	std::filesystem::path _path;

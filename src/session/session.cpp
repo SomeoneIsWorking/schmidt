@@ -38,8 +38,11 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
 											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls,
-											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment) {
+											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment,
+											   WideRoomPlans &wideRoomPlans, WideRoomLoader &wideRoomLoader) {
 	snesport::NativeOverrideRegistry registry;
+	wideRoomPlans.Register(registry);
+	wideRoomLoader.Register(registry);
 	debugEquipment.Register(registry);
 	marginEnemies.Register(registry);
 	wideRoomMap.Register(registry);
@@ -54,13 +57,14 @@ snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomW
 	return registry;
 }
 
-snesport::RuntimeConfig MakeRuntimeConfig(const Config &config, bool wideRooms) {
+snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	snesport::RuntimeConfig runtime;
-	if (wideRooms) {
-		runtime.ActiveOverrideScopes.emplace_back(WideRoomMap::kScope);
-		static_assert(WideRoomBounds::kScope == WideRoomMap::kScope);
-	}
 	if (!config.Faithful) {
+		// the plan in force decides which rooms are widened, none when wide rooms is off
+		runtime.ActiveOverrideScopes.emplace_back(WideRoomPlans::kScope);
+		static_assert(WideRoomMap::kScope == WideRoomPlans::kScope);
+		static_assert(WideRoomBounds::kScope == WideRoomPlans::kScope);
+		static_assert(WideRoomLoader::kScope == WideRoomPlans::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(DoorView::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
@@ -130,11 +134,11 @@ WideRoomShape StartingWideRooms(const Config &config, const PlayerSettings &sett
 	return shape;
 }
 
-WideRooms::Widened Program(WideRoomShape shape, const RomImage &rom) {
+WideRoomPlan PlanFor(WideRoomShape shape, const RomImage &rom, const RoomCatalog &rooms) {
 	if (shape.BlocksPerSide == 0) {
-		return WideRooms::Widened{.Rom = rom.Bytes(), .MapColumns = {}, .Edges = {}};
+		return WideRoomPlan{.Shape = shape, .Rooms = {}};
 	}
-	return WideRooms::Widen(rom.Bytes(), RoomCatalog::FromRom(rom.Bytes()), shape);
+	return WideRooms::Widen(rom.Bytes(), rooms, shape);
 }
 
 snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8_t> program) {
@@ -144,16 +148,18 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 } // namespace
 
 Session::Session(const Config &config, const RomImage &rom)
-	: _config(config), _settings(SaveDirectory(config)), _wideRoomShape(StartingWideRooms(config, _settings)),
-	  _program(Program(_wideRoomShape, rom)), _wideRoomMap(_program.MapColumns), _wideRoomBounds(_program.Edges),
-	  _rooms(RoomCatalog::FromRom(_program.Rom)), _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap,
-																		   _wideRoomBounds, _controls, _marginEnemies, _debugEquipment)),
-	  _machine(MakeRuntimeConfig(config, _wideRoomShape.BlocksPerSide != 0), _overrides), _margins(_machine, _wideRoomBounds),
+	: _config(config), _settings(SaveDirectory(config)), _rom(rom), _rooms(RoomCatalog::FromRom(rom.Bytes())),
+	  _wideRoomPlans(PlanFor(StartingWideRooms(config, _settings), rom, _rooms)), _wideRoomMap(_wideRoomPlans),
+	  _wideRoomBounds(_wideRoomPlans), _wideRoomLoader(_wideRoomPlans),
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
+							   _debugEquipment, _wideRoomPlans, _wideRoomLoader)),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _wideRoomBounds),
 	  _viewShift(_wideRoomBounds), _view(StartingView(config, _settings)),
 	  _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
-	  _save(SaveDirectory(config)), _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)),
+	  _options(OptionsMenu::Shown(_settings.Chosen(), _view, _wideRoomPlans.InForce().Shape)),
+	  _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
+	  _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())),
 	  _script(LoadScript(config)), _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyMargin(_view.Width);
 	_video.SetHudStyle(_settings.Chosen().Hud);
@@ -282,6 +288,9 @@ void Session::ApplyOptions() {
 	const PlayerSettings::Choices &choices = _options.Chosen();
 	ApplyView(choices.View);
 	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
+	if (choices.WideRooms != _wideRoomPlans.Next().Shape) {
+		_wideRoomPlans.Queue(PlanFor(choices.WideRooms, _rom, _rooms));
+	}
 	_video.SetHudStyle(choices.Hud);
 	_video.SetFullscreen(choices.Fullscreen);
 	_settings.Save(choices);
@@ -296,7 +305,9 @@ void Session::HandlePrompt(const SDL_Event &event) {
 		throw std::logic_error("the continue prompt is open without an autosave");
 	}
 	if (*choice == ContinuePrompt::Choice::Continue) {
-		_autosave->Resume(_machine);
+		// the snapshot's room keeps the shape it loaded with; the chosen one takes force at the next room
+		_wideRoomPlans.Force(PlanFor(_autosave->Resume(_machine), _rom, _rooms));
+		_wideRoomPlans.Queue(PlanFor(_options.Chosen().WideRooms, _rom, _rooms));
 		// the battery file stays authoritative: a station save after the snapshot is kept
 		_save.Restore(_machine);
 	}
@@ -334,7 +345,6 @@ void Session::TakeReport() {
 
 BugReport::Run Session::ReportRun() const {
 	PlayerSettings::Choices choices = _options.Chosen();
-	choices.WideRooms = _wideRoomShape;
 	choices.View = _view;
 	std::vector<std::string> flags;
 	for (auto [on, flag] : {std::pair{_config.FastDoors, "--fast-doors"}, std::pair{_config.FastElevators, "--fast-elevators"},
@@ -343,7 +353,11 @@ BugReport::Run Session::ReportRun() const {
 			flags.emplace_back(flag);
 		}
 	}
-	return BugReport::Run{.Choices = choices, .Program = _program.Rom, .Faithful = _config.Faithful, .ModFlags = std::move(flags)};
+	return BugReport::Run{.Choices = choices,
+						  .Program = _rom.Bytes(),
+						  .WideRoomsInForce = _wideRoomPlans.InForce().Shape,
+						  .Faithful = _config.Faithful,
+						  .ModFlags = std::move(flags)};
 }
 
 bool Session::Paused() const {
@@ -364,7 +378,7 @@ void Session::StepFrame(bool audible) {
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {
-		_autosave->AfterFrame(_machine);
+		_autosave->AfterFrame(_machine, _wideRoomPlans.InForce().Shape);
 	}
 	// the DSP is drained every emulated frame so a fast-forward leaves no backlog behind
 	_samples.resize(static_cast<std::size_t>(_pacer.SamplesThisFrame()) * 2);

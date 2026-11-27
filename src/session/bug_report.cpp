@@ -91,7 +91,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	BatterySave(folder).Persist(machine);
 	attach(BatterySave::kFileName, AttachmentRole::Reproduction, "the battery save");
 	if (!run.Faithful) {
-		Autosave(folder, run.Program).Write(machine);
+		Autosave(folder, run.Program).Write(machine, run.WideRoomsInForce);
 		attach(Autosave::kFileName, AttachmentRole::Reproduction, "the machine at the reported frame");
 	}
 

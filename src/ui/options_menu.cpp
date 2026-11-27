@@ -17,8 +17,9 @@ template <typename T, std::size_t N> T Step(const std::array<T, N> &steps, T val
 OptionsMenu::OptionsMenu(const PlayerSettings::Choices &choices) : _chosen(choices) {
 }
 
-PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view) {
+PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view, WideRoomShape wideRooms) {
 	choices.View = view;
+	choices.WideRooms = wideRooms;
 	return choices;
 }
 
@@ -163,7 +164,7 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	lines.push_back(row(Row::Fullscreen, "Fullscreen", onOff(_chosen.Fullscreen)));
 	lines.emplace_back("");
 	lines.emplace_back("wide rooms: blocks added to rooms a screen wide, in the");
-	lines.emplace_back("middle or by the doors; 8 is a screen; next start");
+	lines.emplace_back("middle or by the doors; 8 is a screen; next room");
 	lines.emplace_back("view width: columns of the room shown, 256 the console");
 	lines.emplace_back("fit: whole picture to filling the window");
 	lines.emplace_back("HUD size, opacity: the overlay HUD");

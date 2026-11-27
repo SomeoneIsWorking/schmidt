@@ -66,8 +66,10 @@ void WarpScan::Judge(const snesport::Machine &machine, const Room &room, std::ui
 		defect = std::format("no gameplay in the room after {} frames: game state {:02X}, room ${:04X}", kArrivalLimit, state, inRoom);
 	} else if (inRoom != room.Header) {
 		defect = std::format("left the room for ${:04X}", inRoom);
-	} else if (x < 0 || y < 0 || x >= room.Width * 256 || y >= room.Height * 256) {
-		defect = std::format("Samus at {},{} outside the {}x{} screen room", x, y, room.Width, room.Height);
+	} else if (int width = machine.PeekWord(guest::label::RoomWidthScrolls), height = machine.PeekWord(guest::label::RoomHeightScrolls);
+			   x < 0 || y < 0 || x >= width * guest::kScreenPixels || y >= height * guest::kScreenPixels) {
+		// the room as loaded, widened or not
+		defect = std::format("Samus at {},{} outside the {}x{} screen room", x, y, width, height);
 	}
 	if (!defect.empty()) {
 		_defects.push_back(where + ": " + defect);

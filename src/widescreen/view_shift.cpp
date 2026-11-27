@@ -9,7 +9,7 @@
 namespace schmidt {
 namespace {
 namespace label = guest::label;
-inline constexpr int kScreenPixels = 256;
+using guest::kScreenPixels;
 // the scroll handlers ($80:A641, $80:A6BB) look up the screen row at the view's middle line
 inline constexpr int kRowProbe = 0x80;
 } // namespace

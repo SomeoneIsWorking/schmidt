@@ -15,6 +15,10 @@ namespace schmidt::guest {
 inline constexpr std::uint8_t kRoomBank = BankOf(label::RoomHeaders);
 inline constexpr std::uint8_t kDoorBank = BankOf(label::DoorHeaders);
 inline constexpr std::uint8_t kEnemyBank = BankOf(label::EnemyPopulations);
+// a screen is 16 blocks of 16 pixels each way
+inline constexpr int kScreenBlocks = 16;
+inline constexpr int kBlockPixels = 16;
+inline constexpr int kScreenPixels = kScreenBlocks * kBlockPixels;
 // all 14 energy tanks full on top of the 99 Samus starts with
 inline constexpr std::uint16_t kAllEnergyTanks = 1499;
 // a Scrolls byte the camera never shows

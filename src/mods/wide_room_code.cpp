@@ -131,7 +131,7 @@ std::optional<std::vector<WideRoomCode::Position>> WideRoomCode::ReadRoomCode(st
 		if (target != guest::label::Spawn_Hardcoded_PLM) {
 			return std::nullopt;
 		}
-		positions.push_back({.Bank = guest::kRoomBank, .Address = static_cast<std::uint16_t>(at + 4), .Block = true});
+		positions.push_back({.Bank = guest::kRoomBank, .Address = static_cast<std::uint16_t>(at + 4)});
 	}
 	if (positions.empty() || _rom.Byte(guest::kRoomBank, at) != kRts) {
 		return std::nullopt;
@@ -145,6 +145,6 @@ std::optional<WideRoomCode::Position> WideRoomCode::EnemyStart(std::uint16_t ent
 		return std::nullopt;
 	}
 	auto index = static_cast<std::uint16_t>(table->ByArea ? area : _rom.Word(guest::kEnemyBank, entry + kEnemyParameter1));
-	return Position{.Bank = BankOf(table->Table), .Address = static_cast<std::uint16_t>(AddressOf(table->Table) + index), .Block = false};
+	return Position{.Bank = BankOf(table->Table), .Address = static_cast<std::uint16_t>(AddressOf(table->Table) + index)};
 }
 } // namespace schmidt

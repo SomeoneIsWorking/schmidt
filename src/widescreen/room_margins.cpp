@@ -17,8 +17,8 @@ inline constexpr std::uint16_t kHudPageFirst = 0x5800;
 inline constexpr std::uint16_t kHudPageEnd = 0x5C00;
 // the hardware tilemap repeats every 1024 pixels at most
 inline constexpr int kScrollPeriod = 1024;
-inline constexpr int kBlockPixels = 16;
-inline constexpr int kScreenPixels = 256;
+using guest::kBlockPixels;
+using guest::kScreenPixels;
 inline constexpr std::uint16_t kBlockNumber = 0x03FF;
 inline constexpr std::uint16_t kBlockFlipX = 0x0400;
 inline constexpr std::uint16_t kBlockFlipY = 0x0800;

@@ -11,14 +11,14 @@
 
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; up and down pick
-// a row, left and right change it: wide rooms and where (from the next start), the view's width, HUD
+// a row, left and right change it: wide rooms and where (from the next room), the view's width, HUD
 // placement and fit, the overlay HUD's size and opacity, the controls, always dash and fullscreen. All
 // but wide rooms apply at once. F11 or Alt+Enter flips fullscreen whether the menu is open or not.
 class OptionsMenu final {
   public:
 	explicit OptionsMenu(const PlayerSettings::Choices &choices);
-	// the saved choices with the view this run shows
-	static PlayerSettings::Choices Shown(PlayerSettings::Choices choices, ViewChoice view);
+	// the saved choices with the view and wide rooms this run started with
+	static PlayerSettings::Choices Shown(PlayerSettings::Choices choices, ViewChoice view, WideRoomShape wideRooms);
 
 	bool IsOpen() const {
 		return _open;

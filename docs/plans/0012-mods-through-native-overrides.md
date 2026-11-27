@@ -1,7 +1,7 @@
 ---
 id: 0012
 title: Every mod through native overrides
-status: active
+status: done
 created: 2026-11-26
 ---
 
@@ -31,7 +31,10 @@ Recorded; the contract is in `docs/mods.md`. Cutscene skip done: it overrides th
 `$8B:A364` and picks its target; the intro skip's frames match the old mod's on all 140 samples. Debug equipment done: it runs the item PLMs' pickup
 instructions from an override on the HUD handler and skips their message box and fanfare
 (`docs/mods.md`); shown at the Landing Site, every item and tank granted in one frame with the
-game's HUD icons and no message box.
+game's HUD icons and no message box. Wide rooms done (2026-11-27): the player's ROM loads untouched
+and every reader in the table below is overridden (`docs/mods.md`); a full warp scan at 8 blocks a
+side matches the ROM-rewrite baseline in all 261 rooms' loaded state, and setting the option in
+Ceres widens the Bomb Torizo Room on the next warp. All three mods are done; the plan closes.
 
 ## Wide rooms through overrides
 

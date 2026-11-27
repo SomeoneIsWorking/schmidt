@@ -10,7 +10,7 @@ always runs faithful.
 A mod changes the game only through a native override of the guest function that owns the data
 or decision it changes: the routine that grants an item, the dispatch that runs a cinematic, the
 loader or handler that reads room data. It never writes guest memory from outside such an
-override, and never rewrites the ROM image. Plan 0012 moves wide rooms, which still rewrites the ROM, onto overrides.
+override, and never rewrites the ROM image.
 
 ## Cutscene skip (`skip-cutscenes`)
 
@@ -218,15 +218,23 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 
 ## Wide rooms (`--wide-rooms`)
 
-`WideRooms` (`src/mods/wide_rooms.*`) is an optional mod, off unless asked for and refused with
-`--faithful`. The options menu's Wide rooms row picks the blocks added on each side (1, 2, 3, 4,
-6 or 8, a whole screen) and Widen at picks where (middle or edges), from the next start, saved as
-`wide_rooms` and `wide_rooms_at`; `--wide-rooms N` and `--wide-rooms-at` (`SCHMIDT_WIDE_ROOMS`,
-`SCHMIDT_WIDE_ROOMS_AT`) override them for a run. It rewrites the room data in the ROM image
-before `Machine::LoadRom`, never the file (`docs/plans/0003-wider-rooms.md`,
-`docs/plans/0011-wide-room-amounts.md`); below a whole screen the game's camera and door code is
-told where the room ends (below). Without the option the machine runs the player's ROM byte for
-byte.
+An optional mod, off unless asked for and refused with `--faithful`. The options menu's Wide
+rooms row picks the blocks added on each side (1, 2, 3, 4, 6 or 8, a whole screen) and Widen at
+picks where (middle or edges), saved as `wide_rooms` and `wide_rooms_at`; `--wide-rooms N` and
+`--wide-rooms-at` (`SCHMIDT_WIDE_ROOMS`, `SCHMIDT_WIDE_ROOMS_AT`) set them for a run
+(`docs/plans/0003-wider-rooms.md`, `0011-wide-room-amounts.md`, `0012`).
+
+The machine always runs the player's ROM byte for byte. `WideRooms::Widen` (`src/mods/wide_rooms.*`)
+reads the ROM's room data and plans each widened room (`WideRoomPlan`, `src/mods/wide_room_plan.h`:
+its `WideRoomLayout`, decompressed level data, scroll tables, door code and the positions code
+carries). `WideRoomLoader` (`src/mods/wide_room_loader.*`, scope `wide-rooms`) hands the plan to
+the game where its code reads the room. `WideRoomPlans` (`src/mods/wide_room_plans.*`) holds the
+plan in force and one queued by an option change; the queued plan takes force at
+`Load_Room_Header` (`$82:DE6F`), which both room loaders call first. A change in the options menu
+therefore widens from the next room loaded (door, warp or load), and the room on screen keeps its
+shape. Door headers and load stations, read before that header, use the queued plan. The
+autosave records the shape its room loaded with and puts it back in force on resume, queueing the
+chosen one.
 
 **Which screens.** A screen column is widened when, in every room state, each screen in it the
 scroll table shows is red to its left and right, so the camera never scrolls sideways out of the
@@ -236,7 +244,7 @@ widened column becomes two screens over its whole height, one seam for every scr
 (`Layout`):
 
 - **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
-  the format of `$80:B119`). In the middle, a widened screen repeats one interior column, its
+  the format of `$80:B119`) and laid out wide. In the middle, a widened screen repeats one interior column, its
   seam, 2N more times for N blocks a side; the columns after it move right, so the two edge
   columns (wall, door shell, breakable wall) end up at the new edges. The seam is the interior
   column, not one of the two at each edge, that differs from the column to its right in the
@@ -248,48 +256,50 @@ widened column becomes two screens over its whole height, one seam for every scr
   x carries through those doors, so they and the elevator keep their x in the screen's left half.
   The widened screen is two screens of data; below 8 blocks a side the blocks past its new right
   wall repeat that wall and are never shown, so only a room's last screen column may gain less
-  than a screen. Columns right of a widened screen move one screen per widened column. The result is recompressed into the fourth megabyte the image is expanded to
-  (banks `$E0-$FF`).
-- **Room header.** The header's width grows by one per widened column.
-- **Scroll data.** The new copies go in bank `$8F`'s free space from `Freespace_Bank8F_E99B`, and every screen
-  index is remapped, a widened screen to both of its halves:
-  - the scroll table;
-  - the lists of the scroll PLMs `$B703` and `$B707`: (screen, value) pairs ended by bit 7,
-    `$84:8B55`;
-  - door code on the way in that stores immediates into `Scrolls` (`WideRoomCode`,
-    `src/mods/wide_room_code.*`; `Execute_Door_ASM` `$8F:E8A3` enters it with 16-bit registers).
-    It is rewritten as `PHP; SEP #$20; LDA #v : STA $7E:CD20+i ...; PLP; RTS`. Code that goes
-    on to a Samus command (`LDA #n; JSL $90:F084; RTS`, Oasis's entry from Toilet Bowl unlocks
-    her) ends in `JMP` to that tail instead of `RTS`.
+  than a screen. Columns right of a widened screen move one screen per widened column.
+
+`WideRoomLoader`'s overrides, each a no-op in a room the plan in force leaves native:
+
+- **Width.** `Load_Room_Header` stores the header's width (`$82:DEA1`) as the widened one.
+- **Level data.** `Decompression_VariableDestination` (`$80:B119`) to `$7F:0000` from the
+  state's level data pointer writes the planned data and returns.
+- **Scroll table.** Both loaders' copies into `Scrolls` (`$82:EB20`, and its twin in
+  `Load_Level_Scroll_and_CRE_Data`) write the planned table, a widened screen in both halves.
+- **Scroll PLMs.** The list loops of `$B703` and `$B707` (`$84:8B55`, (screen, value) pairs ended
+  by bit 7) write each value to every index of the screen.
+- **Door code on the way in** that only stores immediates into `Scrolls` (`WideRoomCode`,
+  `src/mods/wide_room_code.*`): at `Execute_Door_ASM`'s jump (`$8F:E8B7`) the widened stores are
+  written and the code is skipped, going on to its Samus command tail (`LDA #n; JSL $90:F084;
+  RTS`, Oasis's entry from Toilet Bowl unlocks her) or returning.
 - **Positions.**
-  - PLMs and the enemy population move by the block map.
-  - Door entries get the new cap x and screen x, the right half for a right-wall door of a
-    widened screen.
-  - Load-station entries (`$80:C4B5`, one list per area, read by `$80:C437`) of a widened room
-    put Samus at her old x through the block map, with the camera as far left of her as before,
+  - A room PLM's and a door cap's block x (`$84:8495`, `$82:E933`) and an enemy's population x
+    on load and respawn (`$A0:8B31`, `$86:F286`) move by the block map.
+  - A door's screen x (`$82:DE3C`, `RoomPointer` already the new room) becomes the widened
+    screen, the right half for a right-wall door of a widened screen.
+  - A load station (`$80:C49C`, after `LoadFromLoadStation` placed Samus and the camera) puts
+    Samus at her old x through the block map, with the camera as far left of her as before,
     kept inside the room.
-  - Positions the game's code carries instead of room data move by the block map too: the
-    block x of each `Spawn_Hardcoded_PLM` (`$84:83D7`) call in room setup code (Bomb Torizo
-    Room's escape setup `$8F:91B2` spawns the critters escape block in the right wall), and the
-    start x an enemy's initialisation takes from a table, ignoring the population: Bomb Torizo
-    (`$AA:C95F`, by area) and the escape etecoons (`$B3:E718`, by parameter 1). A position in
-    code serves one room.
+  - Positions the game's code carries instead of room data, planned per room: the block x of a
+    `Spawn_Hardcoded_PLM` call in room setup code (`$84:840F`, the byte after the caller's
+    `JSL`; Bomb Torizo Room's escape setup `$8F:91B2` spawns the critters escape block in the
+    right wall), and the start x an enemy's initialisation reads from a table, ignoring the
+    population: Bomb Torizo (`$AA:C8E0`, table `$AA:C95F` by area) and the escape etecoons
+    (`$B3:E6FC`, table `$B3:E718` by parameter 1). A position in code serves one room.
 
 Room setup and main code is accepted when it is empty, made of those PLM spawns, or one of the
 routines known to read no room position: the scrolling sky ocean HDMA and tilemap rows
 (`$8F:91CE`, `$8F:C11B`, which the 8-screen-wide ocean rooms also run) and the escape's
 explosions on random tiles in view with an earthquake (`$8F:C124`).
 
-**Where the room ends.** Below a whole screen the room's data is wider than the room, so
-`WideRoomBounds` (`src/mods/wide_room_bounds.*`, scope `wide-rooms`) holds each such room's width
-from `WideRooms::Widen` and tells the game's code:
+**Where the room ends.** Below a whole screen the room's data is wider than the room
+(`WideRoomLayout::Edge`), so `WideRoomBounds` (`src/mods/wide_room_bounds.*`, scope `wide-rooms`)
+and the loader tell the game's code:
 
 - the camera clamp, at the exits of `HandleScrollZones_HorizontalAutoscrolling`,
   `_ScrollingRight` and `_ScrollingLeft` (`$80:A63E`, `$80:A6B8`, `$80:A72E`), which clamp to
   `(RoomWidthScrolls - 1) * 256`: the camera stops with the room's last column at the screen's
   right edge;
-- a door's camera, where `Load_Door_Header` stores `DoorDestinationXPosition` (`$82:DE3C`, the
-  door's screen x times 256, `RoomPointer` already the new room): no further right than that;
+- a door's camera, the loader's door screen x above: no further right than that;
 - the margin matte (`RoomMargins`), which ends the room at the same width.
 
 Samus through a horizontal door is `DoorView`'s (`src/mods/door_view.*`, scope `door-view`, on
@@ -343,6 +353,15 @@ block crumbles at row 10 of the new right wall, with the waiting etecoon beside 
 native). Oasis (Maridia 27), entered by falling from Toilet Bowl (Maridia 24): `Scrolls` reads
 2,2,2,2 for its two widened screens and Samus's handlers are `$E695/$E725`, unlocked.
 
+Switch check: a new game with wide rooms off; in Ceres, F2, Wide rooms to +8, close, then F1,
+Crateria, the Bomb Torizo Room. The log reads "8 blocks a side in force from this room" at the
+warp; the room loads two screens wide (`RoomWidthScrolls` 2) with the statue at the new right wall
+(enemy 0 at x 475). The same run without the option change loads it one screen wide (x 219).
+
+Override check: `tools/warp_scan.py <name> --wide-rooms 8 --view-width 348` against a scan of the
+ROM-rewriting build it replaced: every one of the 261 rooms loads with the same size, layer 1,
+BTS, `Scrolls`, PLMs, enemies and camera in WRAM.
+
 Elevator check: Green Brinstar Elevator Room `$9938` with `--wide-rooms 8`; walk onto the elevator
 at x 128, ride down to Green Brinstar Main Shaft and back up. Samus arrives on the platform at x
 128 with the camera at 0, the added screen to the right.
@@ -360,14 +379,13 @@ the station's capsule at x 384 with the camera at 256.
 Draygon, Ridley) leaves the request pending through the door. On the next room's first enemy
 frame, `$A0:9726` then copies the reused `$7E:2000` buffer over BG2 `$4800-$4BFF`, the left half
 of the library background. A one-screen room never scrolls layer 2 into that half; a widened room
-does. So the mod retargets `LoadEnemies`' `STZ $179E` (`$A0:8A4F`, a word nothing reads) to
-`STZ $0E1E`. Check: Crocomire's Room, then Hi Jump Boots Room through the debug warp with
+does. So loading a widened room's enemies clears the request at `$A0:8A4F` (the loader). Check: Crocomire's Room, then Hi Jump Boots Room through the debug warp with
 `--wide-rooms 8`. The frame's VRAM dump (`frame_<n>.vram`) holds the library tilemap at `$4800`
 (`$19E2...` on row 10), not CHR, and the room shows rock to its left edge.
 
-**Map.** The map keeps a widened room at its one-tile size. `WideRooms::Widen` returns, for each
-widened room, the original screen column of every new column, and `WideRoomMap`
-(`src/mods/wide_room_map.*`, scope `wide-rooms`) swaps it into A where the game has just turned
+**Map.** The map keeps a widened room at its one-tile size. `WideRoomMap`
+(`src/mods/wide_room_map.*`, scope `wide-rooms`) swaps the original screen column of the new
+one (`WideRoomLayout::MapColumn`) into A where the game has just turned
 Samus's x into a screen column, before adding the room's map x (`ADC $07A1`): the minimap
 (`$90:A94A`), the pause map's Samus icon (`$82:B9D8`) and the pause and file-select map scrolling
 (`$82:9E44`, `$82:9047`). Check: Crateria Save Room with `--wide-rooms 8`, in either half; the
@@ -380,7 +398,7 @@ Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, G
 Main Shaft `$9AD9`), and walking back in through the left door works too. In the Brinstar
 Reserve Tank Room (`$9C07`, 2x1 with screen 1 hidden), the game loads a room 48 blocks wide.
 `Scrolls` reads blue, blue, red, so the matte keeps the hidden screen black. The scroll PLM is
-at block (30,11), with its list moved to `$8F:E9E4`.
+at block (30,11).
 
 A scroll PLM opening a hidden screen in play: Construction Zone (`$9F11`, 1x2, the lower screen
 hidden), F1, Brinstar, room 15. Samus enters through the left door, jumps onto the row-8 ledge

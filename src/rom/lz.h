@@ -11,8 +11,6 @@
 namespace schmidt::lz {
 // the data compressed at rom[offset]
 std::vector<std::uint8_t> Decompress(std::span<const std::uint8_t> rom, std::size_t offset);
-// data the game decompresses back to the input, using literals and fills
-std::vector<std::uint8_t> Compress(std::span<const std::uint8_t> data);
 } // namespace schmidt::lz
 
 #endif // SCHMIDT_ROM_LZ_H

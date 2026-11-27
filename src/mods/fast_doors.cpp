@@ -150,11 +150,9 @@ snesport::NativeOverrideAction FastDoors::OnPaletteStep(snesport::NativeCall &ca
 	}
 	// RTS, with the flags the guest's last instructions leave: REP #$30, then SEC after LDA #0,
 	// or CLC after PLB of the caller's data bank; V is left as it came, every caller tests carry
-	auto stack = static_cast<std::uint16_t>(registers.S + 1);
-	auto low = call.Read(stack);
-	auto high = call.Read(static_cast<std::uint16_t>(stack + 1));
-	registers.S = static_cast<std::uint16_t>(registers.S + 2);
-	registers.PC = static_cast<std::uint16_t>(((unsigned{high} << 8) | low) + 1);
+	call.SetRegisters(registers);
+	call.ReturnFromSubroutine();
+	registers = call.Registers();
 	registers.A = result.A;
 	registers.X = result.X;
 	registers.Y = result.Y;

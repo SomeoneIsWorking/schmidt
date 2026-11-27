@@ -17,7 +17,7 @@ class PlayerSettings final {
 	static constexpr const char *kFileName = "settings.json";
 
 	struct Choices final {
-		// takes effect on the next start: it rewrites the ROM's rooms before load
+		// takes effect from the next room the game loads
 		WideRoomShape WideRooms;
 		ViewChoice View;
 		PadLayout Layout = PadLayout::Classic;
