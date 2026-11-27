@@ -32,3 +32,32 @@ Recorded; the contract is in `docs/mods.md`. Cutscene skip done: it overrides th
 instructions from an override on the HUD handler and skips their message box and fanfare
 (`docs/mods.md`); shown at the Landing Site, every item and tank granted in one frame with the
 game's HUD icons and no message box.
+
+## Wide rooms through overrides
+
+The coordinator relayed on 2026-11-27 that applying wide rooms on the next room load, without a
+restart, is in scope.
+
+`WideRooms` keeps deciding what each room becomes (which screens widen, the seams, the block map,
+what is refused) but returns that plan instead of a ROM image; the player's ROM loads untouched.
+Every reader of the data the plan changes is overridden and gets the widened value from the plan:
+
+| Data | Reader | Override |
+| --- | --- | --- |
+| width | `Load_Room_Header` `$82:DEA1` | the stored width |
+| level data | the decompression calls of `$82:E7F4` and `Load_Level_Scroll_and_CRE_Data` | the widened data written to `$7F:0000`, then on to the game's split into planes |
+| scroll table | `.scrolls` `$82:E870` (and the load-game copy) | the widened table written to `Scrolls` |
+| PLM x, door caps | `Spawn_Room_PLM` `$84:8491`, `$82:E92F` | the block x through the block map |
+| scroll PLM lists | `$84:8B68`, `$84:8BA6` | each (screen, value) pair stored at the widened screens |
+| enemy x | `Initialise_Enemies` `$A0:8B2D`, `$A0:8BDC`, `Respawn_Enemy` `$86:F282` | the pixel x through the block map |
+| door screen x | `Load_Door_Header` `$82:DE3C` | the new screen, the right half for a right-wall door |
+| door code | `Execute_Door_ASM` `$8F:E8A3` | the scroll stores at the widened screens, then the tail |
+| load stations | `LoadFromLoadStation` `$80:C437` | camera and Samus x through the block map |
+| positions in code | `Spawn_Hardcoded_PLM` `$84:83D7`, Bomb Torizo `$AA:C95F`, escape etecoons `$B3:E718` | the x through the block map |
+| enemy BG2 upload | `Load_Enemies` `$A0:8A9E` | the stale request dropped |
+
+The plan in force switches when `Load_Room_Header` runs, so a changed option applies from the next
+room load: the room on screen keeps the plan it loaded with, a door or load station reads the next
+room's under the new one. Proof for each step: a wide-rooms warp scan matches the ROM-rewrite
+baseline (`scratch/wide-base`) room for room, and a run that changes the option mid-game widens the
+next room.
