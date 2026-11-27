@@ -18,3 +18,7 @@ gain less than a screen: the columns right of it would start part-way into a scr
 scroll table, red screens, door screens and camera clamps all count whole screens. Climb's middle
 column has a screen right of it. Either such a column gains a whole screen whatever the amount, or
 the screens after it are remapped by pixel, a large change. Awaiting the user's choice.
+
+The user, 2026-11-27, on the Fedora desktop, chose "Widen a full screen there": a screen column
+with a screen right of it gains a whole screen whatever the amount chosen; the last column still
+gains the chosen amount.

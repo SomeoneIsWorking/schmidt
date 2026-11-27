@@ -21,3 +21,6 @@ top screen's platform ends repeated, so it was reverted. The fix is a seam per s
 the block map depend on the row for every position reader (room PLMs, door caps, enemy
 populations, start tables, the load station), and a vertical structure between two screens' seams
 jogs where they differ. Awaiting the user's choice.
+
+The user, 2026-11-27, on the Fedora desktop, asked to choose between a seam per screen, leaving tall
+rooms native, or accepting it: "custom design". The design is to come from the user.
