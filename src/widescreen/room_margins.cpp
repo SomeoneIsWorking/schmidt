@@ -12,9 +12,10 @@ namespace {
 inline constexpr int kLayer1 = 0;
 inline constexpr int kLayer2 = 1;
 inline constexpr int kLayer3 = 2;
-// BG3's status bar and minimap tilemap page; the rest of its map is liquid and fog
-inline constexpr std::uint16_t kHudPageFirst = 0x5800;
-inline constexpr std::uint16_t kHudPageEnd = 0x5C00;
+// BG3's status bar and minimap: the first rows of its $5800 page, one per 8 HUD lines; the rest of
+// the map is liquid, fog and overlays
+inline constexpr std::uint16_t kHudFirst = 0x5800;
+inline constexpr std::uint16_t kHudEnd = kHudFirst + ((guest::kHudLines / 8) * 32);
 // the hardware tilemap repeats every 1024 pixels at most
 inline constexpr int kScrollPeriod = 1024;
 using guest::kBlockPixels;
@@ -104,7 +105,7 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 		return InsideRoom(_machine, _bounds, layer2) ? LevelTile(_machine, guest::label::CustomBackground, layer2)
 													 : snesport::kMarginTransparent;
 	}
-	if (pixel.Layer == kLayer3 && pixel.TilemapAddress >= kHudPageFirst && pixel.TilemapAddress < kHudPageEnd) {
+	if (pixel.Layer == kLayer3 && pixel.TilemapAddress >= kHudFirst && pixel.TilemapAddress < kHudEnd) {
 		return snesport::kMarginTransparent;
 	}
 	return snesport::kMarginTileFromVram;
