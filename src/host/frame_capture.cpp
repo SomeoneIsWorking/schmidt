@@ -33,6 +33,21 @@ std::vector<std::uint8_t> ReadWram(const snesport::Machine &machine) {
 	}
 	return wram;
 }
+
+// xrgb: XRGB8888 rows of width pixels
+void SavePng(const std::filesystem::path &path, std::span<const std::uint8_t> xrgb, int width, int height) {
+	// SDL reads the pixels only; the surface does not own or modify them
+	SDL_Surface *surface =
+		SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_XRGB8888, const_cast<std::uint8_t *>(xrgb.data()), width * 4);
+	if (!surface) {
+		throw std::runtime_error(std::string("cannot wrap the picture: ") + SDL_GetError());
+	}
+	bool saved = SDL_SavePNG(surface, path.string().c_str());
+	SDL_DestroySurface(surface);
+	if (!saved) {
+		throw std::runtime_error("cannot write " + path.string() + ": " + SDL_GetError());
+	}
+}
 } // namespace
 
 FrameCapture::Files FrameCapture::NamesFor(std::uint64_t frame) {
@@ -41,7 +56,8 @@ FrameCapture::Files FrameCapture::NamesFor(std::uint64_t frame) {
 				 .Dsp = std::format("frame_{:06}.dsp", frame),
 				 .Vram = std::format("frame_{:06}.vram", frame),
 				 .Cgram = std::format("frame_{:06}.cgram", frame),
-				 .Screen = std::format("screen_{:06}.png", frame)};
+				 .Screen = std::format("screen_{:06}.png", frame),
+				 .Room = std::format("room_{:06}.png", frame)};
 }
 
 void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine,
@@ -55,18 +71,8 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	WriteBytes(_directory / files.Vram, {reinterpret_cast<const std::uint8_t *>(vram.data()), vram.size_bytes()});
 	std::span<const std::uint16_t> cgram = machine.Cgram();
 	WriteBytes(_directory / files.Cgram, {reinterpret_cast<const std::uint8_t *>(cgram.data()), cgram.size_bytes()});
-	// SDL reads the pixels only; the surface does not own or modify them
 	auto width = static_cast<int>(xrgb.size() / (std::size_t{snesport::kFrameHeight} * 4));
-	SDL_Surface *surface =
-		SDL_CreateSurfaceFrom(width, snesport::kFrameHeight, SDL_PIXELFORMAT_XRGB8888, const_cast<std::uint8_t *>(xrgb.data()), width * 4);
-	if (!surface) {
-		throw std::runtime_error(std::string("cannot wrap the frame: ") + SDL_GetError());
-	}
-	bool saved = SDL_SavePNG(surface, path.string().c_str());
-	SDL_DestroySurface(surface);
-	if (!saved) {
-		throw std::runtime_error("cannot write " + path.string() + ": " + SDL_GetError());
-	}
+	SavePng(path, xrgb, width, snesport::kFrameHeight);
 	std::ofstream view(_directory / kViewFile, std::ios::app);
 	if (!(view << std::format("{} {} {}\n", frame, machine.MarginWidth(), machine.MarginShift()))) {
 		throw std::runtime_error("cannot write " + (_directory / kViewFile).string());
@@ -76,5 +82,11 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 		throw std::runtime_error("cannot write " + screenPath.string() + ": " + SDL_GetError());
 	}
 	lucent::info("capture", "frame {} -> {}", frame, path.string());
+}
+
+void FrameCapture::WriteRoom(std::uint64_t frame, std::span<const std::uint32_t> xrgb, int width) const {
+	std::filesystem::path path = _directory / NamesFor(frame).Room;
+	SavePng(path, {reinterpret_cast<const std::uint8_t *>(xrgb.data()), xrgb.size_bytes()}, width, static_cast<int>(xrgb.size()) / width);
+	lucent::info("capture", "room at frame {} -> {}", frame, path.string());
 }
 } // namespace schmidt

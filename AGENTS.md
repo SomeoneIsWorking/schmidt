@@ -52,7 +52,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   (the two APUs are sampled at slightly different points of the frame).
 - Warp scan: `uv run --frozen python tools/warp_scan.py [name]` warps to all 261 rooms hidden
   (about 20 minutes), prints the defect report and writes contact sheets to
-  `scratch/<name>/sheets/` (`docs/mods.md`). `--view-width 348` scans widescreen, and `--native
+  `scratch/<name>/sheets/` and each room drawn whole as `room_<n>.png` (`docs/mods.md`). `--view-width 348` scans widescreen, and `--native
   <scan>` checks each frame's centre against an earlier native scan.
 - Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
   `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.

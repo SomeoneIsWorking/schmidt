@@ -22,6 +22,7 @@ modules never see each other; `session` wires them.
 - `src/game/guest_ram.h` — Super Metroid's data banks, game states and state predicates over the generated labels.
 - `src/game/guest_labels.txt` — the decomp labels schmidt reads; generated into `game/guest_labels.h` by snesport's `tools/guest_labels.py`.
 - `src/game/hud_layout.*` — the game's HUD drawn from its tilemap, BG3 tiles and palettes, its pieces (energy block, drawn icon slots, minimap) and the icon slots' ROM tiles (`docs/widescreen.md`).
+- `src/game/level_tile.*` — the tilemap word a level-data block draws at a room point, through the tile table.
 - `src/game/room_catalog.*` — every room and a door into it, read from the ROM's door graph (`docs/mods.md`).
 - `src/game/room_names.*` — community room names by header (sm-json-data, CC BY 4.0).
 - `src/mods/debug_equipment.*` — debug menu entry giving Samus every item, beam and tank (`docs/mods.md`).
@@ -39,16 +40,17 @@ modules never see each other; `session` wires them.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp and the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_layout.h` — where a room's screen columns, blocks, pixels and scroll indices go when some screens are widened.
-- `src/mods/wide_room_plan.h` — the wide room shape and what it makes of each widened room: layout, level data, scroll tables, door code, code positions.
+- `src/mods/wide_room_plan.h` — the fixed widening amount and what it makes of each widened room: layout, level data, scroll tables, door code, code positions.
 - `src/mods/wide_room_plans.*` — the plan in force and the one queued by an option change, taking force at the next room header.
 - `src/mods/wide_room_loader.*` — overrides on the game's room loaders and readers that hand it the planned room (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
-- `src/mods/wide_rooms.*` — plans rooms a screen wide (shafts too) widened by a chosen number of blocks, in the middle or at the edges (`docs/mods.md`).
+- `src/mods/wide_rooms.*` — plans the rooms a 348-column view needs widened, 3 blocks a side in the middle (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
 - `src/widescreen/view_shift.*` — where the view sits around the game's 256 columns, stopping at the room's edge (`docs/widescreen.md`).
 - `src/widescreen/margin_enemies.*` — enemies in the margins processed and drawn: the game's two horizontal enemy culls widened to the view (`docs/widescreen.md`).
 - `src/widescreen/room_matte.h` — the matte: which room points the widened view may show (inside the room, on a shown screen).
+- `src/widescreen/room_picture.*` — a whole room drawn from its level data with its matte and screen edges, for designing wide rooms.
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, fullscreen.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.

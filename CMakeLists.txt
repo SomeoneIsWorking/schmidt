@@ -12,6 +12,7 @@ add_executable(schmidt
 	src/app/main.cpp
 	src/config/config.cpp
 	src/game/hud_layout.cpp
+	src/game/level_tile.cpp
 	src/game/room_catalog.cpp
 	src/game/room_names.cpp
 	src/host/audio_output.cpp
@@ -50,6 +51,7 @@ add_executable(schmidt
 	src/ui/options_menu.cpp
 	src/widescreen/margin_enemies.cpp
 	src/widescreen/room_margins.cpp
+	src/widescreen/room_picture.cpp
 	src/widescreen/view_shift.cpp
 	src/widescreen/view_width.cpp
 )

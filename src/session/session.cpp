@@ -8,6 +8,7 @@
 #include "mods/fast_elevators.h"
 #include "mods/fast_save.h"
 #include "mods/wide_rooms.h"
+#include "widescreen/room_picture.h"
 #include "widescreen/view_width.h"
 
 #include <SDL3/SDL.h>
@@ -177,6 +178,10 @@ void Session::Run() {
 		}
 		bool scanCapture = _scan && _scan->Advance(_machine, _frameIndex);
 		Present(scanCapture || (_config.CaptureFrames.contains(_frameIndex)));
+		if (scanCapture && _capture) {
+			RoomPicture room(_machine, _matte);
+			_capture->WriteRoom(_frameIndex, room.Pixels(), room.Width());
+		}
 		if (_scan && _scan->Finished()) {
 			_frameIndex++;
 			break;

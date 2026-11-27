@@ -1,7 +1,7 @@
 """Warp to every room unattended (--warp-scan), then lay the captures out as contact sheets.
 
 Writes scratch/<name>/: the captures, run.log, sheets/sheet_NN.png (4x4 rooms each, in scan
-order) and rooms.txt naming the room in each sheet cell. Prints the scan's defect report.
+order), rooms.txt naming the room in each sheet cell and room_<n>.png, each room drawn whole. Prints the scan's defect report.
 """
 
 from __future__ import annotations

@@ -119,6 +119,9 @@ stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new ga
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
 judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod on; each capture also writes
 `frame_<n>.vram`, the PPU's VRAM, and `frame_<n>.cgram`, its palette, next to its WRAM and DSP dumps.
+Each judged room is also drawn whole as `room_<n>.png` (`RoomPicture`, `src/widescreen/room_picture.*`):
+its custom background, layer 1 over it, screens the scroll table hides at that frame darkened, the
+room's matte grey and screen edges marked, for designing wide rooms (plan 0014).
 
 ## Fast doors (`--fast-doors`)
 

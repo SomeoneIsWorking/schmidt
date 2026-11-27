@@ -28,12 +28,15 @@ class FrameCapture final {
 		std::string Vram;
 		std::string Cgram;
 		std::string Screen;
+		std::string Room;
 	};
 
 	explicit FrameCapture(std::filesystem::path directory);
 
 	static Files NamesFor(std::uint64_t frame);
 	void Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine, SDL_Surface &screen) const;
+	// a whole-room picture, XRGB8888 rows of width pixels, as room_<n>.png
+	void WriteRoom(std::uint64_t frame, std::span<const std::uint32_t> xrgb, int width) const;
 
   private:
 	std::filesystem::path _directory;
