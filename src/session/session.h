@@ -8,6 +8,7 @@
 #include "host/input.h"
 #include "host/video_output.h"
 #include "mods/cutscene_skip.h"
+#include "mods/debug_equipment.h"
 #include "mods/fast_doors.h"
 #include "mods/modern_controls.h"
 #include "mods/room_warp.h"
@@ -64,6 +65,7 @@ class Session final {
 	FastDoors _fastDoors;
 	ModernControls _controls;
 	MarginEnemies _marginEnemies;
+	DebugEquipment _debugEquipment;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;

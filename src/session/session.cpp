@@ -38,8 +38,9 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
 											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls,
-											   MarginEnemies &marginEnemies) {
+											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment) {
 	snesport::NativeOverrideRegistry registry;
+	debugEquipment.Register(registry);
 	marginEnemies.Register(registry);
 	wideRoomMap.Register(registry);
 	wideRoomBounds.Register(registry);
@@ -65,6 +66,7 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config, bool wideRooms) 
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(ModernControls::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(MarginEnemies::kScope);
+		runtime.ActiveOverrideScopes.emplace_back(DebugEquipment::kScope);
 	}
 	if (config.FastDoors) {
 		runtime.ActiveOverrideScopes.emplace_back(FastDoors::kScope);
@@ -144,8 +146,8 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _settings(SaveDirectory(config)), _wideRoomShape(StartingWideRooms(config, _settings)),
 	  _program(Program(_wideRoomShape, rom)), _wideRoomMap(_program.MapColumns), _wideRoomBounds(_program.Edges),
-	  _rooms(RoomCatalog::FromRom(_program.Rom)),
-	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies)),
+	  _rooms(RoomCatalog::FromRom(_program.Rom)), _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap,
+																		   _wideRoomBounds, _controls, _marginEnemies, _debugEquipment)),
 	  _machine(MakeRuntimeConfig(config, _wideRoomShape.BlocksPerSide != 0), _overrides), _margins(_machine, _wideRoomBounds),
 	  _viewShift(_wideRoomBounds), _view(StartingView(config, _settings)),
 	  _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
@@ -252,7 +254,7 @@ void Session::HandleMenu(const SDL_Event &event) {
 		_roomWarp.Request(std::get<Room>(*pick));
 	}
 	if (pick && std::holds_alternative<DebugMenu::EquipEverything>(*pick)) {
-		DebugEquipment::Apply(_machine);
+		_debugEquipment.Request();
 	}
 	if (wasOpen && !_menu.IsOpen() && !_options.IsOpen()) {
 		_input.SuppressHeld();

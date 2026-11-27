@@ -28,4 +28,7 @@ decompile the guest function, fix, prove in the running game through the warp, u
 ## Progress
 
 Recorded; the contract is in `docs/mods.md`. Cutscene skip done: it overrides the dispatch jump
-`$8B:A364` and picks its target; the intro skip's frames match the old mod's on all 140 samples.
+`$8B:A364` and picks its target; the intro skip's frames match the old mod's on all 140 samples. Debug equipment done: it runs the item PLMs' pickup
+instructions from an override on the HUD handler and skips their message box and fanfare
+(`docs/mods.md`); shown at the Landing Site, every item and tank granted in one frame with the
+game's HUD icons and no message box.

@@ -11,32 +11,20 @@
 #include <vector>
 
 namespace schmidt {
-// An icon slot of the game's HUD tilemap: Columns tiles of row 1 and row 2, drawn from the ROM's
-// Tiles (row 1's, then row 2's) by AddMissilesToHUDTilemap and its siblings ($80:99CF-$9A78).
+// An icon slot of the game's HUD tilemap, Columns tiles wide from Row1, drawn by
+// AddMissilesToHUDTilemap and its siblings ($80:99CF-$9A78).
 struct HudIconSlot final {
-	std::uint32_t Tiles = 0;
 	std::uint32_t Row1 = 0;
-	std::uint32_t Row2 = 0;
 	int Columns = 2;
 };
 
 // missiles, super missiles, power bombs, grapple, x-ray
 inline constexpr std::array kHudIconSlots{
-	HudIconSlot{.Tiles = guest::label::Tilemap_HUD_missiles,
-				.Row1 = guest::label::HUDTilemap_Row1Missiles,
-				.Row2 = guest::label::HUDTilemap_Row2Missiles,
-				.Columns = 3},
-	HudIconSlot{.Tiles = guest::label::Tilemap_HUD_superMissiles,
-				.Row1 = guest::label::HUDTilemap_Row1SuperMissiles,
-				.Row2 = guest::label::HUDTilemap_Row2SuperMissiles},
-	HudIconSlot{.Tiles = guest::label::Tilemap_HUD_powerBombs,
-				.Row1 = guest::label::HUDTilemap_Row1PowerBombs,
-				.Row2 = guest::label::HUDTilemap_Row2PowerBombs},
-	HudIconSlot{.Tiles = guest::label::Tilemap_HUD_grapple,
-				.Row1 = guest::label::HUDTilemap_Row1Grapple,
-				.Row2 = guest::label::HUDTilemap_Row2Grapple},
-	HudIconSlot{
-		.Tiles = guest::label::Tilemap_HUD_xray, .Row1 = guest::label::HUDTilemap_Row1Xray, .Row2 = guest::label::HUDTilemap_Row2Xray},
+	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1Missiles, .Columns = 3},
+	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1SuperMissiles},
+	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1PowerBombs},
+	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1Grapple},
+	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1Xray},
 };
 
 // A run of the game's HUD tile columns, all three rows.

@@ -10,8 +10,7 @@ always runs faithful.
 A mod changes the game only through a native override of the guest function that owns the data
 or decision it changes: the routine that grants an item, the dispatch that runs a cinematic, the
 loader or handler that reads room data. It never writes guest memory from outside such an
-override, and never rewrites the ROM image. Plan 0012 moves the two mods that still do (debug
-equipment, wide rooms) onto overrides.
+override, and never rewrites the ROM image. Plan 0012 moves wide rooms, which still rewrites the ROM, onto overrides.
 
 ## Cutscene skip (`skip-cutscenes`)
 
@@ -64,16 +63,24 @@ does nothing; the footer says so. Buttons held when the menu closes stay away fr
 released (`Input::SuppressHeld`). The menu is off in faithful mode. The menu reopens where it
 was left, so a script backs out with escape before picking an area.
 
-"equip everything", after the areas, gives Samus every item, beam and tank in main gameplay
-(`DebugEquipment`, `src/mods/debug_equipment.*`). It writes the words the item pickup PLMs write
-(`$84:88F3` and the tank instructions after it): equipped and collected items `$F32F`,
-collected beams `$100F`, energy 1499 of 1499, reserve 400 on auto. Beams are collected, not
-equipped, since equipping one also reloads its tiles and palette (pick them on the pause
-screen). Missiles, supers and power bombs are filled to every expansion's worth (230, 50, 50), and
-the missile, super, power bomb, grapple and x-ray icons are drawn into the HUD tilemap as
-`AddMissilesToHUDTilemap` and `Write2x2TileIconToHUDTilemap` (`$80:99CF-$9A78`) draw them, over a
-blank slot only. Check: after the pick, the frame's WRAM reads `$09A2 = $09A4 = $F32F` and the HUD
-shows 14 tanks, 230 missiles, 50 supers, 50 power bombs and the grapple and x-ray icons.
+"equip everything", after the areas, gives Samus every item, beam and tank she lacks
+(`DebugEquipment`, `src/mods/debug_equipment.*`, scope `debug-equipment`) by running the item PLMs'
+own pickup instructions (`$84:88B0-$8A23`) with their own arguments, the words at each visible item
+PLM's `InstList_PLM_<item>_2_pickUp`. At the next HUD update in game state 8 (the override on
+`HandleHUDTilemap_PausedAndRunning`, `$80:9B44`) it calls the next pickup Samus lacks, with DB and K
+`$84`, Y at the arguments and a return to `Instruction_PLM_LinkInstruction_Y` (`$84:8A24`), whose
+override calls the next one or resumes the HUD handler as it came. An item or beam is lacking while
+its bit is clear in `CollectedItems` or `CollectedBeams`; a tank while its maximum plus the tank's
+amount stays within the game's total (energy 1499, reserve 400, missiles 230, supers 50, power bombs
+50). While the pickups run, `MessageBox_Routine` (`$85:8080`) and
+`Play_Room_Music_Track_After_A_Frames` (`$82:E118`) return at once, so there is no message box or
+fanfare. So the game itself sets the words, equips beams by its own rules (plasma drops spazer),
+reloads the beam's tiles and palette, sets the reserve to auto and draws the HUD icons; reserve
+energy stays empty as after a real pickup, and the suit's colours change at the next palette load,
+since the suit animation is a separate PLM step. Check: after the pick (F1, escape, page down,
+enter) the next frame's WRAM reads `$09A2 = $09A4 = $F32F`, `$09A8 = $100F`, energy 1499 of 1499,
+230/50/50 ammo, reserve 400 on auto, game state 8, and the HUD shows 14 tanks, AUTO, the ammo and
+the grapple and x-ray icons, without a message box.
 
 `RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
 frame in game state 8 (`$82:8B44`): `DoorPointer` = the entry door, `DoorTransitionFunction` =
