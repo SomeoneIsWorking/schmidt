@@ -25,4 +25,31 @@ you can make some 16:9 widened areas for those, hand crafted and remove the Npx 
 - Rooms get 16:9 widened areas designed by hand, starting with those in issues 0007, 0009 and 0010
   (Parlor and Alcatraz `$92FD`, Climb `$96BA`).
 
-Open questions for the user are listed in the issues until answered here.
+The user's answers, 2026-11-27, on the Fedora desktop:
+
+- The rooms the automatic widening covers: "Auto 16:9, hand fixes": one automatic widening at a
+  fixed 16:9 amount, just enough to fill the 348-column view, for rooms where it looks right, and a
+  hand-made design for each room where it does not (Parlor, Climb, First Missile Room...).
+- How wide a hand-made area is: "Whatever fits the room": chosen per room for what reads best, as
+  long as the 16:9 view never shows matte there.
+- Review: "Batch, then review": a batch of rooms is designed and landed, then a contact sheet goes
+  to the user to review together.
+
+So:
+
+- The automatic widening adds 3 blocks a side (48 pixels, the 46 a 348 view needs, in whole
+  blocks), in the middle, with the rules plan 0011 gave it. Wide rooms becomes on or off.
+- A room's design replaces its automatic plan: which columns repeat in each widened screen column,
+  then blocks painted over the result in each state (level data, BTS, custom background), so a
+  repeated platform end or statue can be painted into what the room needs. A design may widen a
+  screen column the automatic rule refuses (part-hidden columns like Parlor's, a column with a
+  screen right of it like Climb's middle one).
+- Designs are text files in the repository, one per room, read at start.
+
+## Phases
+
+1. Wide rooms on or off at the fixed 16:9 amount; the amount and placement settings, menu rows and
+   flags removed.
+2. Room designs: the file format, the loader, a design replacing a room's automatic plan, and a
+   tool that renders a room's design to a picture for designing.
+3. First batch: Parlor and Alcatraz, Climb and First Missile Room, then a contact sheet for review.
