@@ -22,3 +22,6 @@ the screens after it are remapped by pixel, a large change. Awaiting the user's 
 The user, 2026-11-27, on the Fedora desktop, chose "Widen a full screen there": a screen column
 with a screen right of it gains a whole screen whatever the amount chosen; the last column still
 gains the chosen amount.
+
+The user, 2026-11-27, on the Fedora desktop, then said of that choice: "We're gonna replace these
+with custom designs". Nothing is built for it; the design is to come from the user.
