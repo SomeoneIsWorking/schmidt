@@ -17,7 +17,7 @@ template <typename T, std::size_t N> T Step(const std::array<T, N> &steps, T val
 OptionsMenu::OptionsMenu(const PlayerSettings::Choices &choices) : _chosen(choices) {
 }
 
-PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view, WideRoomShape wideRooms) {
+PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view, bool wideRooms) {
 	choices.View = view;
 	choices.WideRooms = wideRooms;
 	return choices;
@@ -107,10 +107,7 @@ bool OptionsMenu::Handle(const SDL_Event &event) {
 void OptionsMenu::Change(bool forward) {
 	switch (_row) {
 	case Row::WideRooms:
-		_chosen.WideRooms.BlocksPerSide = Step(kWideRoomBlocks, _chosen.WideRooms.BlocksPerSide, forward);
-		return;
-	case Row::WideRoomsAt:
-		_chosen.WideRooms.At = Step(kWideRoomPlacements, _chosen.WideRooms.At, forward);
+		_chosen.WideRooms = !_chosen.WideRooms;
 		return;
 	case Row::ViewWidth:
 		_chosen.View.Width = Step(kViewWidths, _chosen.View.Width, forward);
@@ -151,9 +148,7 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	std::vector<std::string> lines;
 	lines.emplace_back("OPTIONS");
 	lines.emplace_back("");
-	int blocks = _chosen.WideRooms.BlocksPerSide;
-	lines.push_back(row(Row::WideRooms, "Wide rooms", blocks == 0 ? std::string("off") : std::format("+{} a side", blocks)));
-	lines.push_back(row(Row::WideRoomsAt, "Widen at", WideRoomsAtName(_chosen.WideRooms.At)));
+	lines.push_back(row(Row::WideRooms, "Wide rooms", onOff(_chosen.WideRooms)));
 	lines.push_back(row(Row::ViewWidth, "View width", std::to_string(_chosen.View.Width)));
 	lines.push_back(row(Row::Hud, "HUD", HudPlacementName(_chosen.View.Hud)));
 	lines.push_back(row(Row::Fit, "Fit", fitName));

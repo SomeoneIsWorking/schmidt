@@ -12,23 +12,8 @@
 #include <vector>
 
 namespace schmidt {
-// Blocks added on each side of a widened screen; 0 is off, 8 a whole screen.
-inline constexpr std::array kWideRoomBlocks{0, 1, 2, 3, 4, 6, 8};
-
-// where the added blocks go: repeats of the seam in the middle, or beside each wall, moving the
-// doors outward
-enum class WideRoomsAt : std::uint8_t {
-	Middle,
-	Edges,
-};
-inline constexpr std::array kWideRoomPlacements{WideRoomsAt::Middle, WideRoomsAt::Edges};
-
-struct WideRoomShape final {
-	int BlocksPerSide = 0;
-	WideRoomsAt At = WideRoomsAt::Middle;
-
-	bool operator==(const WideRoomShape &) const = default;
-};
+// blocks a widened screen gains on each side: the 46 columns a 16:9 view adds a side, in whole blocks
+inline constexpr int kWideRoomBlocksPerSide = 3;
 
 // What wide rooms makes of each widened room, by room header: the overrides on the game's room
 // loaders hand these to the game in place of the ROM's data (WideRoomLoader).
@@ -51,7 +36,8 @@ struct WideRoomPlan final {
 		std::set<std::uint32_t> CodePositions;
 	};
 
-	WideRoomShape Shape;
+	// wide rooms on; off plans no room
+	bool On = false;
 	std::map<std::uint16_t, Room> Rooms;
 
 	const Room *Find(std::uint16_t header) const {

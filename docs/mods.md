@@ -117,7 +117,7 @@ returned to gameplay, left for another room, or put Samus outside the room's bou
 stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new game
 (`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
-judged by looking at the sheets. `--wide-rooms N` (`--wide-rooms-at`) scans with the wide rooms mod; each capture also writes
+judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod on; each capture also writes
 `frame_<n>.vram`, the PPU's VRAM, next to its WRAM and DSP dumps.
 
 ## Fast doors (`--fast-doors`)
@@ -219,10 +219,10 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 ## Wide rooms (`--wide-rooms`)
 
 An optional mod, off unless asked for and refused with `--faithful`. The options menu's Wide
-rooms row picks the blocks added on each side (1, 2, 3, 4, 6 or 8, a whole screen) and Widen at
-picks where (middle or edges), saved as `wide_rooms` and `wide_rooms_at`; `--wide-rooms N` and
-`--wide-rooms-at` (`SCHMIDT_WIDE_ROOMS`, `SCHMIDT_WIDE_ROOMS_AT`) set them for a run
-(`docs/plans/0003-wider-rooms.md`, `0011-wide-room-amounts.md`, `0012`).
+rooms row turns it on or off, saved as `wide_rooms` (`true` or `false`); `--wide-rooms on|off`
+(`SCHMIDT_WIDE_ROOMS`) sets it for a run. A widened screen gains 3 blocks on each side
+(`kWideRoomBlocksPerSide`), the 46 columns a 16:9 view adds a side in whole blocks
+(`docs/plans/0003-wider-rooms.md`, `0012`, `0014-hand-crafted-wide-rooms.md`).
 
 The machine always runs the player's ROM byte for byte. `WideRooms::Widen` (`src/mods/wide_rooms.*`)
 reads the ROM's room data and plans each widened room (`WideRoomPlan`, `src/mods/wide_room_plan.h`:
@@ -232,9 +232,9 @@ the game where its code reads the room. `WideRoomPlans` (`src/mods/wide_room_pla
 plan in force and one queued by an option change; the queued plan takes force at
 `Load_Room_Header` (`$82:DE6F`), which both room loaders call first. A change in the options menu
 therefore widens from the next room loaded (door, warp or load), and the room on screen keeps its
-shape. Door headers and load stations, read before that header, use the queued plan. The
-autosave records the shape its room loaded with and puts it back in force on resume, queueing the
-chosen one.
+size. Door headers and load stations, read before that header, use the queued plan. The
+autosave records whether its room loaded with wide rooms and puts that back in force on resume,
+queueing the chosen one.
 
 **Which screens.** A screen column is widened when, in every room state, each screen in it the
 scroll table shows is red to its left and right, so the camera never scrolls sideways out of the
@@ -244,20 +244,16 @@ widened column becomes two screens over its whole height, one seam for every scr
 (`Layout`):
 
 - **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
-  the format of `$80:B119`) and laid out wide. In the middle, a widened screen repeats one interior column, its
-  seam, 2N more times for N blocks a side; the columns after it move right, so the two edge
-  columns (wall, door shell, breakable wall) end up at the new edges. The seam is the interior
-  column, not one of the two at each edge, that differs from the column to its right in the
-  fewest blocks over layer 1, BTS and the custom background in every state, so its copies read as
-  the room going on; a tie goes to the column nearest the centre. At the edges, each half of the
-  screen repeats its own seam N more times, the same measure in that half, nearest its wall on a
-  tie, so the doors move outward and an object by a wall (First Missile Room's statue) is not
-  copied. A column with a door block is never repeated.
+  the format of `$80:B119`) and laid out wide. A widened screen repeats one interior column, its
+  seam, 6 more times; the columns after it move right, so the two edge columns (wall, door shell,
+  breakable wall) end up at the new edges. The seam is the interior column, not one of the two at
+  each edge, that differs from the column to its right in the fewest blocks over layer 1, BTS and
+  the custom background in every state, so its copies read as the room going on; a tie goes to
+  the column nearest the centre. A column with a door block is never repeated.
   The seam is also right of every floor, ceiling and elevator door block in its screen: Samus's
   x carries through those doors, so they and the elevator keep their x in the screen's left half.
-  The widened screen is two screens of data; below 8 blocks a side the blocks past its new right
-  wall repeat that wall and are never shown, so only a room's last screen column may gain less
-  than a screen. Columns right of a widened screen move one screen per widened column.
+  The widened screen is two screens of data; the blocks past its new right wall repeat that wall
+  and are never shown, so only a room's last screen column may be widened. Columns right of a widened screen move one screen per widened column.
 
 `WideRoomLoader`'s overrides, each a no-op in a room the plan in force leaves native:
 

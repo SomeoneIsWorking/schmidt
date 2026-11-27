@@ -56,12 +56,6 @@ using guest::kScreenPixels;
 inline constexpr int kEdgeColumns = 2;
 inline constexpr std::size_t kBlocksPerScreen = std::size_t{kScreenBlocks} * kScreenBlocks;
 
-struct PlacementName final {
-	WideRoomsAt At;
-	std::string_view Name;
-};
-inline constexpr std::array kPlacementNames{PlacementName{WideRoomsAt::Middle, "middle"}, PlacementName{WideRoomsAt::Edges, "edges"}};
-
 std::vector<std::uint16_t> StatesOf(const LoRom &rom, std::uint16_t header) {
 	std::vector<std::uint16_t> states;
 	std::uint16_t at = header + 11;
@@ -132,7 +126,7 @@ std::vector<std::uint8_t> ScrollTable(const LoRom &rom, const Room &room, std::u
 
 class Widener final {
   public:
-	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms, WideRoomShape shape) : _source(rom), _rooms(rooms), _shape(shape) {
+	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) : _source(rom), _rooms(rooms) {
 		if (rom.size() != kOriginalSize) {
 			throw std::runtime_error("wide rooms expects the 3 MB ROM");
 		}
@@ -161,12 +155,12 @@ class Widener final {
 			}
 		}
 		DropShared(candidates);
-		_plan.Shape = _shape;
+		_plan.On = true;
 		for (const auto &[header, candidate] : candidates) {
 			Widen(*candidate.first, candidate.second);
 		}
-		lucent::info("wide-rooms", "widened {} of {} rooms with a column the camera never leaves sideways, {} blocks a side at the {}",
-					 candidates.size(), walledRooms, _shape.BlocksPerSide, WideRoomsAtName(_shape.At));
+		lucent::info("wide-rooms", "widened {} of {} rooms with a column the camera never leaves sideways, {} blocks a side",
+					 candidates.size(), walledRooms, kWideRoomBlocksPerSide);
 		for (const auto &[reason, headers] : _native) {
 			std::string list;
 			for (std::uint16_t header : headers) {
@@ -182,7 +176,6 @@ class Widener final {
 	LoRom _rom{_source};
 	WideRoomCode _code{_rom};
 	const RoomCatalog &_rooms;
-	WideRoomShape _shape;
 	std::map<std::string, std::vector<std::uint16_t>> _native;
 	WideRoomPlan _plan;
 	// a position in code to the room it is planned for
@@ -225,11 +218,10 @@ class Widener final {
 		return widened;
 	}
 
-	// Each widened screen's inserts. In the middle, its seam: the interior column most like the one
-	// to its right in every state and plane, so its copies read as the room going on, nearest the
-	// centre on a tie. At the edges, the same in each half, nearest its wall on a tie. Never a column with a door
-	// block, and right of every floor, ceiling or elevator door, which keep their x since Samus's x
-	// carries through them. A screen gaining less than a screen must be the room's last column.
+	// Each widened screen's seam: the interior column most like the one to its right in every state
+	// and plane, so its copies read as the room going on, nearest the centre on a tie. Never a column
+	// with a door block, and right of every floor, ceiling or elevator door, which keep their x
+	// since Samus's x carries through them. A screen gaining less than a screen must be the room's last column.
 	// Otherwise the reason the room stays native.
 	std::variant<std::vector<std::vector<WideRoomLayout::Insert>>, std::string> Inserts(const Room &room,
 																						const std::vector<bool> &widened) const {
@@ -241,7 +233,7 @@ class Widener final {
 				return std::string("level data not the room's size");
 			}
 		}
-		int added = 2 * _shape.BlocksPerSide;
+		int added = 2 * kWideRoomBlocksPerSide;
 		std::vector<int> first = FirstSeams(room, levels);
 		std::vector<std::vector<WideRoomLayout::Insert>> inserts(widened.size());
 		for (std::size_t screen = 0; screen < widened.size(); screen++) {
@@ -264,36 +256,12 @@ class Widener final {
 			if (costs.empty()) {
 				throw std::logic_error(std::format("room ${:04X} has a door block in every interior column", room.Header));
 			}
-			if (_shape.At == WideRoomsAt::Edges) {
-				inserts[screen] = EdgeInserts(costs, added);
-				continue;
-			}
 			auto seam = std::ranges::min(costs, {}, [](std::pair<int, int> entry) {
 				return std::pair{entry.second, std::abs((2 * entry.first) + 1 - kScreenBlocks)};
 			});
 			inserts[screen] = {WideRoomLayout::Insert{seam.first, added}};
 		}
 		return inserts;
-	}
-
-	// in each half of the screen, its seam nearest that half's wall on a tie; one seam takes them all
-	// when a half has none
-	static std::vector<WideRoomLayout::Insert> EdgeInserts(const std::vector<std::pair<int, int>> &costs, int added) {
-		auto isLeft = [](std::pair<int, int> entry) {
-			return entry.first < kScreenBlocks / 2;
-		};
-		auto key = [&](std::pair<int, int> entry) {
-			return std::pair{entry.second, isLeft(entry) ? entry.first : kScreenBlocks - 1 - entry.first};
-		};
-		// costs run left to right
-		auto split = std::ranges::partition_point(costs, isLeft);
-		std::span lefts(costs.begin(), split);
-		std::span rights(split, costs.end());
-		if (lefts.empty() || rights.empty()) {
-			return {WideRoomLayout::Insert{std::ranges::min(costs, {}, key).first, added}};
-		}
-		return {WideRoomLayout::Insert{std::ranges::min(lefts, {}, key).first, added / 2},
-				WideRoomLayout::Insert{std::ranges::min(rights, {}, key).first, added - (added / 2)}};
 	}
 
 	// blocks in a column that differ from the column to their right, over every plane of every
@@ -530,16 +498,7 @@ class Widener final {
 };
 } // namespace
 
-std::string_view WideRoomsAtName(WideRoomsAt at) {
-	return std::ranges::find(kPlacementNames, at, &PlacementName::At)->Name;
-}
-
-std::optional<WideRoomsAt> WideRoomsAtNamed(std::string_view name) {
-	const auto *entry = std::ranges::find(kPlacementNames, name, &PlacementName::Name);
-	return entry == kPlacementNames.end() ? std::nullopt : std::optional(entry->At);
-}
-
-WideRoomPlan WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms, WideRoomShape shape) {
-	return Widener(rom, rooms, shape).Run();
+WideRoomPlan WideRooms::Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms) {
+	return Widener(rom, rooms).Run();
 }
 } // namespace schmidt

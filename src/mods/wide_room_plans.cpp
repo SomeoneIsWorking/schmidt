@@ -25,7 +25,7 @@ void WideRoomPlans::Force(WideRoomPlan plan) {
 }
 
 void WideRoomPlans::Queue(WideRoomPlan plan) {
-	if (plan.Shape == _inForce.Shape) {
+	if (plan.On == _inForce.On) {
 		_queued.reset();
 		return;
 	}
@@ -37,7 +37,7 @@ snesport::NativeOverrideAction WideRoomPlans::OnRoomHeader(snesport::NativeCall 
 	if (_queued) {
 		_inForce = std::move(*_queued);
 		_queued.reset();
-		lucent::info("wide-rooms", "{} blocks a side in force from this room", _inForce.Shape.BlocksPerSide);
+		lucent::info("wide-rooms", "{} from this room", _inForce.On ? "on" : "off");
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }

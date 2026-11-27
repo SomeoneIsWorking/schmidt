@@ -27,7 +27,7 @@ class BugReport final {
 		PlayerSettings::Choices Choices;
 		std::span<const std::uint8_t> Program;
 		// the shape the room in RAM was loaded with
-		WideRoomShape WideRoomsInForce;
+		bool WideRoomsInForce = false;
 		bool Faithful = false;
 		std::vector<std::string> ModFlags;
 	};

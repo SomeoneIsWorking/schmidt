@@ -41,12 +41,11 @@ HudPlacement ParseHud(std::string_view text) {
 	return *hud;
 }
 
-WideRoomsAt ParseWideRoomsAt(std::string_view text) {
-	std::optional<WideRoomsAt> at = WideRoomsAtNamed(text);
-	if (!at) {
-		throw std::invalid_argument("--wide-rooms-at takes middle or edges, not " + std::string(text));
+bool ParseOnOff(std::string_view text, std::string_view name) {
+	if (text != "on" && text != "off") {
+		throw std::invalid_argument(std::string(name) + " takes on or off, not " + std::string(text));
 	}
-	return *at;
+	return text == "on";
 }
 
 std::pair<int, int> ParseWindowSize(std::string_view text) {
@@ -89,10 +88,7 @@ void ApplyEnvironment(Config &config) {
 		config.Fit = ParseStep(lucent::config::text("FIT"), "SCHMIDT_FIT", kFitSteps);
 	}
 	if (lucent::config::present("WIDE_ROOMS")) {
-		config.WideRooms = ParseStep(lucent::config::text("WIDE_ROOMS"), "SCHMIDT_WIDE_ROOMS", kWideRoomBlocks);
-	}
-	if (lucent::config::present("WIDE_ROOMS_AT")) {
-		config.WideRoomPlacement = ParseWideRoomsAt(lucent::config::text("WIDE_ROOMS_AT"));
+		config.WideRooms = ParseOnOff(lucent::config::text("WIDE_ROOMS"), "SCHMIDT_WIDE_ROOMS");
 	}
 	if (lucent::config::present("SAVE_DIR")) {
 		config.SaveDirectory = lucent::config::text("SAVE_DIR");
@@ -142,9 +138,7 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 		} else if (argument == "--window") {
 			config.WindowSize = ParseWindowSize(value());
 		} else if (argument == "--wide-rooms") {
-			config.WideRooms = ParseStep(value(), "--wide-rooms", kWideRoomBlocks);
-		} else if (argument == "--wide-rooms-at") {
-			config.WideRoomPlacement = ParseWideRoomsAt(value());
+			config.WideRooms = ParseOnOff(value(), "--wide-rooms");
 		} else if (argument == "--fast-doors") {
 			config.FastDoors = true;
 		} else if (argument == "--fast-elevators") {
@@ -165,7 +159,7 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	if (config.Faithful && ((config.ViewWidth && *config.ViewWidth != kNativeColumns) || config.Hud == HudPlacement::Overlay)) {
 		throw std::invalid_argument("--view-width and --hud overlay change the picture, which --faithful keeps as the console shows it");
 	}
-	if (config.WideRooms.value_or(0) != 0 && config.Faithful) {
+	if (config.WideRooms.value_or(false) && config.Faithful) {
 		throw std::invalid_argument("--wide-rooms changes the rooms, which --faithful turns off");
 	}
 	if (config.FastDoors && config.Faithful) {

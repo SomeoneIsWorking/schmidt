@@ -16,7 +16,6 @@
 namespace schmidt {
 namespace {
 inline constexpr std::string_view kWideRoomsKey = "wide_rooms";
-inline constexpr std::string_view kWideRoomsAtKey = "wide_rooms_at";
 inline constexpr std::string_view kViewWidthKey = "view_width";
 inline constexpr std::string_view kHudKey = "hud";
 inline constexpr std::string_view kFitKey = "fit";
@@ -68,14 +67,7 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 	if (!settings || settings->object() == nullptr) {
 		throw std::runtime_error(path.string() + " is not a JSON object: " + error);
 	}
-	choices.WideRooms.BlocksPerSide = ReadStep(*settings, kWideRoomsKey, kWideRoomBlocks, path).value_or(choices.WideRooms.BlocksPerSide);
-	if (const lucent::json::Value *at = settings->find(kWideRoomsAtKey)) {
-		std::optional<WideRoomsAt> placement = at->string() != nullptr ? WideRoomsAtNamed(*at->string()) : std::nullopt;
-		if (!placement) {
-			throw std::runtime_error(path.string() + ": wide_rooms_at must be middle or edges");
-		}
-		choices.WideRooms.At = *placement;
-	}
+	choices.WideRooms = ReadFlag(*settings, kWideRoomsKey, path).value_or(choices.WideRooms);
 	choices.View.Width = ReadStep(*settings, kViewWidthKey, kViewWidths, path).value_or(choices.View.Width);
 	if (const lucent::json::Value *hud = settings->find(kHudKey)) {
 		std::optional<HudPlacement> placement = hud->string() != nullptr ? HudPlacementNamed(*hud->string()) : std::nullopt;
@@ -108,8 +100,7 @@ void PlayerSettings::Save(const Choices &choices) {
 		return std::string(value ? "true" : "false");
 	};
 	std::string text = "{";
-	text += lucent::text::json_quote(kWideRoomsKey) + ": " + std::to_string(choices.WideRooms.BlocksPerSide) + ", ";
-	text += lucent::text::json_quote(kWideRoomsAtKey) + ": " + lucent::text::json_quote(WideRoomsAtName(choices.WideRooms.At)) + ", ";
+	text += lucent::text::json_quote(kWideRoomsKey) + ": " + flag(choices.WideRooms) + ", ";
 	text += lucent::text::json_quote(kViewWidthKey) + ": " + std::to_string(choices.View.Width) + ", ";
 	text += lucent::text::json_quote(kHudKey) + ": " + lucent::text::json_quote(HudPlacementName(choices.View.Hud)) + ", ";
 	text += lucent::text::json_quote(kFitKey) + ": " + std::to_string(choices.View.Fit) + ", ";

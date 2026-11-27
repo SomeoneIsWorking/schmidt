@@ -18,7 +18,7 @@ class PlayerSettings final {
 
 	struct Choices final {
 		// takes effect from the next room the game loads
-		WideRoomShape WideRooms;
+		bool WideRooms = false;
 		ViewChoice View;
 		PadLayout Layout = PadLayout::Classic;
 		bool AlwaysDash = false;
