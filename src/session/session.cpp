@@ -150,10 +150,10 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _settings(SaveDirectory(config)), _rom(rom), _rooms(RoomCatalog::FromRom(rom.Bytes())),
 	  _wideRoomPlans(PlanFor(StartingWideRooms(config, _settings), rom, _rooms)), _wideRoomMap(_wideRoomPlans),
-	  _wideRoomBounds(_wideRoomPlans), _wideRoomLoader(_wideRoomPlans),
+	  _wideRoomBounds(_wideRoomPlans), _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _wideRoomBounds), _viewShift(_wideRoomBounds),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte), _viewShift(_wideRoomBounds),
 	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view, _wideRoomPlans.InForce().Shape)),

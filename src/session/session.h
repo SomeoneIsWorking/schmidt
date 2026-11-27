@@ -31,6 +31,7 @@
 #include "ui/options_menu.h"
 #include "widescreen/margin_enemies.h"
 #include "widescreen/room_margins.h"
+#include "widescreen/room_matte.h"
 #include "widescreen/view_shift.h"
 
 #include <snesport/machine.h>
@@ -62,6 +63,7 @@ class Session final {
 	WideRoomPlans _wideRoomPlans;
 	WideRoomMap _wideRoomMap;
 	WideRoomBounds _wideRoomBounds;
+	RoomMatte _matte;
 	WideRoomLoader _wideRoomLoader;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;

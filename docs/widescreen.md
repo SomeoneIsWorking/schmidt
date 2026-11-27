@@ -107,7 +107,10 @@ enemy's x radius: which enemies to process (`Determine_Which_Enemies_to_Process`
 check after `..notDeleted`) and whether an enemy is on screen (`CheckIfEnemyIsOnScreen`, `$A0:ADE7`,
 which gates drawing and many AIs). The overrides make the same test against the view's columns
 (the margins and shift the frame runs with) and continue at the game's own branch targets; the
-vertical tests are unchanged. OAM x is 9 bits and the spritemap writers do not cull x, so the
+vertical tests are unchanged. Past the game's own 256 columns an enemy counts only where the matte
+(`RoomMatte`, `src/widescreen/room_matte.h`, the one test `RoomMargins` also uses) shows the room at
+either end of its span in the view, so nothing is drawn or run over black. Check: Parlor and
+Alcatraz `$92FD` at 8 middle, Samus at x 374 y 795: no wall crawlers in the black left margin. OAM x is 9 bits and the spritemap writers do not cull x, so the
 margins' sprites reach the PPU as they are. At 256 columns the result is the game's. Since
 enemies in the margins act, a wide run's game differs from a native one: a room can be reached
 on a later frame and its enemies and Samus can differ.

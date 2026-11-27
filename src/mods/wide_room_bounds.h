@@ -1,6 +1,7 @@
 #ifndef SCHMIDT_MODS_WIDE_ROOM_BOUNDS_H
 #define SCHMIDT_MODS_WIDE_ROOM_BOUNDS_H
 
+#include "game/guest_ram.h"
 #include "mods/wide_room_plans.h"
 
 #include <snesport/machine.h>
@@ -24,8 +25,11 @@ class WideRoomBounds final {
 
 	void Register(snesport::NativeOverrideRegistry &registry);
 
-	// the width in pixels of the room in RAM
-	int RoomWidth(const snesport::Machine &machine) const;
+	// the width in pixels of the room in RAM; Memory is a snesport::Machine or NativeCall
+	template <typename Memory> int RoomWidth(const Memory &memory) const {
+		return Edge(memory.PeekWord(guest::label::RoomPointer))
+			.value_or(memory.PeekWord(guest::label::RoomWidthBlocks) * guest::kBlockPixels);
+	}
 
   private:
 	const WideRoomPlans &_plans;

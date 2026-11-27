@@ -8,7 +8,6 @@
 
 namespace schmidt {
 namespace {
-using guest::kBlockPixels;
 using guest::kScreenPixels;
 // LDA.B DP_Temp18 at the PLM draw's tilemap column
 inline constexpr std::uint16_t kLoadColumnBytes = 2;
@@ -36,10 +35,6 @@ void WideRoomBounds::Register(snesport::NativeOverrideRegistry &registry) {
 			.Handler = &WideRoomBounds::OnPlmTilemapColumn,
 		});
 	}
-}
-
-int WideRoomBounds::RoomWidth(const snesport::Machine &machine) const {
-	return Edge(machine.PeekWord(guest::label::RoomPointer)).value_or(machine.PeekWord(guest::label::RoomWidthBlocks) * kBlockPixels);
 }
 
 std::optional<int> WideRoomBounds::Edge(std::uint16_t room) const {

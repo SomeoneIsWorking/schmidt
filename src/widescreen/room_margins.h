@@ -1,7 +1,7 @@
 #ifndef SCHMIDT_WIDESCREEN_ROOM_MARGINS_H
 #define SCHMIDT_WIDESCREEN_ROOM_MARGINS_H
 
-#include "mods/wide_room_bounds.h"
+#include "widescreen/room_matte.h"
 
 #include <snesport/machine.h>
 
@@ -12,7 +12,7 @@ namespace schmidt {
 // (menus, the pause screen, a room being loaded) the margins stay empty.
 class RoomMargins final {
   public:
-	RoomMargins(const snesport::Machine &machine, const WideRoomBounds &bounds);
+	RoomMargins(const snesport::Machine &machine, const RoomMatte &matte);
 
 	// before a frame runs: the camera it is drawn with, the BG1 scroll the game left for the NMI
 	// less BG1's offset; the game's camera moves on while the frame's lower lines are drawn
@@ -23,7 +23,7 @@ class RoomMargins final {
 
   private:
 	const snesport::Machine &_machine;
-	const WideRoomBounds &_bounds;
+	const RoomMatte &_matte;
 	int _cameraX = 0;
 	int _cameraY = 0;
 };

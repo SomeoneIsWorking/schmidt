@@ -3,6 +3,7 @@
 #include "game/guest_ram.h"
 #include "widescreen/view_width.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 
@@ -52,10 +53,21 @@ bool MarginEnemies::InView(const snesport::NativeCall &call, std::uint16_t enemy
 	int x = call.PeekWord(label::Enemy_XPosition + enemy);
 	int y = call.PeekWord(label::Enemy_YPosition + enemy);
 	int radius = call.PeekWord(label::Enemy_XHitboxRadius + enemy);
-	int left = call.PeekWord(label::Layer1XPosition) - _left;
-	int right = left + _left + kNativeColumns + _right;
+	int camera = call.PeekWord(label::Layer1XPosition);
 	int top = call.PeekWord(label::Layer1YPosition);
-	return !Before(x + radius, left) && !Before(right + radius, x) && !Before(y + kAbove, top) && !Before(top + kBelow, y);
+	if (Before(y + kAbove, top) || Before(top + kBelow, y)) {
+		return false;
+	}
+	if (!Before(x + radius, camera) && !Before(camera + kNativeColumns + radius, x)) {
+		return true;
+	}
+	int left = camera - _left;
+	int right = camera + kNativeColumns + _right;
+	if (Before(x + radius, left) || Before(right + radius, x)) {
+		return false;
+	}
+	// shown room ends only at a screen boundary or the room's edge, and an enemy is narrower than a screen
+	return _matte.Shows(call, std::max(x - radius, left), y) || _matte.Shows(call, std::min(x + radius, right - 1), y);
 }
 
 // X is the enemy, A its properties
