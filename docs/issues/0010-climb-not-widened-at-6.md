@@ -12,3 +12,9 @@ updated: 2026-11-27
 The user, 2026-11-27, playing on the Fedora desktop, filed in-game reports (B). Each report folder is in the player's save directory under `bug-reports/`.
 
 "widening here only does something at 8px, when at 6px it does nothing" (report 20261127-113854, Climb $96BA, wide rooms 6 middle, view 348). At load the mod reports Climb left native below 8: "a screen right of one widened by less than a screen".
+
+Cause: by design (`mods/wide_rooms.cpp:Inserts`, plan 0011) only a room's last screen column may
+gain less than a screen: the columns right of it would start part-way into a screen, while the
+scroll table, red screens, door screens and camera clamps all count whole screens. Climb's middle
+column has a screen right of it. Either such a column gains a whole screen whatever the amount, or
+the screens after it are remapped by pixel, a large change. Awaiting the user's choice.
