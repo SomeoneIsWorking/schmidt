@@ -53,18 +53,36 @@ inline bool InMainGameplay(const snesport::Machine &machine) {
 	return machine.Peek(label::GameState) == kStateMainGameplay;
 }
 
+// a door transition's step, by DoorTransitionFunction
+enum class DoorStep : std::uint8_t {
+	None,
+	// fading the old room out
+	Leaving,
+	// from loading the door header until the new room's level data, size and camera agree, all
+	// under a faded-out screen
+	Loading,
+	// the new room scrolling in to DoorDestinationXPosition/YPosition, then fading in
+	Entering,
+};
+
+inline DoorStep DoorStepOf(const snesport::Machine &machine) {
+	if (machine.Peek(label::GameState) != kStateDoorTransition) {
+		return DoorStep::None;
+	}
+	std::uint16_t step = machine.PeekWord(label::DoorTransitionFunction);
+	if (step < AddressOf(label::DoorTransitionFunction_LoadDoorHeader_DeleteHDMAObjects_IRQ)) {
+		return DoorStep::Leaving;
+	}
+	return step < AddressOf(label::DoorTransitionFunction_PlaceSamus_LoadTiles) ? DoorStep::Loading : DoorStep::Entering;
+}
+
 // the screen shows the room held in RAM, with the camera in that room's coordinates
 inline bool ShowsRoom(const snesport::Machine &machine) {
-	std::uint8_t state = machine.Peek(label::GameState);
-	if (state == kStateDoorTransition) {
-		// from loading the door header until the new room's level data, size and camera agree, all
-		// under a faded-out screen
-		std::uint16_t step = machine.PeekWord(label::DoorTransitionFunction);
-		bool loading = step >= AddressOf(label::DoorTransitionFunction_LoadDoorHeader_DeleteHDMAObjects_IRQ) &&
-					   step < AddressOf(label::DoorTransitionFunction_PlaceSamus_LoadTiles);
-		return !loading;
+	DoorStep door = DoorStepOf(machine);
+	if (door != DoorStep::None) {
+		return door != DoorStep::Loading;
 	}
-	return std::ranges::find(kStatesShowingRoom, state) != kStatesShowingRoom.end();
+	return std::ranges::find(kStatesShowingRoom, machine.Peek(label::GameState)) != kStatesShowingRoom.end();
 }
 
 // SelectedHUDItem's values, in the order Select steps through them

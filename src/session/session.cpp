@@ -373,7 +373,7 @@ void Session::StepFrame(bool audible) {
 	// the layout's hold is no player button, so the menus' held-button suppression leaves it alone
 	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
-	_machine.SetMarginShift(_viewShift.For(_machine, _machine.MarginWidth()));
+	_machine.SetMarginShift(_viewShift.Next(_machine, _machine.MarginWidth()));
 	_marginEnemies.Follow(_machine);
 	_machine.RunFrame();
 	_save.Persist(_machine);

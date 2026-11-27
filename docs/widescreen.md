@@ -72,14 +72,20 @@ with it) apply to the overlay, saved as `hud_size` and `hud_opacity`.
 
 ## View shift
 
-`src/widescreen/view_shift.*` (`ViewShift::For`) places the view around the game's 256 columns
+`src/widescreen/view_shift.*` (`ViewShift::Next`) places the view around the game's 256 columns
 before each frame (`snesport::Machine::SetMarginShift`); the game's camera is untouched. The span
 the view may show is the run of screens in the camera's row of `Scrolls` (row from layer 1's y
 plus `$80`, as the scroll handlers at `$80:A641`/`$80:A6BB` probe it) that are not red, grown out
 from the camera's own screens and cut at the room's width (`WideRoomBounds`). The view slides by
 up to the margin each way so neither edge passes the span; a span narrower than the view is
 centred. So at a door the view ends at the door and the margin on that side moves to the other.
-Outside `guest::ShowsRoom` the shift is 0. The strip HUD stays centred: `VideoOutput` redraws the
+Outside `guest::ShowsRoom` the shift is 0. Through a door (`guest::DoorStepOf`) the old room's
+shift holds while the new room loads, then moves to the shift at the door's destination
+(`DoorDestinationXPosition`/`YPosition`) in step with the camera's scroll there, so the door tube
+crosses the view from edge to edge as it crosses the console's screen. Check: Crateria Save Room
+at 348 with wide rooms 6 at the edges, through the right door into Parlor and Alcatraz: the tube
+holds at the right edge while the room loads, slides to the left edge as the shift goes from 46 to
+0, and the room fades in with the door at the view's left edge. The strip HUD stays centred: `VideoOutput` redraws the
 HUD lines with the native columns from `margin + shift` at the centre. Captures record each frame's
 margin and shift in `view.txt` (`frame_capture`).
 

@@ -33,6 +33,8 @@ Decompression_VariableDestination
 Determine_Which_Enemies_to_Process_activeEnemies
 Determine_Which_Enemies_to_Process_loop_notDeleted
 Determine_Which_Enemies_to_Process_next
+DoorDestinationXPosition
+DoorDestinationYPosition
 DP_DecompDest
 DP_DecompSrc
 DP_Temp12
