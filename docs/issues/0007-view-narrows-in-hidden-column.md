@@ -15,3 +15,6 @@ The user, 2026-11-27, playing on the Fedora desktop, filed in-game reports (B). 
 
 The user, 2026-11-27, on the Fedora desktop, asked what the margins should show beside hidden
 screens (keep the matte, show hidden screens, or show only solid ones): "widen those areas".
+
+The user, 2026-11-27, on the Fedora desktop: "by custom design I mean, you can make some 16:9 widened
+areas for those, hand crafted and remove the Npx widen thing". Plan 0014.

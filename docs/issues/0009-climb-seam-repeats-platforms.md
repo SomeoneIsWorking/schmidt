@@ -24,3 +24,6 @@ jogs where they differ. Awaiting the user's choice.
 
 The user, 2026-11-27, on the Fedora desktop, asked to choose between a seam per screen, leaving tall
 rooms native, or accepting it: "custom design". The design is to come from the user.
+
+The user, 2026-11-27, on the Fedora desktop: "by custom design I mean, you can make some 16:9 widened
+areas for those, hand crafted and remove the Npx widen thing". Plan 0014.

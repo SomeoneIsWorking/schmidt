@@ -25,3 +25,6 @@ gains the chosen amount.
 
 The user, 2026-11-27, on the Fedora desktop, then said of that choice: "We're gonna replace these
 with custom designs". Nothing is built for it; the design is to come from the user.
+
+The user, 2026-11-27, on the Fedora desktop: "by custom design I mean, you can make some 16:9 widened
+areas for those, hand crafted and remove the Npx widen thing". Plan 0014.
