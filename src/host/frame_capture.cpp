@@ -40,6 +40,7 @@ FrameCapture::Files FrameCapture::NamesFor(std::uint64_t frame) {
 				 .Wram = std::format("frame_{:06}.wram", frame),
 				 .Dsp = std::format("frame_{:06}.dsp", frame),
 				 .Vram = std::format("frame_{:06}.vram", frame),
+				 .Cgram = std::format("frame_{:06}.cgram", frame),
 				 .Screen = std::format("screen_{:06}.png", frame)};
 }
 
@@ -52,6 +53,8 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	// host byte order, little-endian on every supported host
 	std::span<const std::uint16_t> vram = machine.Vram();
 	WriteBytes(_directory / files.Vram, {reinterpret_cast<const std::uint8_t *>(vram.data()), vram.size_bytes()});
+	std::span<const std::uint16_t> cgram = machine.Cgram();
+	WriteBytes(_directory / files.Cgram, {reinterpret_cast<const std::uint8_t *>(cgram.data()), cgram.size_bytes()});
 	// SDL reads the pixels only; the surface does not own or modify them
 	auto width = static_cast<int>(xrgb.size() / (std::size_t{snesport::kFrameHeight} * 4));
 	SDL_Surface *surface =

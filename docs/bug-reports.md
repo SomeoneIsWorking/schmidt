@@ -16,7 +16,7 @@ collects the player's words over the game in the overlay text the menus use.
 - **Contents.** `report.json` (the machine-readable report) and `README.md` (the same for a
   person); `screen_<frame>.png`, the window as shown with margins and overlay HUD; the
   `FrameCapture` files of that frame (`frame_<frame>.png` the core frame with margins, `.wram`,
-  `.vram`, `.dsp`); facts: room and header, area, Samus's x and y, game state, session frame, view
+  `.vram`, `.cgram`, `.dsp`); facts: room and header, area, Samus's x and y, game state, session frame, view
   width, HUD, fit, wide rooms, controls, faithful.
 - **Replay.** The folder is a save directory: `settings.json` holds the run's view and wide rooms,
   `super-metroid.srm` the battery save and `super-metroid.autosave` the machine at the reported

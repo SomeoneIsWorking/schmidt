@@ -26,6 +26,7 @@ class FrameCapture final {
 		std::string Wram;
 		std::string Dsp;
 		std::string Vram;
+		std::string Cgram;
 		std::string Screen;
 	};
 

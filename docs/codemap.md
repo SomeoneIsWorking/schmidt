@@ -53,7 +53,7 @@ modules never see each other; `session` wires them.
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, fullscreen.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad state, the classic pad by position, and the fast-forward hold.
-- `src/host/frame_capture.*` — PNG of a core frame, its WRAM, VRAM and DSP dumps and the window as shown.
+- `src/host/frame_capture.*` — PNG of a core frame, its WRAM, VRAM, palette and DSP dumps and the window as shown.
 - `run.sh`, `bootstrap.py`, `tools/schmidt_tools/launcher.py` — the player launch path.
 - `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon, here and on the second machine.
 - `tools/schmidt_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;

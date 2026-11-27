@@ -118,7 +118,7 @@ stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new ga
 (`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
 judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod on; each capture also writes
-`frame_<n>.vram`, the PPU's VRAM, next to its WRAM and DSP dumps.
+`frame_<n>.vram`, the PPU's VRAM, and `frame_<n>.cgram`, its palette, next to its WRAM and DSP dumps.
 
 ## Fast doors (`--fast-doors`)
 

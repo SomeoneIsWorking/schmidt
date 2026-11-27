@@ -22,9 +22,10 @@ then again with the same `--save-dir` to the file select screen; it shows SAMUS 
 `Autosave` (`src/save/autosave.*`, `SCHMIDT_AUTOSAVE`, refused with `--faithful`) is an optional
 mod. After each emulated frame in which the game state goes from `$0B` (door transition) to `$08`
 (main gameplay), it writes the whole machine (`Machine::SaveState`) to `super-metroid.autosave`
-in the save directory, atomically like the battery save. The file is `schmidt-autosave-1`, the
-SHA-256 of the program image the machine runs (the player's ROM, or the ROM with `--wide-rooms N`
-applied), the room header, then the state.
+in the save directory, atomically like the battery save. The file is `schmidt-autosave-3`, the
+SHA-256 of the player's ROM, the room header, wide rooms off (0) or on (1), then the state. On
+resume the snapshot's room keeps the wide rooms it was taken with; the chosen setting takes force
+at the next room.
 
 - Boot: with `--autosave` and a snapshot that has this program's digest and this build's state
   size, `ContinuePrompt` (`src/ui/continue_prompt.*`) pauses the machine and names the room.
@@ -37,5 +38,5 @@ applied), the room header, then the state.
 
 Check: warp into Brinstar Reserve Tank Room with `--autosave`, then start again in the same save
 directory and press Enter at the prompt. Every frame after the resume has the pixels, WRAM and
-VRAM of the first run's matching frame. With `--wide-rooms N` added the snapshot is refused; after a
-station save in the snapshot's room, resuming leaves the battery file byte-identical.
+VRAM of the first run's matching frame. With `--wide-rooms on` the resumed room is still widened;
+after a station save in the snapshot's room, resuming leaves the battery file byte-identical.

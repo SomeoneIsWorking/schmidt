@@ -83,6 +83,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	attach(files.Frame, AttachmentRole::Context, "the core's frame, margins included, without the HUD overlay");
 	attach(files.Wram, AttachmentRole::Context, "WRAM $7E:0000-$7F:FFFF");
 	attach(files.Vram, AttachmentRole::Context, "VRAM, 64 KiB");
+	attach(files.Cgram, AttachmentRole::Context, "palette RAM, 256 BGR555 colours");
 	attach(files.Dsp, AttachmentRole::Context, "S-DSP registers");
 
 	// the folder is a save directory the replay starts from
