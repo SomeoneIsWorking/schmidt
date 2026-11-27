@@ -36,7 +36,11 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
     new one; the margins fade with the shared palettes;
   - the matte: a column whose layer-1 position is outside the room, or on a red screen in `Scrolls`
     (`$7E:CD20`, read live so a scroll PLM opening a screen shows it), is empty on every layer;
-    at 16:9 the Brinstar Reserve Tank Room keeps its hidden right screen black;
+    at 16:9 the Brinstar Reserve Tank Room keeps its hidden right screen black. The column's
+    position is the camera the frame is drawn with, latched before the frame runs as
+    `DP_BG1XScroll - BG1XOffset` (and Y), which the NMI hands BG1; `Layer1XPosition` already holds
+    the next frame's camera on the lower lines. Check: Pit Room `$975C` at 6 edges, running right
+    into the last screen: the door side reaches the edge on every line of every frame;
   - layer 1, and layer 2 when `Layer2ScrollX` bit 0 is clear, come from the room's level data
     (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
   - a library background (bit 0 set) is whole in VRAM and is read from there;

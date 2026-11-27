@@ -38,8 +38,8 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
 											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls,
-											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment,
-											   WideRoomPlans &wideRoomPlans, WideRoomLoader &wideRoomLoader) {
+											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment, WideRoomPlans &wideRoomPlans,
+											   WideRoomLoader &wideRoomLoader) {
 	snesport::NativeOverrideRegistry registry;
 	wideRoomPlans.Register(registry);
 	wideRoomLoader.Register(registry);
@@ -153,14 +153,13 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _wideRoomBounds(_wideRoomPlans), _wideRoomLoader(_wideRoomPlans),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _wideRoomBounds),
-	  _viewShift(_wideRoomBounds), _view(StartingView(config, _settings)),
-	  _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _wideRoomBounds), _viewShift(_wideRoomBounds),
+	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view, _wideRoomPlans.InForce().Shape)),
 	  _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
-	  _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())),
-	  _script(LoadScript(config)), _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	  _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())), _script(LoadScript(config)),
+	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyMargin(_view.Width);
 	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
@@ -375,6 +374,7 @@ void Session::StepFrame(bool audible) {
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
 	_machine.SetMarginShift(_viewShift.Next(_machine, _machine.MarginWidth()));
 	_marginEnemies.Follow(_machine);
+	_margins.Follow();
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {

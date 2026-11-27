@@ -14,12 +14,18 @@ class RoomMargins final {
   public:
 	RoomMargins(const snesport::Machine &machine, const WideRoomBounds &bounds);
 
+	// before a frame runs: the camera it is drawn with, the BG1 scroll the game left for the NMI
+	// less BG1's offset; the game's camera moves on while the frame's lower lines are drawn
+	void Follow();
+
 	// a snesport::MarginTileProvider
 	int Tile(const snesport::MarginPixel &pixel) const;
 
   private:
 	const snesport::Machine &_machine;
 	const WideRoomBounds &_bounds;
+	int _cameraX = 0;
+	int _cameraY = 0;
 };
 } // namespace schmidt
 

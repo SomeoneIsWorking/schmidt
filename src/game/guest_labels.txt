@@ -211,6 +211,8 @@ MovementType
 DP_Temp16
 DP_Temp18
 DP_GameplayBG3TilemapAddrSize
+DP_BG1XScroll
+DP_BG1YScroll
 ShotBinding
 JumpBinding
 DashBinding

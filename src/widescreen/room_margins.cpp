@@ -83,13 +83,20 @@ int LevelTile(const snesport::Machine &machine, std::uint32_t layerData, WorldPo
 RoomMargins::RoomMargins(const snesport::Machine &machine, const WideRoomBounds &bounds) : _machine(machine), _bounds(bounds) {
 }
 
+void RoomMargins::Follow() {
+	auto signedWord = [&](std::uint32_t address) {
+		return static_cast<int>(static_cast<std::int16_t>(_machine.PeekWord(address)));
+	};
+	_cameraX = static_cast<std::int16_t>(signedWord(guest::label::DP_BG1XScroll) - signedWord(guest::label::BG1XOffset));
+	_cameraY = static_cast<std::int16_t>(signedWord(guest::label::DP_BG1YScroll) - signedWord(guest::label::BG1YOffset));
+}
+
 int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 	if (!guest::ShowsRoom(_machine)) {
 		return snesport::kMarginTransparent;
 	}
 	// the matte: layer 1's position on this column decides whether the camera may show it, for every layer
-	WorldPoint column{static_cast<std::int16_t>(_machine.PeekWord(guest::label::Layer1XPosition)) + pixel.ScreenX,
-					  static_cast<std::int16_t>(_machine.PeekWord(guest::label::Layer1YPosition)) + pixel.Line};
+	WorldPoint column{_cameraX + pixel.ScreenX, _cameraY + pixel.Line};
 	if (!InsideRoom(_machine, _bounds, column) || !OnShownScreen(_machine, column)) {
 		return snesport::kMarginTransparent;
 	}
