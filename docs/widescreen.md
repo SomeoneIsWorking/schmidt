@@ -40,9 +40,12 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
   - layer 1, and layer 2 when `Layer2ScrollX` bit 0 is clear, come from the room's level data
     (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
   - a library background (bit 0 set) is whole in VRAM and is read from there;
-  - BG3's HUD rows (VRAM `$5800-$587F`, the 32 HUD lines) are left out; the rest of its map
-    (liquid, fog, the morph ball eye's overlay) is read from VRAM. Check: Morph Ball Room `$9E9F`
-    at 348 with the eye's beam on: the margins keep the room's colours and only the beam is yellow.
+  - BG3's HUD rows (VRAM `$5800-$587F`, the 32 HUD lines) are left out, and all of BG3 while a
+    message box is up (gameplay BG3SC `$5B` set to `$58` by `$85:8175`; its box would repeat
+    into the margins); the rest of its map (liquid, fog, the morph ball eye's overlay) is read from
+    VRAM. Check: Morph Ball Room `$9E9F`
+    at 348 with the eye's beam on: the margins keep the room's colours and only the beam is yellow;
+    First Missile Room `$A107` picking up the missile: the box sits in the middle, the room beside it.
 - `src/host/video_output.*` presents the wider frame at the same pixel shape, scaled from fit to
   fill in the window, and draws the overlay HUD inside the part of the window the picture covers;
   `frame_capture` writes the core frame whole.

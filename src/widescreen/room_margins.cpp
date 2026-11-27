@@ -16,6 +16,8 @@ inline constexpr int kLayer3 = 2;
 // the map is liquid, fog and overlays
 inline constexpr std::uint16_t kHudFirst = 0x5800;
 inline constexpr std::uint16_t kHudEnd = kHudFirst + ((guest::kHudLines / 8) * 32);
+// gameplay's BG3SC while a message box is up (`$85:8175`): one 32x32 map holding the box
+inline constexpr std::uint8_t kMessageBoxMap = 0x58;
 // the hardware tilemap repeats every 1024 pixels at most
 inline constexpr int kScrollPeriod = 1024;
 using guest::kBlockPixels;
@@ -105,7 +107,8 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 		return InsideRoom(_machine, _bounds, layer2) ? LevelTile(_machine, guest::label::CustomBackground, layer2)
 													 : snesport::kMarginTransparent;
 	}
-	if (pixel.Layer == kLayer3 && pixel.TilemapAddress >= kHudFirst && pixel.TilemapAddress < kHudEnd) {
+	if (pixel.Layer == kLayer3 && ((pixel.TilemapAddress >= kHudFirst && pixel.TilemapAddress < kHudEnd) ||
+								   _machine.Peek(guest::label::DP_GameplayBG3TilemapAddrSize) == kMessageBoxMap)) {
 		return snesport::kMarginTransparent;
 	}
 	return snesport::kMarginTileFromVram;
