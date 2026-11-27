@@ -19,8 +19,9 @@ Wide rooms takes an amount, the blocks added on each side (off, 1, 2, 3, 4, 6, 8
 screen of plan 0003), and a placement:
 
 - **Middle**: the seam column repeats 2N more times, as plan 0003 does with 16.
-- **Edges**: the first and last interior column without a door block each repeat N more times,
-  so the doors move outward; a floor, ceiling or elevator door keeps its x as in plan 0003, so the
+- **Edges**: each half of the screen repeats its seam N more times, chosen as the middle's is,
+  nearest that half's wall on a tie, so the doors move outward (the first and last interior
+  column at first, which copied First Missile Room's statue six times, issue 0011); a floor, ceiling or elevator door keeps its x as in plan 0003, so the
   left copies go right of it.
 
 The room format counts width in screens and every level data index uses `RoomWidthBlocks`, so a

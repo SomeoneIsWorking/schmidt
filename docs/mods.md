@@ -249,9 +249,10 @@ widened column becomes two screens over its whole height, one seam for every scr
   columns (wall, door shell, breakable wall) end up at the new edges. The seam is the interior
   column, not one of the two at each edge, that differs from the column to its right in the
   fewest blocks over layer 1, BTS and the custom background in every state, so its copies read as
-  the room going on; a tie goes to the column nearest the centre. At the edges, the first and the
-  last interior column each repeat N more times, so the doors move outward and the room between
-  keeps its spacing. A column with a door block is never repeated.
+  the room going on; a tie goes to the column nearest the centre. At the edges, each half of the
+  screen repeats its own seam N more times, the same measure in that half, nearest its wall on a
+  tie, so the doors move outward and an object by a wall (First Missile Room's statue) is not
+  copied. A column with a door block is never repeated.
   The seam is also right of every floor, ceiling and elevator door block in its screen: Samus's
   x carries through those doors, so they and the elevator keep their x in the screen's left half.
   The widened screen is two screens of data; below 8 blocks a side the blocks past its new right

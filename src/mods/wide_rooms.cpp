@@ -15,6 +15,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -131,8 +132,7 @@ std::vector<std::uint8_t> ScrollTable(const LoRom &rom, const Room &room, std::u
 
 class Widener final {
   public:
-	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms, WideRoomShape shape)
-		: _source(rom), _rooms(rooms), _shape(shape) {
+	Widener(std::span<const std::uint8_t> rom, const RoomCatalog &rooms, WideRoomShape shape) : _source(rom), _rooms(rooms), _shape(shape) {
 		if (rom.size() != kOriginalSize) {
 			throw std::runtime_error("wide rooms expects the 3 MB ROM");
 		}
@@ -227,7 +227,7 @@ class Widener final {
 
 	// Each widened screen's inserts. In the middle, its seam: the interior column most like the one
 	// to its right in every state and plane, so its copies read as the room going on, nearest the
-	// centre on a tie. At the edges, the first and last interior columns. Never a column with a door
+	// centre on a tie. At the edges, the same in each half, nearest its wall on a tie. Never a column with a door
 	// block, and right of every floor, ceiling or elevator door, which keep their x since Samus's x
 	// carries through them. A screen gaining less than a screen must be the room's last column.
 	// Otherwise the reason the room stays native.
@@ -265,11 +265,7 @@ class Widener final {
 				throw std::logic_error(std::format("room ${:04X} has a door block in every interior column", room.Header));
 			}
 			if (_shape.At == WideRoomsAt::Edges) {
-				int left = costs.front().first;
-				int right = costs.back().first;
-				inserts[screen] = left == right ? std::vector{WideRoomLayout::Insert{left, added}}
-												: std::vector{WideRoomLayout::Insert{left, added / 2},
-															  WideRoomLayout::Insert{right, added - (added / 2)}};
+				inserts[screen] = EdgeInserts(costs, added);
 				continue;
 			}
 			auto seam = std::ranges::min(costs, {}, [](std::pair<int, int> entry) {
@@ -278,6 +274,26 @@ class Widener final {
 			inserts[screen] = {WideRoomLayout::Insert{seam.first, added}};
 		}
 		return inserts;
+	}
+
+	// in each half of the screen, its seam nearest that half's wall on a tie; one seam takes them all
+	// when a half has none
+	static std::vector<WideRoomLayout::Insert> EdgeInserts(const std::vector<std::pair<int, int>> &costs, int added) {
+		auto isLeft = [](std::pair<int, int> entry) {
+			return entry.first < kScreenBlocks / 2;
+		};
+		auto key = [&](std::pair<int, int> entry) {
+			return std::pair{entry.second, isLeft(entry) ? entry.first : kScreenBlocks - 1 - entry.first};
+		};
+		// costs run left to right
+		auto split = std::ranges::partition_point(costs, isLeft);
+		std::span lefts(costs.begin(), split);
+		std::span rights(split, costs.end());
+		if (lefts.empty() || rights.empty()) {
+			return {WideRoomLayout::Insert{std::ranges::min(costs, {}, key).first, added}};
+		}
+		return {WideRoomLayout::Insert{std::ranges::min(lefts, {}, key).first, added / 2},
+				WideRoomLayout::Insert{std::ranges::min(rights, {}, key).first, added - (added / 2)}};
 	}
 
 	// blocks in a column that differ from the column to their right, over every plane of every
@@ -396,7 +412,9 @@ class Widener final {
 
 	void Widen(const Room &room, const WideRoomLayout &layout) {
 		WideRoomPlan::Room &planned =
-			_plan.Rooms.emplace(room.Header, WideRoomPlan::Room{.Layout = layout, .Levels = {}, .Scrolls = {}, .DoorCodes = {}, .CodePositions = {}})
+			_plan.Rooms
+				.emplace(room.Header,
+						 WideRoomPlan::Room{.Layout = layout, .Levels = {}, .Scrolls = {}, .DoorCodes = {}, .CodePositions = {}})
 				.first->second;
 		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
 			PlanLevelData(planned, state, layout);
@@ -504,8 +522,8 @@ class Widener final {
 		auto address = (std::uint32_t{position.Bank} << 16) | position.Address;
 		auto [owner, added] = _codePositionRooms.try_emplace(address, room.Header);
 		if (owner->second != room.Header) {
-			throw std::logic_error(std::format("${:06X} is a position in code for rooms ${:04X} and ${:04X}", address, owner->second,
-											   room.Header));
+			throw std::logic_error(
+				std::format("${:06X} is a position in code for rooms ${:04X} and ${:04X}", address, owner->second, room.Header));
 		}
 		planned.CodePositions.insert(address);
 	}
