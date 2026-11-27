@@ -64,6 +64,10 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	if (!saved) {
 		throw std::runtime_error("cannot write " + path.string() + ": " + SDL_GetError());
 	}
+	std::ofstream view(_directory / kViewFile, std::ios::app);
+	if (!(view << std::format("{} {} {}\n", frame, machine.MarginWidth(), machine.MarginShift()))) {
+		throw std::runtime_error("cannot write " + (_directory / kViewFile).string());
+	}
 	std::filesystem::path screenPath = _directory / files.Screen;
 	if (!SDL_SavePNG(&screen, screenPath.string().c_str())) {
 		throw std::runtime_error("cannot write " + screenPath.string() + ": " + SDL_GetError());

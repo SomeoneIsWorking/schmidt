@@ -42,6 +42,8 @@ modules never see each other; `session` wires them.
 - `src/mods/wide_rooms.*` — rooms a screen wide (shafts too) widened by a chosen number of blocks, in the middle or at the edges, by rewriting the ROM's room data before load (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
+- `src/widescreen/view_shift.*` — where the view sits around the game's 256 columns, stopping at the room's edge (`docs/widescreen.md`).
+- `src/widescreen/margin_enemies.*` — enemies in the margins processed and drawn: the game's two horizontal enemy culls widened to the view (`docs/widescreen.md`).
 - `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD (`docs/widescreen.md`).
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, fullscreen.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.

@@ -37,8 +37,10 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 }
 
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
-											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls) {
+											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls,
+											   MarginEnemies &marginEnemies) {
 	snesport::NativeOverrideRegistry registry;
+	marginEnemies.Register(registry);
 	wideRoomMap.Register(registry);
 	wideRoomBounds.Register(registry);
 	DoorView::Register(registry);
@@ -62,6 +64,7 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config, bool wideRooms) 
 		runtime.ActiveOverrideScopes.emplace_back(DoorView::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(ModernControls::kScope);
+		runtime.ActiveOverrideScopes.emplace_back(MarginEnemies::kScope);
 	}
 	if (config.FastDoors) {
 		runtime.ActiveOverrideScopes.emplace_back(FastDoors::kScope);
@@ -142,9 +145,10 @@ Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _settings(SaveDirectory(config)), _wideRoomShape(StartingWideRooms(config, _settings)),
 	  _program(Program(_wideRoomShape, rom)), _wideRoomMap(_program.MapColumns), _wideRoomBounds(_program.Edges),
 	  _rooms(RoomCatalog::FromRom(_program.Rom)),
-	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls)),
+	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies)),
 	  _machine(MakeRuntimeConfig(config, _wideRoomShape.BlocksPerSide != 0), _overrides), _margins(_machine, _wideRoomBounds),
-	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
+	  _viewShift(_wideRoomBounds), _view(StartingView(config, _settings)),
+	  _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, _program.Rom).IsPal(), AudioOutput::kSampleRate),
 	  _save(SaveDirectory(config)), _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), _program.Rom)),
@@ -353,6 +357,8 @@ void Session::StepFrame(bool audible) {
 	// the layout's hold is no player button, so the menus' held-button suppression leaves it alone
 	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
+	_machine.SetMarginShift(_viewShift.For(_machine, _machine.MarginWidth()));
+	_marginEnemies.Follow(_machine);
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {
@@ -383,7 +389,8 @@ void Session::Present(bool capture) {
 	if (split && _view.Hud == HudPlacement::Overlay) {
 		hud = HudLayout::Read(_machine);
 	}
-	_video.Draw(_frame, LinesShown(_view.Hud, split), hud, overlay);
+	int stripShift = split && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0;
+	_video.Draw(_frame, LinesShown(_view.Hud, split), stripShift, hud, overlay);
 	if (_reportRequested) {
 		TakeReport();
 	}

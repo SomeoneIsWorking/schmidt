@@ -15,9 +15,12 @@ class Machine;
 namespace schmidt {
 // Writes the core frame, margins included, as <directory>/frame_<n>.png, the 128 KiB of WRAM as
 // frame_<n>.wram, the S-DSP registers as frame_<n>.dsp and the window as the player sees it,
-// overlays included, as screen_<n>.png.
+// overlays included, as screen_<n>.png. view.txt gains a line "<n> <margin> <shift>": the native
+// 256 columns start at column margin + shift of the picture.
 class FrameCapture final {
   public:
+	static constexpr const char *kViewFile = "view.txt";
+
 	struct Files final {
 		std::string Frame;
 		std::string Wram;

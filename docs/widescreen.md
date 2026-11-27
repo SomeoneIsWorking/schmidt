@@ -4,7 +4,8 @@ The F2 options menu (right stick button on a gamepad) holds the view, separate f
 mod (`docs/mods.md`), which changes the rooms and takes effect on the next start:
 
 - **View width**: the columns of the room shown, 256 (the console), 298, 348 and 456 (16:9 under the
-  overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). Columns past the room are matte black.
+  overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). The view stops at the room's edge
+  (below, view shift); where the room is narrower than the view the rest is matte black.
 - **HUD**: the game's strip above the playfield, or the overlay (below).
 - **Fit**: fit, 25%, 50%, 75%, fill. The scale moves geometrically from the largest that shows the
   whole picture to the smallest that leaves no border, centred; what passes the window's edge is cut.
@@ -69,6 +70,33 @@ a translucent shade. So digits, counts, the selection box and the minimap are ex
 The options menu's HUD size (50-200% of the playfield's pixels) and HUD opacity (25-100%, the shade
 with it) apply to the overlay, saved as `hud_size` and `hud_opacity`.
 
+## View shift
+
+`src/widescreen/view_shift.*` (`ViewShift::For`) places the view around the game's 256 columns
+before each frame (`snesport::Machine::SetMarginShift`); the game's camera is untouched. The span
+the view may show is the run of screens in the camera's row of `Scrolls` (row from layer 1's y
+plus `$80`, as the scroll handlers at `$80:A641`/`$80:A6BB` probe it) that are not red, grown out
+from the camera's own screens and cut at the room's width (`WideRoomBounds`). The view slides by
+up to the margin each way so neither edge passes the span; a span narrower than the view is
+centred. So at a door the view ends at the door and the margin on that side moves to the other.
+Outside `guest::ShowsRoom` the shift is 0. The strip HUD stays centred: `VideoOutput` redraws the
+HUD lines with the native columns from `margin + shift` at the centre. Captures record each frame's
+margin and shift in `view.txt` (`frame_capture`).
+
+## Enemies in the margins
+
+`src/widescreen/margin_enemies.*` (`MarginEnemies`, override scope `wide-view`, off with
+`--faithful`) runs and draws enemies in the margins as the game does those on its screen. The game
+culls them horizontally in two places, both testing `Layer1XPosition` to `+$100` widened by the
+enemy's x radius: which enemies to process (`Determine_Which_Enemies_to_Process`, `$A0:8EB6`, the
+check after `..notDeleted`) and whether an enemy is on screen (`CheckIfEnemyIsOnScreen`, `$A0:ADE7`,
+which gates drawing and many AIs). The overrides make the same test against the view's columns
+(the margins and shift the frame runs with) and continue at the game's own branch targets; the
+vertical tests are unchanged. OAM x is 9 bits and the spritemap writers do not cull x, so the
+margins' sprites reach the PPU as they are. At 256 columns the result is the game's. Since
+enemies in the margins act, a wide run's game differs from a native one: a room can be reached
+on a later frame and its enemies and Samus can differ.
+
 ## Position in the room
 
 A line is drawn with the hardware scroll, which is the layer position plus `BG1XOffset` /
@@ -79,15 +107,16 @@ tilemap the pixel is in.
 
 ## Not yet handled
 
-The pause screen, menus and the death sequence show empty margins. Enemies and projectiles are processed
-only near the 4:3 view (phase 3), so the margins show only what the game already puts in OAM.
+The pause screen, menus and the death sequence show empty margins. Enemy projectiles, Samus's
+projectiles, sprite objects and the AIs that test `CheckIfEnemyCenterIsOnScreen` still use the 4:3
+view (phase 3).
 Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3).
 
 ## Check
 
 `tools/warp_scan.py <name> --view-width 348 --native <native scan>` (and `456`) warps to every room,
-lays the wide frames out as contact sheets to look at, and reports any room whose centre 512
-columns differ from the native scan's frame, line for line. A door crossing is checked with
+lays the wide frames out as contact sheets to look at, and reports any room whose native 512
+columns (placed by `view.txt`) differ from the native scan's frame of the same room, line for line. A door crossing is checked with
 `tools/capture.py` through a warp script (Homing Geemer Room to `$C98E` and back shows a margin
 inside a room through both fades). The overlay HUD is checked against the game's on the same frames:
 the same script with "equip everything" at frame 4026, captured with the strip and with the overlay. Fit is checked with `--window 1920x1080` at

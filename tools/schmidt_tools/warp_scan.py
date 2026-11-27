@@ -41,14 +41,24 @@ def contact_sheets(out: Path, rooms: list[tuple[str, int]]) -> None:
     (out / "rooms.txt").write_text("\n".join(index) + "\n")
 
 
+def scanned_rooms(out: Path) -> list[tuple[str, int]]:
+    """Each room a scan judged and the frame it captured there, from its run log."""
+    return [(match["room"], int(match["frame"])) for match in ROOM_LINE.finditer((out / "run.log").read_text())]
+
+
 def centre_differences(out: Path, native: Path, rooms: list[tuple[str, int]]) -> list[str]:
-    """Rooms whose wide frame's centre differs from the native scan's frame, which margins must never change."""
+    """Rooms whose wide frame's native columns differ from the native scan's frame of the same room.
+
+    Enemies in the margins run, so a room can reach its frame later and its enemies can differ."""
+    native_frames = dict(scanned_rooms(native))
+    # frame_capture's view.txt: "<frame> <margin> <shift>"; the native columns start at margin + shift, doubled in the frame
+    starts = {int(frame): 2 * (int(margin) + int(shift))
+              for frame, margin, shift in (line.split() for line in (out / "view.txt").read_text().splitlines())}
     differences = []
     for room, frame in rooms:
-        name = f"frame_{frame:06}.png"
-        wide_width, _, wide = png.read_rgb(out / name)
-        native_width, native_height, picture = png.read_rgb(native / name)
-        left = (wide_width - native_width) // 2
+        wide_width, _, wide = png.read_rgb(out / f"frame_{frame:06}.png")
+        native_width, native_height, picture = png.read_rgb(native / f"frame_{native_frames[room]:06}.png")
+        left = starts[frame]
         rows = [y for y in range(native_height)
                 if wide[(y * wide_width + left) * 3:(y * wide_width + left + native_width) * 3]
                 != picture[y * native_width * 3:(y + 1) * native_width * 3]]
@@ -78,7 +88,7 @@ def main() -> int:
         extra += ("--view-width", args.view_width)
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, NEW_GAME, extra=extra)
     log = (out / "run.log").read_text()
-    rooms = [(match["room"], int(match["frame"])) for match in ROOM_LINE.finditer(log)]
+    rooms = scanned_rooms(out)
     contact_sheets(out, rooms)
     for match in REPORT_LINE.finditer(log):
         print(match["text"])

@@ -7,6 +7,9 @@ BG1XOffset
 BG1YOffset
 BG2XOffset
 BG2YOffset
+CheckIfEnemyIsOnScreen_horizontal
+CheckIfEnemyIsOnScreen_offScreen
+CheckIfEnemyIsOnScreen_onScreen
 CREBitset
 CinematicFunction
 CinematicFunction_CeresGoesBoom_FadeOut
@@ -25,6 +28,9 @@ CollectedBeams
 CollectedItems
 CurrentStateHandler
 CustomBackground
+Determine_Which_Enemies_to_Process_activeEnemies
+Determine_Which_Enemies_to_Process_loop_notDeleted
+Determine_Which_Enemies_to_Process_next
 DP_Temp12
 DP_Temp14
 DoorHeaders
@@ -41,6 +47,10 @@ DoorTransitionScrolling_exit
 DownwardsElevatorDelayTimer
 ElevatorAI_1_LeavingRoom
 ElevatorAI_3_EnteringRoom
+Enemy.AI
+Enemy.properties
+Enemy.XHitboxRadius
+Enemy.XPosition
 Enemy.YPosition
 Enemy.YSubPosition
 Enemy.init0
@@ -92,6 +102,7 @@ RoomHeader_CeresElev
 RoomHeader_LandingSite
 RoomHeaders
 RoomHeightBlocks
+RoomHeightScrolls
 RoomPointer
 RoomStateCheck_BossIsDead
 RoomStateCheck_EventHasBeenSet

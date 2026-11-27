@@ -1,5 +1,7 @@
 #include "host/video_output.h"
 
+#include "game/guest_ram.h"
+
 #include <snesport/machine.h>
 
 #include <algorithm>
@@ -95,7 +97,7 @@ VideoOutput::~VideoOutput() {
 	SDL_DestroyWindow(_window);
 }
 
-void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudLayout> &hud,
+void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, int stripShift, const std::optional<HudLayout> &hud,
 					   std::span<const std::string> overlay) {
 	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * kBytesPerPixel)) {
 		ThrowSdl("cannot upload the frame");
@@ -118,6 +120,9 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, c
 	SDL_FRect target{(static_cast<float>(window.x) - (width * scale)) / 2.0F, (static_cast<float>(window.y) - (height * scale)) / 2.0F,
 					 width * scale, height * scale};
 	SDL_RenderTexture(_renderer, _texture, &source, &target);
+	if (stripShift != 0 && shown.First < guest::kHudLines) {
+		DrawStripCentred(shown, stripShift, target);
+	}
 	if (hud) {
 		SDL_FPoint unit{target.w * kCoreColumnsPerColumn / static_cast<float>(_frameWidth), target.h / static_cast<float>(shown.Count)};
 		// the HUD keeps to the part of the window the picture covers
@@ -155,6 +160,23 @@ void VideoOutput::SetTextInput(bool on) {
 	if (!(on ? SDL_StartTextInput(_window) : SDL_StopTextInput(_window))) {
 		ThrowSdl("cannot switch text input");
 	}
+}
+
+// the strip's margins are empty, so its lines are blanked and the native columns drawn again centred
+void VideoOutput::DrawStripCentred(PictureLines shown, int stripShift, const SDL_FRect &target) {
+	int lines = guest::kHudLines - shown.First;
+	float columnWidth = target.w / static_cast<float>(_frameWidth);
+	float lineHeight = target.h / static_cast<float>(shown.Count);
+	SDL_FRect strip{target.x, target.y, target.w, lineHeight * static_cast<float>(lines)};
+	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
+	SDL_RenderFillRect(_renderer, &strip);
+	auto nativeColumns = static_cast<float>(snesport::kFrameWidth);
+	SDL_FRect source{static_cast<float>(kCoreColumnsPerColumn * (_margin + stripShift)),
+					 static_cast<float>(kFirstVisibleRow + (kRowsPerLine * shown.First)), nativeColumns,
+					 static_cast<float>(kRowsPerLine * lines)};
+	SDL_FRect centred{target.x + (columnWidth * static_cast<float>(kCoreColumnsPerColumn * _margin)), target.y, columnWidth * nativeColumns,
+					  strip.h};
+	SDL_RenderTexture(_renderer, _texture, &source, &centred);
 }
 
 void VideoOutput::Show() {

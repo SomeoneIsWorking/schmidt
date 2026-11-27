@@ -45,14 +45,17 @@ class VideoOutput final {
 		_hudStyle = style;
 	}
 	// draws the shown lines of the frame, fitted to the shaped ones, over them the game's HUD pieces
-	// when given, and over that the overlay's lines of text; Show() presents it
-	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, const std::optional<HudLayout> &hud,
+	// when given, and over that the overlay's lines of text; Show() presents it. stripShift: the
+	// margin shift of a frame whose HUD strip is shown, drawn back at the centre
+	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, int stripShift, const std::optional<HudLayout> &hud,
 			  std::span<const std::string> overlay);
 	// what Draw() rendered, as the player will see it
 	Surface ReadScreen() const;
 	void Show();
 
   private:
+	void DrawStripCentred(PictureLines shown, int stripShift, const SDL_FRect &target);
+
 	bool _hidden = false;
 	SDL_Window *_window = nullptr;
 	SDL_Renderer *_renderer = nullptr;

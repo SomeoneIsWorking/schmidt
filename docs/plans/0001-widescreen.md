@@ -54,7 +54,8 @@ These are learned from SMRecomp's notes and from the ROM's behaviour.
    unchanged line for line; door transitions and pause darkening keep the room in the margins
    through the fades and the scroll; the warp scan at 16:9 and 21:9 covers all 261 rooms with
    every centre equal to native; the F2 options menu picks the aspect and saves it. Done.
-3. **Widen the simulation** for item 2, then the bosses for item 4.
+3. **Widen the simulation** for item 2, then the bosses for item 4. Progress: enemies run and draw in
+   the margins (`docs/widescreen.md`, enemies in the margins); projectiles and sprite objects next.
 4. **The whole game swept by the dynamic scan** at every width: no artefact at a margin, room
    edge or boss.
 5. **Hosts:** Linux, Windows, macOS and Android with the touch layer (port-release).

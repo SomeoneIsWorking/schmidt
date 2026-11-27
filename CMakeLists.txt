@@ -46,7 +46,9 @@ add_executable(schmidt
 	src/ui/debug_menu.cpp
 	src/ui/hud_overlay.cpp
 	src/ui/options_menu.cpp
+	src/widescreen/margin_enemies.cpp
 	src/widescreen/room_margins.cpp
+	src/widescreen/view_shift.cpp
 	src/widescreen/view_width.cpp
 )
 target_compile_features(schmidt PRIVATE cxx_std_20)

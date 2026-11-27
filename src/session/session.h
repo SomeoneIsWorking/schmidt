@@ -24,7 +24,9 @@
 #include "ui/continue_prompt.h"
 #include "ui/debug_menu.h"
 #include "ui/options_menu.h"
+#include "widescreen/margin_enemies.h"
 #include "widescreen/room_margins.h"
+#include "widescreen/view_shift.h"
 
 #include <snesport/machine.h>
 
@@ -61,9 +63,11 @@ class Session final {
 	RoomWarp _roomWarp;
 	FastDoors _fastDoors;
 	ModernControls _controls;
+	MarginEnemies _marginEnemies;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;
+	ViewShift _viewShift;
 	ViewChoice _view;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
