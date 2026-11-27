@@ -1,0 +1,14 @@
+---
+id: 0007
+title: The view narrows to the 4:3 picture after dropping into part of a room
+status: open
+symptom: after dropping down, black bars cover the margins: "the screen gets squeezed"
+state_items: [S002]
+tags: [widescreen, margins]
+created: 2026-11-27
+updated: 2026-11-27
+---
+
+The user, 2026-11-27, playing on the Fedora desktop, filed in-game reports (B). Each report folder is in the player's save directory under `bug-reports/`.
+
+"if you drop down from here, the screen gets squeezed" (report 20261127-113718, Parlor and Alcatraz $92FD, Samus at x 351 y 171, wide rooms 8 middle, view 348), then "like this (continuation of the previous report)" (report 20261127-113729, same room, Samus at x 395 y 235). In the second picture both margins are black and only the middle 256 columns show the room.
