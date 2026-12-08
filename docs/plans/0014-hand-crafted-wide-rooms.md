@@ -54,6 +54,15 @@ So:
   screen right of it like Climb's middle one).
 - Designs are text files in the repository, one per room, read at start.
 
+Sections, 2026-12-08: the room data is one rectangle, so today a widened screen column gains its
+width on every screen row (`WideRoomLayout`), and a part of a room (Parlor's shaft, not the corridor
+above it) cannot be widened alone. A section widens chosen screens: the block map from a room
+position to its widened one depends on the screen row, every position reader (room PLMs, door
+caps, enemy populations, start tables, load stations, door screens) goes through it, and on the
+rows a section leaves narrow the added columns are unseen filler behind red screens, with the
+camera clamp and matte keeping them hidden. `WideRoomLayout` is restructured to that map first,
+its own commit, before the first section is designed.
+
 ## Phases
 
 1. Wide rooms on or off at the fixed 16:9 amount; the amount and placement settings, menu rows and
