@@ -5,7 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SNESPORT = (ROOT / ".." / ".." / "shared" / "snesport").resolve()
+# the folder holding every checkout the build reads, each at its own place under it
+REPOSITORIES = ROOT.parents[1]
+SNESPORT = REPOSITORIES / "shared" / "snesport"
+LUCENT = REPOSITORIES / "lucent"
 SCRATCH = ROOT / "scratch"
 ROM_DROP_IN = ROOT / "env-assets" / "super-metroid.sfc"
 DECOMP = ROOT / "decomp"

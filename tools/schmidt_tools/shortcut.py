@@ -1,6 +1,6 @@
 """Per-machine desktop shortcuts, never committed: here to the launcher on the newest build, and on the
-second machine (`ssh ally`) to a copy of the player build under ~/Games/schmidt. On macOS, an app in
-~/Applications instead, running the same launcher."""
+second machine (`ssh ally`) to a player build made there, installed under ~/Games/schmidt. On macOS, an
+app in ~/Applications instead, running the same launcher."""
 
 from __future__ import annotations
 
@@ -24,6 +24,13 @@ ALLY_ROM_DIR = Path("ROM") / "SNES"
 SYSTEM_LIBRARIES = ("/lib/", "/lib64/", "/usr/lib/", "/usr/lib64/")
 STEAM_NAME = "Schmidt (Super Metroid)"
 STEAM_SHORTCUT = paths.ROOT / ".." / ".." / "shared" / "re-harness" / "tools" / "steam_shortcut.py"
+# the checkouts the build reads, mirrored on the second machine under ALLY_SOURCES at their places
+# under paths.REPOSITORIES
+CHECKOUTS = (paths.ROOT, paths.SNESPORT, paths.LUCENT)
+ALLY_SOURCES = Path("agents") / NAME / "src"
+# the second machine's one container, shared by every agent there, and its build jobs at most
+ALLY_CONTAINER = "my-distrobox"
+ALLY_BUILD_JOBS = 6
 
 
 def _quoted(argument: str) -> str:
@@ -70,31 +77,65 @@ def ally_reachable() -> bool:
     return _ssh("true", capture_output=True).returncode == 0
 
 
-def _bundled_libraries(executable: Path) -> list[Path]:
-    """The libraries the build loads from outside the system directories (snesport's SDL3 fork)."""
-    listing = subprocess.run(["ldd", str(executable)], text=True, capture_output=True, check=True).stdout
-    found = [Path(line.split("=>", 1)[1].split("(", 1)[0].strip()) for line in listing.splitlines() if "=>" in line]
-    return [library for library in found if library.is_absolute() and not str(library).startswith(SYSTEM_LIBRARIES)]
+def _bundled_libraries(listing: str) -> list[str]:
+    """The libraries an ldd listing loads from outside the system directories (snesport's SDL3 fork)."""
+    found = [line.split("=>", 1)[1].split("(", 1)[0].strip() for line in listing.splitlines() if "=>" in line]
+    return [library for library in found if library.startswith("/") and not library.startswith(SYSTEM_LIBRARIES)]
+
+
+def _untracked(checkout: Path) -> list[str]:
+    """Rsync patterns for what git does not track in a checkout and its submodules: builds, scratch, game
+    files. Excluded, they are neither sent nor deleted on the other side."""
+    patterns = []
+    prefixes = [""] + [line.split()[1] + "/" for line in subprocess.run(
+        ["git", "-C", str(checkout), "submodule", "status", "--recursive"], text=True, capture_output=True,
+        check=True).stdout.splitlines()]
+    for prefix in prefixes:
+        listing = subprocess.run(["git", "-C", str(checkout / prefix), "ls-files", "--others", "--directory", "-z"],
+                                 capture_output=True, check=True).stdout
+        patterns += [f"/{prefix}{path}" for path in listing.decode().split("\0") if path]
+    return patterns
+
+
+def _sync_sources(home: Path) -> Path:
+    """Mirrors the tracked files of every checkout onto the second machine, deleting what git no longer has;
+    returns this checkout's place there."""
+    for checkout in CHECKOUTS:
+        target = ALLY_SOURCES / checkout.relative_to(paths.REPOSITORIES)
+        _ssh(f"mkdir -p {shlex.quote(str(home / target))}", check=True)
+        excluded = "".join(f"{pattern}\n" for pattern in [".git", *_untracked(checkout)])
+        subprocess.run(["rsync", "-a", "--delete", "--exclude-from=-", f"{checkout}/", f"{ALLY}:{target}/"],
+                       input=excluded, text=True, check=True)
+    return home / ALLY_SOURCES / paths.ROOT.relative_to(paths.REPOSITORIES)
 
 
 def install_ally() -> list[str]:
-    """Copies the player build, icon and (when missing) ROM to the second machine and writes its entries."""
-    executable = paths.executable("player")
-    if not executable.exists():
-        raise SystemExit(f"no player build at {executable}: run tools/build.py --purpose player")
+    """Builds the player on the second machine from this machine's sources, then installs it with its icon,
+    (when missing) the ROM and its entries."""
     if not paths.ROM_DROP_IN.exists():
         raise SystemExit(f"no ROM at {paths.ROM_DROP_IN} to name the second machine's copy")
     home = Path(_ssh('printf %s "$HOME"', capture_output=True, check=True).stdout)
+    root = _sync_sources(home)
+    build = " ".join(shlex.quote(word) for word in [
+        "distrobox", "enter", ALLY_CONTAINER, "--", "env", f"CMAKE_BUILD_PARALLEL_LEVEL={ALLY_BUILD_JOBS}", "uv", "run",
+        "--frozen", "--project", str(root), "python", str(root / "tools" / "build.py"), "--purpose", "player",
+        "--here"])
+    _ssh(f"cd && {build}", check=True)
+    executable = root / "build" / "player" / NAME
     rom = ALLY_ROM_DIR / paths.ROM_DROP_IN.resolve().name
     game_dir = home / ALLY_GAME_DIR
     _ssh(f"mkdir -p {shlex.quote(str(game_dir))} {shlex.quote(str(home / rom.parent))} "
          f"{shlex.quote(str(home / ICON_PATH.parent))}", check=True)
     if _ssh(f"test -f {shlex.quote(str(home / rom))}").returncode != 0:
         subprocess.run(["rsync", "-L", "--protect-args", str(paths.ROM_DROP_IN), f"{ALLY}:{rom}"], check=True)
-    subprocess.run(["rsync", "-a", str(executable), f"{ALLY}:{ALLY_GAME_DIR / NAME}"], check=True)
-    _ssh(f"mkdir -p {shlex.quote(str(game_dir / 'lib'))}", check=True)
-    subprocess.run(["rsync", "-aL", *map(str, _bundled_libraries(executable)), f"{ALLY}:{ALLY_GAME_DIR / 'lib'}/"],
-                   check=True)
+    # a new file in place of the old, so a running copy keeps its own
+    installed = shlex.quote(str(game_dir / NAME))
+    _ssh(f"install -m 755 {shlex.quote(str(executable))} {installed}.new && mv -f {installed}.new {installed}",
+         check=True)
+    libraries = _bundled_libraries(_ssh(f"ldd {shlex.quote(str(executable))}", capture_output=True, check=True).stdout)
+    _ssh(" && ".join([f"mkdir -p {shlex.quote(str(game_dir / 'lib'))}",
+                      *(f"cp -fL {shlex.quote(library)} {shlex.quote(str(game_dir / 'lib'))}/" for library in libraries)]),
+         check=True)
     subprocess.run(["rsync", "-a", str(ICON), f"{ALLY}:{ICON_PATH}"], check=True)
     library_path = f"LD_LIBRARY_PATH={game_dir / 'lib'}"
     missing = _ssh(f"{shlex.quote(library_path)} ldd {shlex.quote(str(game_dir / NAME))} | grep 'not found'",

@@ -65,9 +65,10 @@ def build(purpose: str) -> Path:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the schmidt executable")
     parser.add_argument("--purpose", default="agent", help="build tree under build/ (default: agent)")
+    parser.add_argument("--here", action="store_true", help="a player build without updating the second machine")
     args = parser.parse_args()
     print(build(args.purpose))
-    if args.purpose == "player":
-        # the second machine plays a copy of the player build
+    if args.purpose == "player" and not args.here:
+        # the second machine plays a player build made there from these sources
         shortcut.refresh_ally()
     return 0

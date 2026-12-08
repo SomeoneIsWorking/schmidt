@@ -19,9 +19,13 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
   it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod that has no menu row on (`--fast-doors --fast-elevators --fast-save --autosave`; wide rooms and the view are the player's saved choices), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
-  The same tool installs on the second machine (`ssh ally`) when it answers: the player build in
-  `~/Games/schmidt/` with the SDL3 fork in `lib/` (`LD_LIBRARY_PATH` in the entry), the ROM from `~/ROM/SNES/` under its name here, the same flags, saves in its
-  own `~/.config/schmidt`; `tools/build.py --purpose player` refreshes that copy.
+  The same tool installs on the second machine (`ssh ally`) when it answers: it mirrors the tracked
+  files of this checkout, snesport and Lucent to `~/agents/schmidt/src/` there (rsync `--delete`,
+  what git does not track left alone), builds the player there in its one container
+  (`my-distrobox`, 6 jobs) and installs that build in `~/Games/schmidt/` with its SDL3 fork in
+  `lib/` (`LD_LIBRARY_PATH` in the entry), the ROM from `~/ROM/SNES/` under its name here, the
+  same flags, saves in its own `~/.config/schmidt`. `tools/build.py --purpose player` refreshes it
+  too; `--here` builds only this machine's.
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   and SDL3 fork prefixes come from snesport's `tools/deps.py`, the fork for InputPlumber pads).
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
