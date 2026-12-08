@@ -6,20 +6,31 @@
 
 #include <algorithm>
 #include <format>
+#include <span>
 
 namespace schmidt {
-WarpScan::WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end)
-	: _rooms(rooms), _warp(warp), _first(first), _end(std::min(end, rooms.Rooms().size())), _next(first) {
+WarpScan::WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end, bool everyDoor) : _warp(warp) {
+	std::span<const Room> visited = rooms.Rooms().subspan(std::min(first, rooms.Rooms().size()));
+	visited = visited.first(std::min(end, rooms.Rooms().size()) - std::min(first, rooms.Rooms().size()));
+	for (const Room &room : visited) {
+		if (!everyDoor) {
+			_visits.push_back(room);
+			continue;
+		}
+		for (const Doorway &doorway : room.Doorways) {
+			_visits.push_back(room.Through(doorway));
+		}
+	}
 }
 
 bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 	if (!_inFlight) {
-		if (_next >= _end) {
+		if (_next >= _visits.size()) {
 			return false;
 		}
 		if (!guest::InMainGameplay(machine)) {
 			// before the first warp the game is still booting; after one, gameplay must come back
-			if (_next > _first && frame > _judgedAt + kArrivalLimit) {
+			if (_next > 0 && frame > _judgedAt + kArrivalLimit) {
 				_defects.push_back(std::format("scan stopped before room {}: no gameplay for {} frames", _next, kArrivalLimit));
 				_stopped = true;
 			}
@@ -28,13 +39,13 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 		// the scan judges rooms, not survival: every warp starts with every energy tank full
 		machine.PokeWord(guest::label::MaxEnergy, guest::kAllEnergyTanks);
 		machine.PokeWord(guest::label::Energy, guest::kAllEnergyTanks);
-		_warp.Request(_rooms.Rooms()[_next]);
+		_warp.Request(_visits[_next]);
 		_inFlight = true;
 		_arrived = false;
 		_requestedAt = frame;
 		return false;
 	}
-	const Room &room = _rooms.Rooms()[_next];
+	const Room &room = _visits[_next];
 	if (!_arrived && guest::InMainGameplay(machine) && machine.PeekWord(guest::label::RoomPointer) == room.Header &&
 		frame > _requestedAt + 1) {
 		_arrived = true;
@@ -56,8 +67,8 @@ void WarpScan::Judge(const snesport::Machine &machine, const Room &room, std::ui
 	std::uint16_t inRoom = machine.PeekWord(guest::label::RoomPointer);
 	auto x = static_cast<std::int16_t>(machine.PeekWord(guest::label::SamusXPosition));
 	auto y = static_cast<std::int16_t>(machine.PeekWord(guest::label::SamusYPosition));
-	std::string where =
-		std::format("{} {} ${:04X} {} (frame {})", RoomCatalog::AreaName(room.Area), room.Index, room.Header, room.Name, frame);
+	std::string where = std::format("{} {} ${:04X} {} through door ${:04X} (frame {})", RoomCatalog::AreaName(room.Area), room.Index,
+									room.Header, room.Name, room.EntryDoor, frame);
 	lucent::info("scan", "room {}", where);
 	std::string defect;
 	if (state >= guest::kFirstDeathState && state <= guest::kLastDeathState) {
@@ -77,7 +88,7 @@ void WarpScan::Judge(const snesport::Machine &machine, const Room &room, std::ui
 }
 
 void WarpScan::Report() const {
-	lucent::info("scan", "{} rooms warped, {} with defects", _next - _first, _defects.size());
+	lucent::info("scan", "{} warps, {} with defects", _next, _defects.size());
 	for (const std::string &defect : _defects) {
 		lucent::info("scan", "defect: {}", defect);
 	}

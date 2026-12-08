@@ -90,7 +90,7 @@ std::optional<WarpScan> MakeScan(const Config &config, const RoomCatalog &rooms,
 		return std::nullopt;
 	}
 	auto [first, last] = config.WarpScanRooms.value_or(std::pair<std::size_t, std::size_t>{0, rooms.Rooms().size() - 1});
-	return std::optional<WarpScan>(std::in_place, rooms, warp, first, last + 1);
+	return std::optional<WarpScan>(std::in_place, rooms, warp, first, last + 1, config.WarpScanEveryDoor);
 }
 
 std::optional<Autosave> MakeAutosave(const Config &config, const std::filesystem::path &directory, std::span<const std::uint8_t> program) {

@@ -110,6 +110,9 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.Hidden = true;
 		} else if (argument == "--warp-scan") {
 			config.WarpScan = true;
+		} else if (argument == "--warp-scan-every-door") {
+			config.WarpScan = true;
+			config.WarpScanEveryDoor = true;
 		} else if (argument == "--warp-scan-rooms") {
 			std::string_view range = value();
 			std::size_t dash = range.find('-');

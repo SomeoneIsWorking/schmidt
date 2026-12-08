@@ -13,8 +13,8 @@
 
 namespace schmidt {
 // Unattended sweep of the debug warp: once gameplay starts, every catalog room in turn is warped
-// to, given time to settle and captured; rooms that never settle, put Samus outside the room or
-// kill her are reported at run end.
+// to (through one door, or through each door into it), given time to settle and captured; rooms that never settle, put Samus outside the
+// room or kill her are reported at run end.
 class WarpScan final {
   public:
 	// session frames from a warp request until the room is judged
@@ -22,22 +22,21 @@ class WarpScan final {
 	// session frames a warp may take to bring back main gameplay in the target room
 	static constexpr std::uint64_t kArrivalLimit = 900;
 
-	// visits catalog positions [first, end)
-	WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end);
+	// visits catalog positions [first, end), each through its entry door or through every door into it
+	WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, std::size_t end, bool everyDoor);
 
 	// called once per session frame, between emulated frames; true when the frame is to be captured
 	bool Advance(snesport::Machine &machine, std::uint64_t frame);
 	bool Finished() const {
-		return _stopped || (_next >= _end && !_inFlight);
+		return _stopped || (_next >= _visits.size() && !_inFlight);
 	}
 	void Report() const;
 
   private:
-	const RoomCatalog &_rooms;
 	RoomWarp &_warp;
-	std::size_t _first;
-	std::size_t _end;
-	std::size_t _next;
+	// each warp: a room and the door it is entered through
+	std::vector<Room> _visits;
+	std::size_t _next = 0;
 	bool _inFlight = false;
 	std::uint64_t _requestedAt = 0;
 	std::uint64_t _arrivedAt = 0;

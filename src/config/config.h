@@ -22,6 +22,8 @@ struct Config final {
 	bool WarpScan = false;
 	// catalog positions the scan visits, first to last inclusive; all rooms when unset
 	std::optional<std::pair<std::size_t, std::size_t>> WarpScanRooms;
+	// the scan enters each room through every door into it, not one
+	bool WarpScanEveryDoor = false;
 	// 0 runs until the window closes
 	std::uint64_t FrameLimit = 0;
 	std::optional<std::filesystem::path> InputScript;

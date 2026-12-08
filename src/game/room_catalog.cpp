@@ -121,10 +121,22 @@ RoomCatalog RoomCatalog::FromRom(std::span<const std::uint8_t> rom) {
 		if (EntryRank(image, room, room.EntryDoor) == kNoFittingDoor) {
 			throw std::runtime_error("no door into room " + std::to_string(header) + " lies inside it");
 		}
-		// door entry: room, flags, direction, cap x, cap y, screen x, screen y, distance, setup code
-		room.EntryDirection = image.Byte(guest::kDoorBank, room.EntryDoor + 3) & 0x03;
-		room.EntryCapX = image.Byte(guest::kDoorBank, room.EntryDoor + 4);
-		room.EntryCapY = image.Byte(guest::kDoorBank, room.EntryDoor + 5);
+		std::vector<std::uint16_t> ranked = doors;
+		std::ranges::stable_sort(ranked, {}, [&](std::uint16_t door) {
+			return EntryRank(image, room, door);
+		});
+		for (std::uint16_t door : ranked) {
+			if (EntryRank(image, room, door) != kNoFittingDoor) {
+				// door entry: room, flags, direction, cap x, cap y, screen x, screen y, distance, setup code
+				room.Doorways.push_back(Doorway{.Door = door,
+												.Direction = static_cast<std::uint8_t>(image.Byte(guest::kDoorBank, door + 3) & 0x03),
+												.CapX = image.Byte(guest::kDoorBank, door + 4),
+												.CapY = image.Byte(guest::kDoorBank, door + 5)});
+			}
+		}
+		room.EntryDirection = room.Doorways.front().Direction;
+		room.EntryCapX = room.Doorways.front().CapX;
+		room.EntryCapY = room.Doorways.front().CapY;
 		room.Entries = doors;
 		room.Exits = DoorsOf(image, header);
 		catalog._rooms.push_back(room);

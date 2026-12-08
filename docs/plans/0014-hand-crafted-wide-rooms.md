@@ -96,6 +96,11 @@ platform moved whole beside its right end, the second lane dropped; vanilla's ow
 their places, the right-hand ones 8 blocks further out, and the blocks past the right wall are the
 wall's own `$82EE`.
 
+Door walk (2026-12-09, `tools/warp_scan.py --every-door`, 348): all 7 doors into Parlor and 5 into
+Climb arrive at their door with the camera in the room. Left one screen wide, with matte beside them
+as in vanilla: Parlor's second shaft (screen column 3, through door `$8BB6`) and Climb's
+bottom-left corridor (row 8, through door `$AB34`). Load stations and escape states not walked yet.
+
 ## Phases
 
 1. Wide rooms on or off at the fixed 16:9 amount; the amount and placement settings, menu rows and

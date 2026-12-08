@@ -7,6 +7,15 @@
 #include <vector>
 
 namespace schmidt {
+// A door entry into a room: its pointer in bank $83, travel direction (0 right, 1 left, 2 down,
+// 3 up) and its cap's block in the room.
+struct Doorway final {
+	std::uint16_t Door = 0;
+	std::uint8_t Direction = 0;
+	std::uint8_t CapX = 0;
+	std::uint8_t CapY = 0;
+};
+
 // A room of the game and one door into it, read from the ROM's room headers ($8F) and door
 // entries ($83).
 struct Room final {
@@ -27,6 +36,18 @@ struct Room final {
 	// every door entry into this room, and every door in its own door list
 	std::vector<std::uint16_t> Entries;
 	std::vector<std::uint16_t> Exits;
+	// the entries whose screen and cap lie inside this room, the entry door's first
+	std::vector<Doorway> Doorways;
+
+	// this room entered through one of its doorways instead
+	Room Through(const Doorway &doorway) const {
+		Room room = *this;
+		room.EntryDoor = doorway.Door;
+		room.EntryDirection = doorway.Direction;
+		room.EntryCapX = doorway.CapX;
+		room.EntryCapY = doorway.CapY;
+		return room;
+	}
 };
 
 // Every room reachable through doors from the Landing Site and the Ceres start, ordered by area

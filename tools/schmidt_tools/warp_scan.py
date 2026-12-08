@@ -18,7 +18,9 @@ FRAME_LIMIT = 400_000
 COLUMNS = 4
 ROWS = 4
 ROOM_LINE = re.compile(r"\[scan\] room (?P<room>.*) \(frame (?P<frame>\d+)\)")
-REPORT_LINE = re.compile(r"\[scan\] (?P<text>(defect: |\d+ rooms warped).*)")
+REPORT_LINE = re.compile(r"\[scan\] (?P<text>(defect: |\d+ (rooms warped|warps)).*)")
+# the door a warp entered through, absent from scans before --every-door
+THROUGH_DOOR = re.compile(r" through door \$[0-9A-F]{4}$")
 
 
 def contact_sheets(out: Path, rooms: list[tuple[str, int]]) -> None:
@@ -50,12 +52,13 @@ def centre_differences(out: Path, native: Path, rooms: list[tuple[str, int]]) ->
     """Rooms whose wide frame's native columns differ from the native scan's frame of the same room.
 
     Enemies in the margins run, so a room can reach its frame later and its enemies can differ."""
-    native_frames = dict(scanned_rooms(native))
+    native_frames = {THROUGH_DOOR.sub("", room): frame for room, frame in scanned_rooms(native)}
     # frame_capture's view.txt: "<frame> <margin> <shift>"; the native columns start at margin + shift, doubled in the frame
     starts = {int(frame): 2 * (int(margin) + int(shift))
               for frame, margin, shift in (line.split() for line in (out / "view.txt").read_text().splitlines())}
     differences = []
     for room, frame in rooms:
+        room = THROUGH_DOOR.sub("", room)
         wide_width, _, wide = png.read_rgb(out / f"frame_{frame:06}.png")
         native_width, native_height, picture = png.read_rgb(native / f"frame_{native_frames[room]:06}.png")
         left = starts[frame]
@@ -73,12 +76,15 @@ def main() -> int:
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
     parser.add_argument("--rooms", help="catalog positions first-last (0-260), all when omitted")
     parser.add_argument("--wide-rooms", action="store_true", help="scan with the wide rooms mod on")
+    parser.add_argument("--every-door", action="store_true", help="enter each room through every door into it")
     parser.add_argument("--view-width", help="scan at a wider view (298, 348, 456)")
     parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     args = parser.parse_args()
     if args.native and args.wide_rooms:
         parser.error("--native compares margins only: wide rooms move the room under the centre")
     extra = ("--warp-scan-rooms", args.rooms) if args.rooms else ("--warp-scan",)
+    if args.every_door:
+        extra += ("--warp-scan-every-door",)
     if args.wide_rooms:
         extra += ("--wide-rooms", "on")
     if args.view_width:

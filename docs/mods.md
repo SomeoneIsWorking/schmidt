@@ -123,6 +123,14 @@ Each judged room is also drawn whole as `room_<n>.png` (`RoomPicture`, `src/wide
 its custom background, layer 1 over it, screens the scroll table hides at that frame darkened, the
 room's matte grey and screen edges marked, for designing wide rooms (plan 0014).
 
+`--warp-scan-every-door` (`tools/warp_scan.py --every-door`) enters each room once through every
+door into it whose screen and cap lie inside it (`Room::Doorways`), instead of once through its
+entry door; each judged line names the door. It walks a designed room's doors without a route to
+each (2026-12-09, 348, wide rooms on: Parlor's 7 doors and Climb's 5 arrive with Samus at the door
+and the camera inside the room, no defects; Parlor's second shaft and Climb's bottom-left corridor
+still show matte beside one screen, as with wide rooms off, since the designs leave them one
+screen wide).
+
 ## Fast doors (`--fast-doors`)
 
 `--fast-doors` (`SCHMIDT_FAST_DOORS`, scope `fast-doors`, refused with `--faithful`), `FastDoors`
