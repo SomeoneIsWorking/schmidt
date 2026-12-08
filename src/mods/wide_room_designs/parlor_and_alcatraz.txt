@@ -1,42 +1,35 @@
-# Parlor and Alcatraz ($92FD), 5x5 screens. The shaft below the top corridor (screen column 1,
-# rows 2-4) is one screen wide, so a 16:9 view shows matte beside it; it gains a screen. The
-# second shaft (screen column 3, rows 0-2) must stay one piece, so the corridor above (screen
-# column 2, rows 0-1) gains a screen too and every row moves column 3 alike.
+# Parlor and Alcatraz ($92FD), 5x5 screens. The shaft below the top corridor and the cave above it
+# (screen column 1, rows 1-4) are one screen wide, so a 16:9 view shows matte beside them; they gain
+# 8 blocks in two screens. The second shaft (screen column 3, rows 0-2) must stay one piece, so the
+# corridor (screen column 2, row 0) gains a screen too and every row moves column 3 alike.
 room $92FD
 
 # The corridor: a second copy of its screen, painted over the copies of its column 15.
-widen 2:0-1 15 16
-copy * 32 0 16 32 48 0
+widen 2:0 15 16
+copy * 32 0 16 16 48 0
 
-# The shaft: 8 more blocks, 24 in all, fill a 16:9 view (about 22). Its column 10 is air on most
-# rows, so the shaft opens up between its walls. Block x 16-26 are the shaft's columns 0-10, 27-34
-# the copies, 35-39 its columns 11-15, and 40-47 the rest of its two screens, past its right wall.
-widen 1:2-4 10 8
-# past the right wall: rock, where the wall's repeated column would show its door and pipes
-fill * 40 32 8 48 $8111 0
+# The cave and the shaft: 8 more blocks, 24 in all, fill a 16:9 view (about 22). Their column 10 is
+# air on most rows, so they open up between their walls. Block x 16-26 are their columns 0-10,
+# 27-34 the copies, 35-39 their columns 11-15, and 40-47 the rest of their two screens, past the
+# right wall.
+widen 1:1-4 10 8
+# past the right wall: rock, where the wall's repeated column would show the shaft's door and pipes
+fill * 40 16 8 64 $8111 0
+# the ledges on rows 23-24 (columns 9-10) and 54-55 (columns 8-10) end at column 10
+fill * 27 23 8 2 $00FF 0
+fill * 27 54 8 2 $00FF 0
 # the ledge on rows 46-47 (columns 10-11) keeps its right end next to it
 copy * 35 46 1 2 27 46
 fill * 28 46 8 2 $00FF 0
-# the ledge on rows 54-55 ends at column 10
-fill * 27 54 8 2 $00FF 0
-# the floor: the door's right frame (column 11) beside the door, then metal blocks as under the
-# door's left side (columns 0-5, rows 78-79), the top row too, rock tops bare look like spikes
+# the floor: the door's right frame (column 11) beside the door, then the floor's own ground and
+# pipe tiles (columns 13-15, block x 37-39) repeated
 copy * 35 76 1 4 27 76
 fill * 28 76 8 1 $00FF 0
-copy * 16 79 6 1 28 77
-copy * 16 79 2 1 34 77
-copy * 16 78 6 2 28 78
-copy * 16 78 2 2 34 78
-# floating ledges in the new middle, copies of the shaft's own (rows 50-51 columns 5-7, rows 64-65
+copy * 37 77 3 3 28 77
+copy * 37 77 3 3 31 77
+copy * 37 77 2 3 34 77
+# floating ledges in the shaft's new middle, copies of its own (rows 50-51 columns 5-7, rows 64-65
 # columns 7-8)
 copy * 21 50 3 2 29 40
 copy * 23 64 2 2 29 57
 copy * 21 50 3 2 28 67
-# the shaft's new ceiling, under the corridor's widened rock: the corridor ceiling's flat edge
-# (row 2, block x 39-41)
-copy * 39 2 3 1 31 31
-copy * 39 2 3 1 34 31
-copy * 39 2 1 1 37 31
-# the corridor's widened rock above shows from the shaft's top in a 16:9 view, as the chamber
-# beside it does, so the ceiling is rock rather than matte
-scroll * 2 1 2

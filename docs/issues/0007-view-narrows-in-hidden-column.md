@@ -26,7 +26,7 @@ of cutting; widening the shaft itself, the user's "widen those areas", waits for
 section (plan 0014).
 
 Fixed 2026-12-08 by Parlor's design (`src/mods/wide_room_designs/parlor_and_alcatraz.txt`, plan
-0014): the shaft gains a screen on rows 2-4, so dropping in shows the room across the 16:9 view.
+0014): the cave and shaft below the corridor (rows 1-4) gain 8 blocks, 24 in all, so dropping in shows the room across the 16:9 view.
 Check: the Parlor drop at 348 with `--wide-rooms on` (corridor, the cave, the shaft's top with its
 rock ceiling, the fall through the new middle to the floor), frames in the contact sheet
 `scratch/sections-review.png`. Its looks are with the player for review.

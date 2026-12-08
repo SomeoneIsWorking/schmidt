@@ -80,8 +80,11 @@ middle as a second lane. Contact sheet `scratch/sections-review.png`, sent for r
 The user's review, 2026-12-08, on Parlor's shaft floor: "I don't think it needs to be that wide, also
 these look like spikes". The shaft now gains 8 blocks, 24 in all, enough for the 16:9 view's
 about 22: a screen may gain less than a screen anywhere, keeping its two screens, with the camera
-stopped at its new right wall and the rest painted rock. The floor beside the door is metal blocks
-like the door frame's; bare rock tops read as spikes.
+stopped at its new right wall and the rest painted rock. Then "this part can be moved right too" (the cave
+above the shaft, row 1) and, on the floor, "I think this is a pipe, anyway I'd rather extend the
+ground tiles": the cave widens with the shaft, its right wall in line, the corridor gaining its
+screen on row 0 only; the floor repeats its own ground and pipe tiles from the door's frame to the
+right wall.
 
 ## Phases
 
