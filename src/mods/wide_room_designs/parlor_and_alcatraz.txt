@@ -21,13 +21,20 @@ fill * 27 54 8 2 $00FF 0
 # the ledge on rows 46-47 (columns 10-11) keeps its right end next to it
 copy * 35 46 1 2 27 46
 fill * 28 46 8 2 $00FF 0
-# the floor: the door's right frame (column 11) beside the door, then the floor's own ground and
-# pipe tiles (columns 13-15, block x 37-39) repeated
+# the floor: the door's right frame (column 11) beside the door, then ground as Landing Site lays
+# it, its surface ($810F, the corridor ceiling's edge tile unflipped) over solid rock ($8111)
 copy * 35 76 1 4 27 76
 fill * 28 76 8 1 $00FF 0
-copy * 37 77 3 3 28 77
-copy * 37 77 3 3 31 77
-copy * 37 77 2 3 34 77
+fill * 28 77 8 1 $810F 0
+fill * 28 78 8 2 $8111 0
+# and a grass tuft on it, as Landing Site breaks its ground's surface
+fill * 31 77 1 1 $810C 0
+fill * 32 77 1 1 $810A 0
+fill * 33 77 1 1 $810B 0
+fill * 34 77 1 1 $810C 0
+fill * 31 76 1 1 $012C 0
+fill * 32 76 2 1 $012F 0
+fill * 34 76 1 1 $052C 0
 # floating ledges in the shaft's new middle, copies of its own (rows 50-51 columns 5-7, rows 64-65
 # columns 7-8)
 copy * 21 50 3 2 29 40

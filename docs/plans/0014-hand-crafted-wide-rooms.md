@@ -83,8 +83,9 @@ about 22: a screen may gain less than a screen anywhere, keeping its two screens
 stopped at its new right wall and the rest painted rock. Then "this part can be moved right too" (the cave
 above the shaft, row 1) and, on the floor, "I think this is a pipe, anyway I'd rather extend the
 ground tiles": the cave widens with the shaft, its right wall in line, the corridor gaining its
-screen on row 0 only; the floor repeats its own ground and pipe tiles from the door's frame to the
-right wall.
+screen on row 0 only; then "you gotta use both tiles, look find a vanilla area that has a solid wide
+ground": the floor is laid as Landing Site's ground, the surface tile ($810F) over solid rock
+($8111), with one grass tuft as Landing Site breaks its surface; vanilla repeats both tiles.
 
 ## Phases
 
