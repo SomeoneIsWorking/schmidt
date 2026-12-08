@@ -293,10 +293,8 @@ snesport::NativeOverrideAction WideRoomLoader::OnDoorScreen(snesport::NativeCall
 	int screen = std::min<int>(registers.A >> kByteShift, layout.Width() - 1);
 	int row = call.Peek(Indexed(label::DoorHeaders_YScreen, registers.X));
 	bool rightWall = (call.PeekWord(label::DoorDirection) & kDirectionMask) == kTravelLeft;
-	int x = (layout.NewColumn(screen, row) + (layout.Widened(screen, row) && rightWall ? 1 : 0)) * guest::kScreenPixels;
-	if (std::optional<int> edge = layout.Edge(row)) {
-		x = std::min(x, *edge - guest::kScreenPixels);
-	}
+	int x = layout.Widened(screen, row) && rightWall ? layout.RightWall(screen, row) - guest::kScreenPixels
+													 : layout.NewColumn(screen, row) * guest::kScreenPixels;
 	registers.A = static_cast<std::uint16_t>(x);
 	call.SetRegisters(registers);
 	return snesport::NativeOverrideAction::RunOriginal;
@@ -337,8 +335,9 @@ snesport::NativeOverrideAction WideRoomLoader::OnLoadStation(snesport::NativeCal
 	auto samusY = static_cast<std::int16_t>(call.PeekWord(label::SamusYPosition));
 	int samusX = room->Layout.PixelX({.X = call.PeekWord(label::SamusXPosition), .Y = samusY});
 	int row = std::max<int>(samusY, 0) / guest::kScreenPixels;
-	int cameraX = std::clamp(samusX - kStationSamusFromCamera - offset, 0,
-							 (room->Layout.ContentBlocks(row) * guest::kBlockPixels) - guest::kScreenPixels);
+	int cameraX = room->Layout.CameraX(std::clamp(samusX - kStationSamusFromCamera - offset, 0,
+												  (room->Layout.ContentBlocks(row) * guest::kBlockPixels) - guest::kScreenPixels),
+									   row);
 	call.WriteWord(label::Layer1XPosition, static_cast<std::uint16_t>(cameraX));
 	call.WriteWord(label::Layer2ScrollY + 1, static_cast<std::uint16_t>(cameraX));
 	call.WriteWord(label::SamusXPosition, static_cast<std::uint16_t>(samusX));

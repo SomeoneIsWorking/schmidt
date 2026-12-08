@@ -14,8 +14,8 @@
 namespace schmidt {
 // Where a room's screens go when some are widened (plan 0014's sections). A widened screen becomes
 // two screens of data on its row: its inserts repeat columns, and the blocks past its right wall,
-// when it gains less than a screen, repeat that wall and are never shown. The screens right of it on
-// its row move one screen right. Every row is as wide as the widest; a row that widens fewer screens
+// when it gains less than a screen, repeat that wall and are kept out of the camera. The screens right
+// of it on its row move one screen right. Every row is as wide as the widest; a row that widens fewer screens
 // ends in filler repeating its right wall, red in every scroll table so it is never shown. The map
 // from a room position to its widened one therefore depends on the screen row.
 class WideRoomLayout final {
@@ -87,10 +87,22 @@ class WideRoomLayout final {
 	int ContentBlocks(int row) const {
 		return _contentBlocks.at(static_cast<std::size_t>(Row(row)));
 	}
-	// a row's width in pixels when it is narrower than the room's screens
-	std::optional<int> Edge(int row) const {
-		int blocks = ContentBlocks(row);
-		return blocks < _newWidth * guest::kScreenBlocks ? std::optional<int>(blocks * guest::kBlockPixels) : std::nullopt;
+	// the pixel x just past a screen's right wall: a widened screen's ends its added blocks in
+	int RightWall(int column, int row) const {
+		return (((NewColumn(column, row) + 1) * guest::kScreenBlocks) + Added(column, row)) * guest::kBlockPixels;
+	}
+	// A camera x on a row kept from showing the blocks past a widened screen's right wall, when its view's
+	// right edge would end among them.
+	int CameraX(int x, int row) const {
+		row = Row(row);
+		for (int column = 0; column < _width; column++) {
+			int wall = RightWall(column, row);
+			int slotEnd = (NewColumn(column, row) + 2) * guest::kScreenPixels;
+			if (Widened(column, row) && wall < slotEnd && x + guest::kScreenPixels > wall && x + guest::kScreenPixels <= slotEnd) {
+				return wall - guest::kScreenPixels;
+			}
+		}
+		return x;
 	}
 
 	// the room's width in pixels, its widest row's, when every row is narrower than its screens

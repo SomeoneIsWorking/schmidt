@@ -77,6 +77,12 @@ rock above it shows green (a design's `scroll`) instead of a black box of matte.
 screen on every row, column 10 repeated, with the left half's pillars and platforms copied into the
 middle as a second lane. Contact sheet `scratch/sections-review.png`, sent for review.
 
+The user's review, 2026-12-08, on Parlor's shaft floor: "I don't think it needs to be that wide, also
+these look like spikes". The shaft now gains 8 blocks, 24 in all, enough for the 16:9 view's
+about 22: a screen may gain less than a screen anywhere, keeping its two screens, with the camera
+stopped at its new right wall and the rest painted rock. The floor beside the door is metal blocks
+like the door frame's; bare rock tops read as spikes.
+
 ## Phases
 
 1. Wide rooms on or off at the fixed 16:9 amount; the amount and placement settings, menu rows and

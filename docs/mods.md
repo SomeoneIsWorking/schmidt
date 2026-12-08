@@ -244,9 +244,9 @@ queueing the chosen one.
 Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`, the format of
 `$80:B119`) and laid out wide: each insert repeats one interior column after itself, and the
 columns after it move right, so the edge columns (wall, door shell, breakable wall) end up at the
-new edges. A screen gaining less than a screen leaves blocks past its new right wall that repeat
-that wall and are never shown, so only a row's last screen may gain less. Screens right of a
-widened one on its row move one screen right. Every row is as wide as the widest; a row that
+new edges. A screen gaining less than a screen keeps its two screens: the blocks past its new
+right wall repeat that wall (a design paints them, Parlor's as rock) and the camera stops at the
+wall. Screens right of a widened one on its row move one screen right. Every row is as wide as the widest; a row that
 widens fewer screens ends in filler repeating its right wall, red in every scroll table (a preset
 table, pointer below `$8000`, is then planned out: green, the bottom row the pointer + 1, as
 `$82:E88D` fills it), so it is never shown. A design widens a screen column on every row, or on a
@@ -261,8 +261,8 @@ decimal or `$` hex:
 - `room $96BA`: the room header.
 - `widen <screen column>[:<first row>[-<last row>]] <column> <copies> [<column> <copies>...]`: the
   screen column's screens on those rows (every row without them) each become two screens, each
-  listed interior column (0-15, left to right) followed by its copies. A screen with a screen
-  right of it gains exactly 16 blocks; the last column's 16 or fewer. A screen is widened once.
+  listed interior column (0-15, left to right) followed by its copies. A screen gains 16 blocks
+  or fewer. A screen is widened once.
 - `fill <state> <x> <y> <width> <height> <block> <bts>`: layer 1 and BTS of a rectangle.
 - `copy <state> <from x> <from y> <width> <height> <to x> <to y>`: every plane of a rectangle,
   read before it is written.
@@ -296,7 +296,7 @@ file re-embeds at the next build.
     same entry, which X points at (`PLMPopulations_Y`, `DoorHeaders_doorcapYBlocks`,
     `EnemyPopulations_YPosition`).
   - A door's screen x (`$82:DE3C`, `RoomPointer` already the new room) becomes the widened
-    screen on the door's screen row (`DoorHeaders_YScreen`), the right half for a right-wall
+    screen on the door's screen row (`DoorHeaders_YScreen`), its right wall's screen for a right-wall
     door of a widened screen.
   - A load station (`$80:C49C`, after `LoadFromLoadStation` placed Samus and the camera) puts
     Samus at her old x through the block map on her row, with the camera as far left of her as
@@ -314,23 +314,24 @@ routines known to read no room position: the scrolling sky ocean HDMA and tilema
 (`$8F:91CE`, `$8F:C11B`, which the 8-screen-wide ocean rooms also run) and the escape's
 explosions on random tiles in view with an earthquake (`$8F:C124`).
 
-**Where the room ends.** Below a whole screen the room's data is wider than the room
-(`WideRoomLayout::Edge`), so `WideRoomBounds` (`src/mods/wide_room_bounds.*`, scope `wide-rooms`)
+**Where a widened screen ends.** Below a whole screen gained, the data runs past the screen's right
+wall (`WideRoomLayout::RightWall`), so `WideRoomBounds` (`src/mods/wide_room_bounds.*`, scope `wide-rooms`)
 and the loader tell the game's code:
 
 - the camera clamp, at the exits of `HandleScrollZones_HorizontalAutoscrolling`,
   `_ScrollingRight` and `_ScrollingLeft` (`$80:A63E`, `$80:A6B8`, `$80:A72E`), which clamp to
-  `(RoomWidthScrolls - 1) * 256`: the camera stops with the room's last column at the screen's
-  right edge, of the widest of the rows in view, so a narrow row's filler beside a wider one is red
-  and matted rather than cut off;
-- a door's camera, the loader's door screen x above: no further right than that;
+  `(RoomWidthScrolls - 1) * 256`: on any row in view, a camera whose right edge would end past a
+  widened screen's right wall and inside its two screens stops with that wall at the screen's right
+  edge (`WideRoomLayout::CameraX`);
+- a door's camera, the loader's door screen x above: a right-wall door of a widened screen puts the
+  camera with that wall at its right edge; a load station's camera is kept the same way;
 - the PLM tilemap draw (`DrawPLM` `$84:8E6A`, `Calculate_PLMDrawTilemap_VRAMDestination`
   `$84:91E7`), which puts block x in tilemap column `x mod 32` and flips screens by
   `BG1XOffset` bit 8, whole only while every door camera sits on a screen boundary. A door camera
   short of one leaves the offset off a boundary in every room after it, so the draw is handed
   `x + (BG1XOffset >> 4 & $F)`, the column the scroll's own draw puts that block in. Without it a
   door cap, its opening or the save capsule lands blocks away from its place;
-- the margin matte (`RoomMargins`), which ends the room at the same width.
+- the margin matte (`RoomMargins`), which ends the room at its widest row's content (`Edge`).
 
 Samus through a horizontal door is `DoorView`'s (`src/mods/door_view.*`, scope `door-view`, on
 unless `--faithful`): `DoorTransitionFunction_PlaceSamus_LoadTiles` (`$82:E3C5`) puts her at

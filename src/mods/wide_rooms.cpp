@@ -163,7 +163,7 @@ class Widener final {
 	// level data a design has edited, by pointer
 	std::set<std::uint32_t> _designedLevels;
 
-	// a design's screens and inserts; a screen gains at most a screen, and less only as its row's last
+	// a design's screens and inserts; a screen gains at most a screen
 	static WideRoomLayout DesignedLayout(const Room &room, const WideRoomDesign &design) {
 		std::map<WideRoomLayout::Screen, std::vector<WideRoomLayout::Insert>> widened;
 		for (const WideRoomDesign::Widening &widening : design.Widen) {
@@ -172,10 +172,9 @@ class Widener final {
 			for (WideRoomLayout::Insert insert : widening.Inserts) {
 				added += insert.Copies;
 			}
-			if (screen >= room.Width || added > kScreenBlocks || (added < kScreenBlocks && screen + 1 < room.Width)) {
-				throw std::runtime_error(
-					std::format("{}: screen column {} of {} gains {} blocks; a screen gains a screen, or less as its row's last",
-								design.File, screen, room.Width, added));
+			if (screen >= room.Width || added > kScreenBlocks) {
+				throw std::runtime_error(std::format("{}: screen column {} of {} gains {} blocks; a screen gains at most a screen",
+													 design.File, screen, room.Width, added));
 			}
 			int last = widening.Last.value_or(room.Height - 1);
 			if (last >= room.Height) {

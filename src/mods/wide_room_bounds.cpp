@@ -39,32 +39,20 @@ void WideRoomBounds::Register(snesport::NativeOverrideRegistry &registry) {
 	}
 }
 
-// The widest right edge of the rows the camera shows: a row narrower than the room's screens ends
-// there, and a row that ends in filler shows it red and matted beside a wider one
-std::optional<int> WideRoomBounds::Edge(const snesport::NativeCall &call) const {
-	const WideRoomPlan::Room *planned = _plans.InForce().Find(call.PeekWord(guest::label::RoomPointer));
-	int y = std::max<int>(static_cast<std::int16_t>(call.PeekWord(guest::label::Layer1YPosition)), 0);
-	if (planned == nullptr) {
-		return std::nullopt;
-	}
-	std::optional<int> widest;
-	for (int row = y / kScreenPixels; row <= (y + kViewHeight - 1) / kScreenPixels; row++) {
-		std::optional<int> edge = planned->Layout.Edge(row);
-		if (!edge) {
-			return std::nullopt;
-		}
-		widest = std::max(widest.value_or(0), *edge);
-	}
-	return widest;
-}
-
-// the camera stops with the widest row's last column at the screen's right edge
+// the camera stops with a widened screen's right wall at the screen's right edge, on any row it shows
 snesport::NativeOverrideAction WideRoomBounds::OnCameraClamped(snesport::NativeCall &call) const {
-	if (std::optional<int> edge = Edge(call)) {
-		auto x = static_cast<std::int16_t>(call.PeekWord(guest::label::Layer1XPosition));
-		if (x > *edge - kScreenPixels) {
-			call.WriteWord(guest::label::Layer1XPosition, static_cast<std::uint16_t>(*edge - kScreenPixels));
-		}
+	const WideRoomPlan::Room *planned = _plans.InForce().Find(call.PeekWord(guest::label::RoomPointer));
+	if (planned == nullptr) {
+		return snesport::NativeOverrideAction::RunOriginal;
+	}
+	int y = std::max<int>(static_cast<std::int16_t>(call.PeekWord(guest::label::Layer1YPosition)), 0);
+	int x = static_cast<std::int16_t>(call.PeekWord(guest::label::Layer1XPosition));
+	int clamped = x;
+	for (int row = y / kScreenPixels; row <= (y + kViewHeight - 1) / kScreenPixels; row++) {
+		clamped = std::min(clamped, planned->Layout.CameraX(x, row));
+	}
+	if (clamped < x) {
+		call.WriteWord(guest::label::Layer1XPosition, static_cast<std::uint16_t>(clamped));
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
