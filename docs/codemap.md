@@ -40,11 +40,12 @@ modules never see each other; `session` wires them.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp and the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_layout.h` — where a room's screen columns, blocks, pixels and scroll indices go when some screens are widened.
-- `src/mods/wide_room_plan.h` — the fixed widening amount and what it makes of each widened room: layout, level data, scroll tables, door code, code positions.
+- `src/mods/wide_room_plan.h` — what wide rooms makes of each widened room: layout, level data, scroll tables, door code, code positions.
+- `src/mods/wide_room_design.*`, `src/mods/wide_room_designs/`, `cmake/embed_designs.cmake` — hand-made room designs: the text format, embedded at build time (`docs/mods.md`).
 - `src/mods/wide_room_plans.*` — the plan in force and the one queued by an option change, taking force at the next room header.
 - `src/mods/wide_room_loader.*` — overrides on the game's room loaders and readers that hand it the planned room (`docs/mods.md`).
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
-- `src/mods/wide_rooms.*` — plans the rooms a 348-column view needs widened, 3 blocks a side in the middle (`docs/mods.md`).
+- `src/mods/wide_rooms.*` — plans the rooms that have a hand-made design; every other room is vanilla (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
 - `src/widescreen/view_shift.*` — where the view sits around the game's 256 columns, stopping at the room's edge (`docs/widescreen.md`).

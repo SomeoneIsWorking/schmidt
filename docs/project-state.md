@@ -19,7 +19,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S005 | Fast-forward hold (Tab, left trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
-| S009 | Wide rooms: one-screen rooms widened by 1-8 blocks a side | partial | S001 | G002 |
+| S009 | Wide rooms: hand-made 16:9 widened rooms and sections of rooms | partial | S001 | G002 |
 | S010 | Fast doors: door fades and scroll in about half the frames | verified | S001 | G002 |
 | S011 | Fast elevators: ride and downward wait in half the frames | verified | S001 | G002 |
 | S012 | Fast save: the station's flash after saving cut from 168 frames to 24 | verified | S001 | G002 |
@@ -29,7 +29,9 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-The real-time walks of S001, S002, S014 and S015 are with the player; the widescreen window shape (7:6 presentation against the 8:7 width) waits on the player's choice.
+Plan 0015: every room vanilla (done), then the camera and fading borders where the margins must
+not show the room; hand-made widened sections (plan 0014) after. The real-time walks of S001,
+S002, S014 and S015 are with the player.
 
 ## Capability details
 
@@ -72,16 +74,11 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 
 ### S009
 
-Partial (plan 0003, `docs/mods.md`): `--wide-rooms` (1-8 blocks a side, middle or edges, plan 0011), an optional mod, widens at 8 blocks 119 of the 130 rooms
-with a column the camera never leaves sideways (1x1 rooms, shafts, and lone screens behind hidden
-ones); 11 stay native for door code, room code or the scroll table's size (`docs/mods.md`). A wide-rooms warp scan of all 261 rooms shows each widened room drawn whole, and the map
-keeps each at its one tile. Walked with scripted input and the frames looked at: in Construction
-Zone and Brinstar Reserve Tank Room the scroll PLMs open the hidden screens; in the Green
-Brinstar Beetom Room both doors lead out and back in; Homing Geemer Room walks door to door;
-Bomb Torizo wakes at the statue on the new right wall, and its escape state puts the escape
-block and the waiting etecoon there; Oasis entered from Toilet Bowl opens all four screens and
-unlocks Samus. Not yet: the real-time walk by the player; Statues Room and Ceres Ridley's Room are queued
-after widescreen phase 2 (plan 0003).
+Partial (plans 0014, 0015, `docs/mods.md`): `--wide-rooms` widens only rooms with a hand-made
+design (`src/mods/wide_room_designs/`), none shipped: every room is vanilla, and a scan with it on
+equals one with it off (2026-12-08). The loader that hands a designed room to the game, the design
+format and the whole-room pictures for designing are in place. Next: camera work and fading borders
+(plan 0015), then hand-made widened rooms and sections of rooms (plan 0014).
 
 ### S007
 

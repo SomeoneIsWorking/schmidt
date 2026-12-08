@@ -12,9 +12,6 @@
 #include <vector>
 
 namespace schmidt {
-// blocks a widened screen gains on each side: the 46 columns a 16:9 view adds a side, in whole blocks
-inline constexpr int kWideRoomBlocksPerSide = 3;
-
 // What wide rooms makes of each widened room, by room header: the overrides on the game's room
 // loaders hand these to the game in place of the ROM's data (WideRoomLoader).
 struct WideRoomPlan final {

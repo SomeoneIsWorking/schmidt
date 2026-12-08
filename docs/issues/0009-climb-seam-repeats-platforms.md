@@ -1,12 +1,12 @@
 ---
 id: 0009
 title: Climb widened at 8 repeats a row of platforms across the seam
-status: open
+status: fixed
 symptom: the widened Climb shows a long run of identical platforms and pillar pieces
 state_items: [S009]
 tags: [wide-rooms]
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-08
 ---
 
 The user, 2026-11-27, playing on the Fedora desktop, filed in-game reports (B). Each report folder is in the player's save directory under `bug-reports/`.
@@ -27,3 +27,7 @@ rooms native, or accepting it: "custom design". The design is to come from the u
 
 The user, 2026-11-27, on the Fedora desktop: "by custom design I mean, you can make some 16:9 widened
 areas for those, hand crafted and remove the Npx widen thing". Plan 0014.
+
+2026-12-08: the automatic widening is removed and every room is vanilla (plan 0015, at the user's
+"revert all the rooms to vanilla first"); no seam repeats anything. Climb is widened again only by
+a hand-made design (plan 0014).

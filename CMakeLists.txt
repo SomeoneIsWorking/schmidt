@@ -28,6 +28,7 @@ add_executable(schmidt
 	src/mods/modern_controls.cpp
 	src/mods/room_warp.cpp
 	src/mods/wide_room_code.cpp
+	src/mods/wide_room_design.cpp
 	src/mods/wide_room_bounds.cpp
 	src/mods/wide_room_loader.cpp
 	src/mods/wide_room_map.cpp
@@ -61,4 +62,15 @@ if(NOT EXISTS "${SCHMIDT_GENERATED_DIR}/game/guest_labels.h")
 	message(FATAL_ERROR "game/guest_labels.h is not generated: build with tools/build.py")
 endif()
 target_include_directories(schmidt PRIVATE src "${SCHMIDT_GENERATED_DIR}")
+file(GLOB SCHMIDT_ROOM_DESIGNS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/mods/wide_room_designs/*.txt")
+# the design list, rewritten only when a design is added or removed, so a removal re-embeds too
+file(CONFIGURE OUTPUT "${SCHMIDT_GENERATED_DIR}/mods/wide_room_designs.list" CONTENT "${SCHMIDT_ROOM_DESIGNS}\n")
+add_custom_command(
+	OUTPUT "${SCHMIDT_GENERATED_DIR}/mods/wide_room_designs.inc"
+	COMMAND "${CMAKE_COMMAND}" "-DDIR=${CMAKE_CURRENT_SOURCE_DIR}/src/mods/wide_room_designs"
+		"-DOUT=${SCHMIDT_GENERATED_DIR}/mods/wide_room_designs.inc" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_designs.cmake"
+	DEPENDS ${SCHMIDT_ROOM_DESIGNS} "${SCHMIDT_GENERATED_DIR}/mods/wide_room_designs.list"
+		"${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_designs.cmake"
+	COMMENT "Embedding the wide room designs")
+target_sources(schmidt PRIVATE "${SCHMIDT_GENERATED_DIR}/mods/wide_room_designs.inc")
 target_link_libraries(schmidt PRIVATE snesport::snesport SDL3::SDL3)

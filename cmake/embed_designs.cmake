@@ -1,0 +1,13 @@
+# cmake -DDIR=<designs> -DOUT=<file> -P embed_designs.cmake: the room design files as kEmbeddedDesigns
+file(GLOB designs "${DIR}/*.txt")
+list(SORT designs)
+list(LENGTH designs count)
+set(body "")
+foreach(design IN LISTS designs)
+	file(READ "${design}" text)
+	get_filename_component(name "${design}" NAME)
+	string(APPEND body "\t{\"${name}\", R\"design(${text})design\"},\n")
+endforeach()
+file(WRITE "${OUT}.new" "inline constexpr std::array<EmbeddedDesign, ${count}> kEmbeddedDesigns{{\n${body}}};\n")
+file(COPY_FILE "${OUT}.new" "${OUT}" ONLY_IF_DIFFERENT)
+file(REMOVE "${OUT}.new")

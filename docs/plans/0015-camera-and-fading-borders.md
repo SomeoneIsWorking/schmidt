@@ -23,6 +23,6 @@ to show the margins, then it can start the handmade widened sections".
 
 ## Phases
 
-1. All rooms vanilla (wide rooms content removed).
+1. All rooms vanilla: the automatic widening removed, no design shipped (done 2026-12-08).
 2. Camera work and fading borders.
 3. Then plan 0014's handmade widened sections.

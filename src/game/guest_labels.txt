@@ -224,3 +224,5 @@ DoorTransitionScrollingSetup
 Load_Door_Header_storeDestinationX
 CameraClampExits = ^HandleScrollZones_(HorizontalAutoscrolling|ScrollingRight|ScrollingLeft)_return$
 DoorDirection
+EarthquakeType
+EarthquakeTimer

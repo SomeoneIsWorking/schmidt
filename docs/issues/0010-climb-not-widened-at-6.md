@@ -1,12 +1,12 @@
 ---
 id: 0010
 title: Climb is only widened at 8 blocks a side
-status: open
+status: fixed
 symptom: at 6 blocks a side the Climb keeps its native width
 state_items: [S009]
 tags: [wide-rooms]
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-08
 ---
 
 The user, 2026-11-27, playing on the Fedora desktop, filed in-game reports (B). Each report folder is in the player's save directory under `bug-reports/`.
@@ -28,3 +28,7 @@ with custom designs". Nothing is built for it; the design is to come from the us
 
 The user, 2026-11-27, on the Fedora desktop: "by custom design I mean, you can make some 16:9 widened
 areas for those, hand crafted and remove the Npx widen thing". Plan 0014.
+
+2026-12-08: the automatic widening is removed and every room is vanilla (plan 0015, at the user's
+"revert all the rooms to vanilla first"); no seam repeats anything. Climb is widened again only by
+a hand-made design (plan 0014).

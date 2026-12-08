@@ -2,6 +2,7 @@
 
 #include "game/guest_ram.h"
 #include "mods/wide_room_code.h"
+#include "mods/wide_room_design.h"
 #include "mods/wide_room_layout.h"
 
 #include "rom/lorom.h"
@@ -19,7 +20,6 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace schmidt {
@@ -38,22 +38,13 @@ inline constexpr std::uint16_t kStateMainCode = 18;
 inline constexpr std::uint16_t kStatePlms = 20;
 inline constexpr std::uint16_t kStateSetupCode = 24;
 // door entry: room, flags, direction, cap x, cap y, screen x, screen y, distance, setup code
-inline constexpr std::uint16_t kDoorFlags = 2;
-inline constexpr std::uint16_t kDoorDirection = 3;
 inline constexpr std::uint16_t kDoorSetupCode = 10;
-inline constexpr std::uint8_t kElevatorDoor = 0x80;
-inline constexpr std::uint8_t kTravelLeft = 1;
 // a room PLM entry: PLM, x block, y block, argument; an enemy entry: enemy, x, y, then its parameters
 inline constexpr std::uint16_t kPlmEntrySize = 6;
 inline constexpr std::uint16_t kEnemyEntrySize = 16;
 inline constexpr std::uint16_t kEnemyListEnd = 0xFFFF;
-using guest::kScrollRed;
-inline constexpr int kDoorBlockType = 0x9;
 
 using guest::kScreenBlocks;
-using guest::kScreenPixels;
-// the wall and door shell columns at each edge of a widened screen are never repeated
-inline constexpr int kEdgeColumns = 2;
 inline constexpr std::size_t kBlocksPerScreen = std::size_t{kScreenBlocks} * kScreenBlocks;
 
 std::vector<std::uint16_t> StatesOf(const LoRom &rom, std::uint16_t header) {
@@ -133,41 +124,24 @@ class Widener final {
 	}
 
 	WideRoomPlan Run() {
-		std::map<std::uint16_t, std::pair<const Room *, WideRoomLayout>> candidates;
-		std::size_t walledRooms = 0;
+		std::map<std::uint16_t, std::pair<const Room *, WideRoomLayout>> designed;
 		for (const Room &room : _rooms.Rooms()) {
-			std::optional<std::vector<bool>> widened = WalledColumns(room);
-			if (!widened) {
+			auto design = _designs.find(room.Header);
+			if (design == _designs.end()) {
 				continue;
 			}
-			walledRooms++;
-			std::variant<std::vector<std::vector<WideRoomLayout::Insert>>, std::string> inserts = Inserts(room, *widened);
-			if (const std::string *reason = std::get_if<std::string>(&inserts)) {
-				_native[*reason].push_back(room.Header);
-				continue;
-			}
-			WideRoomLayout layout(room, std::move(*widened),
-								  std::get<std::vector<std::vector<WideRoomLayout::Insert>>>(std::move(inserts)));
+			WideRoomLayout layout = DesignedLayout(room, design->second);
 			if (std::optional<std::string> reason = Refusal(room, layout)) {
-				_native[*reason].push_back(room.Header);
-			} else {
-				candidates.emplace(room.Header, std::pair{&room, layout});
+				throw std::runtime_error(std::format("{}: room ${:04X} cannot be widened: {}", design->second.File, room.Header, *reason));
 			}
+			designed.emplace(room.Header, std::pair{&room, layout});
 		}
-		DropShared(candidates);
+		RequireUnshared(designed);
 		_plan.On = true;
-		for (const auto &[header, candidate] : candidates) {
-			Widen(*candidate.first, candidate.second);
+		for (const auto &[header, room] : designed) {
+			Widen(*room.first, room.second);
 		}
-		lucent::info("wide-rooms", "widened {} of {} rooms with a column the camera never leaves sideways, {} blocks a side",
-					 candidates.size(), walledRooms, kWideRoomBlocksPerSide);
-		for (const auto &[reason, headers] : _native) {
-			std::string list;
-			for (std::uint16_t header : headers) {
-				list += std::format(" ${:04X}", header);
-			}
-			lucent::info("wide-rooms", "left native, {}: {}{}", reason, headers.size(), list);
-		}
+		lucent::info("wide-rooms", "widened {} rooms by design", designed.size());
 		return std::move(_plan);
 	}
 
@@ -176,121 +150,31 @@ class Widener final {
 	LoRom _rom{_source};
 	WideRoomCode _code{_rom};
 	const RoomCatalog &_rooms;
-	std::map<std::string, std::vector<std::uint16_t>> _native;
 	WideRoomPlan _plan;
 	// a position in code to the room it is planned for
 	std::map<std::uint32_t, std::uint16_t> _codePositionRooms;
+	std::map<std::uint16_t, WideRoomDesign> _designs = WideRoomDesign::BuiltIn();
+	// level data a design has edited, by pointer
+	std::set<std::uint32_t> _designedLevels;
 
-	// The screen columns to widen: those whose every shown screen, in every state, is red left and
-	// right, so the camera never scrolls sideways out of it until a scroll PLM opens a neighbour.
-	std::optional<std::vector<bool>> WalledColumns(const Room &room) const {
-		int width = room.Width;
-		int height = room.Height;
-		std::vector<bool> walled(static_cast<std::size_t>(width), true);
-		std::vector<bool> shown(static_cast<std::size_t>(width), false);
-		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
-			std::vector<std::uint8_t> scrolls = ScrollTable(_rom, room, state);
-			auto red = [&](int x, int y) {
-				return x < 0 || y < 0 || x >= width || y >= height ||
-					   scrolls[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(x)] == kScrollRed;
-			};
-			for (int x = 0; x < width; x++) {
-				for (int y = 0; y < height; y++) {
-					if (red(x, y)) {
-						continue;
-					}
-					shown[static_cast<std::size_t>(x)] = true;
-					if (!red(x - 1, y) || !red(x + 1, y)) {
-						walled[static_cast<std::size_t>(x)] = false;
-					}
-				}
-			}
-		}
-		std::vector<bool> widened(static_cast<std::size_t>(width));
-		bool any = false;
-		for (std::size_t x = 0; x < widened.size(); x++) {
-			widened[x] = walled[x] && shown[x];
-			any = any || widened[x];
-		}
-		if (!any) {
-			return std::nullopt;
-		}
-		return widened;
-	}
-
-	// Each widened screen's seam: the interior column most like the one to its right in every state
-	// and plane, so its copies read as the room going on, nearest the centre on a tie. Never a column
-	// with a door block, and right of every floor, ceiling or elevator door, which keep their x
-	// since Samus's x carries through them. A screen gaining less than a screen must be the room's last column.
-	// Otherwise the reason the room stays native.
-	std::variant<std::vector<std::vector<WideRoomLayout::Insert>>, std::string> Inserts(const Room &room,
-																						const std::vector<bool> &widened) const {
-		std::size_t blocks = kBlocksPerScreen * static_cast<std::size_t>(room.Width * room.Height);
-		std::vector<std::vector<std::uint8_t>> levels;
-		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
-			levels.push_back(Level(state));
-			if (LayerBytes(levels.back()) != 2 * blocks) {
-				return std::string("level data not the room's size");
-			}
-		}
-		int added = 2 * kWideRoomBlocksPerSide;
-		std::vector<int> first = FirstSeams(room, levels);
+	// a design's columns and inserts; a column gains at most a screen, and less only as the last
+	static WideRoomLayout DesignedLayout(const Room &room, const WideRoomDesign &design) {
+		std::vector<bool> widened(static_cast<std::size_t>(room.Width));
 		std::vector<std::vector<WideRoomLayout::Insert>> inserts(widened.size());
-		for (std::size_t screen = 0; screen < widened.size(); screen++) {
-			if (!widened[screen]) {
-				continue;
+		for (const auto &[screen, screenInserts] : design.Widen) {
+			int added = 0;
+			for (WideRoomLayout::Insert insert : screenInserts) {
+				added += insert.Copies;
 			}
-			if (added < kScreenBlocks && screen + 1 < widened.size()) {
-				return std::string("a screen right of one widened by less than a screen");
+			if (screen >= room.Width || added > kScreenBlocks || (added < kScreenBlocks && screen + 1 < room.Width)) {
+				throw std::runtime_error(
+					std::format("{}: screen column {} of {} gains {} blocks; a column gains a screen, or less as the last", design.File,
+								screen, room.Width, added));
 			}
-			std::vector<std::pair<int, int>> costs;
-			for (int local = first[screen]; local < kScreenBlocks - kEdgeColumns; local++) {
-				std::size_t column = (screen * kScreenBlocks) + static_cast<std::size_t>(local);
-				if (std::optional<int> cost = SeamCost(room, levels, column)) {
-					costs.emplace_back(local, *cost);
-				}
-			}
-			if (costs.empty() && first[screen] > kEdgeColumns) {
-				return std::string("a floor, ceiling or elevator door right of every interior column");
-			}
-			if (costs.empty()) {
-				throw std::logic_error(std::format("room ${:04X} has a door block in every interior column", room.Header));
-			}
-			auto seam = std::ranges::min(costs, {}, [](std::pair<int, int> entry) {
-				return std::pair{entry.second, std::abs((2 * entry.first) + 1 - kScreenBlocks)};
-			});
-			inserts[screen] = {WideRoomLayout::Insert{seam.first, added}};
+			widened[static_cast<std::size_t>(screen)] = true;
+			inserts[static_cast<std::size_t>(screen)] = screenInserts;
 		}
-		return inserts;
-	}
-
-	// blocks in a column that differ from the column to their right, over every plane of every
-	// state; empty when the column holds a door block
-	static std::optional<int> SeamCost(const Room &room, const std::vector<std::vector<std::uint8_t>> &levels, std::size_t column) {
-		auto widthBlocks = static_cast<std::size_t>(room.Width) * kScreenBlocks;
-		auto heightBlocks = static_cast<std::size_t>(room.Height) * kScreenBlocks;
-		std::size_t blocks = widthBlocks * heightBlocks;
-		int cost = 0;
-		for (const std::vector<std::uint8_t> &level : levels) {
-			bool customBackground = level.size() >= 2 + (5 * blocks);
-			for (std::size_t row = 0; row < heightBlocks; row++) {
-				std::size_t block = (row * widthBlocks) + column;
-				auto word = [&](std::size_t plane, std::size_t at) {
-					return static_cast<std::uint16_t>(level[plane + (2 * at)] | (unsigned{level[plane + (2 * at) + 1]} << 8));
-				};
-				if (unsigned{word(2, block)} >> 12 == kDoorBlockType) {
-					return std::nullopt;
-				}
-				std::size_t bts = 2 + (2 * blocks);
-				std::size_t background = bts + blocks;
-				cost += static_cast<int>(word(2, block) != word(2, block + 1));
-				cost += static_cast<int>(level[bts + block] != level[bts + block + 1]);
-				if (customBackground) {
-					cost += static_cast<int>(word(background, block) != word(background, block + 1));
-				}
-			}
-		}
-		return cost;
+		return {room, std::move(widened), std::move(inserts)};
 	}
 
 	std::optional<std::string> Refusal(const Room &room, const WideRoomLayout &layout) const {
@@ -312,39 +196,13 @@ class Widener final {
 		return std::nullopt;
 	}
 
-	bool IsHorizontal(std::uint16_t door) const {
-		return (_rom.Byte(guest::kDoorBank, door + kDoorFlags) & kElevatorDoor) == 0 &&
-			   (_rom.Byte(guest::kDoorBank, door + kDoorDirection) & 0x03) <= kTravelLeft;
-	}
-
-	// per screen, the first column a seam may take: right of the floor, ceiling and elevator door
-	// blocks in it; a door block's BTS is its index in the room's door list
-	std::vector<int> FirstSeams(const Room &room, const std::vector<std::vector<std::uint8_t>> &levels) const {
-		std::vector<int> first(static_cast<std::size_t>(room.Width), kEdgeColumns);
-		int widthBlocks = room.Width * kScreenBlocks;
-		for (const std::vector<std::uint8_t> &level : levels) {
-			std::size_t layerBytes = LayerBytes(level);
-			for (std::size_t block = 0; block < layerBytes / 2; block++) {
-				int type = level[2 + (2 * block) + 1] >> 4;
-				std::size_t index = level[2 + layerBytes + block];
-				if (type != kDoorBlockType || index >= room.Exits.size() || IsHorizontal(room.Exits[index])) {
-					continue;
-				}
-				int x = static_cast<int>(block % static_cast<std::size_t>(widthBlocks));
-				int &screenFirst = first[static_cast<std::size_t>(x / kScreenBlocks)];
-				screenFirst = std::max(screenFirst, (x % kScreenBlocks) + 1);
-			}
-		}
-		return first;
-	}
-
 	std::vector<std::uint8_t> Level(std::uint16_t state) const {
 		std::uint32_t pointer = LevelDataPointer(_rom, state);
 		return lz::Decompress(_source, LoRom::Offset(static_cast<std::uint8_t>(pointer >> 16), static_cast<std::uint16_t>(pointer)));
 	}
 
-	// PLM and enemy lists are shifted in place, so a list another room also reads keeps both native
-	void DropShared(std::map<std::uint16_t, std::pair<const Room *, WideRoomLayout>> &candidates) {
+	// PLM and enemy lists are shifted in place, so a designed room may not share one with another room
+	void RequireUnshared(const std::map<std::uint16_t, std::pair<const Room *, WideRoomLayout>> &designed) const {
 		std::map<std::pair<int, std::uint16_t>, std::set<std::uint16_t>> readers;
 		for (const Room &room : _rooms.Rooms()) {
 			for (std::uint16_t state : StatesOf(_rom, room.Header)) {
@@ -358,21 +216,14 @@ class Widener final {
 				}
 			}
 		}
-		bool dropped = true;
-		while (dropped) {
-			dropped = false;
-			for (const auto &[list, headers] : readers) {
-				bool shared = std::ranges::any_of(headers, [&](std::uint16_t header) {
-					return !candidates.contains(header);
+		for (const auto &[list, headers] : readers) {
+			for (std::uint16_t header : headers) {
+				bool shared = std::ranges::any_of(headers, [&](std::uint16_t other) {
+					return !designed.contains(other);
 				});
-				if (!shared) {
-					continue;
-				}
-				for (std::uint16_t header : headers) {
-					if (candidates.erase(header) != 0) {
-						_native["data shared with a native room"].push_back(header);
-						dropped = true;
-					}
+				if (designed.contains(header) && shared) {
+					throw std::runtime_error(std::format("{}: room ${:04X} shares its PLMs or enemies with a room left as it is",
+														 _designs.at(header).File, header));
 				}
 			}
 		}
@@ -384,8 +235,14 @@ class Widener final {
 				.emplace(room.Header,
 						 WideRoomPlan::Room{.Layout = layout, .Levels = {}, .Scrolls = {}, .DoorCodes = {}, .CodePositions = {}})
 				.first->second;
-		for (std::uint16_t state : StatesOf(_rom, room.Header)) {
+		std::vector<std::uint16_t> states = StatesOf(_rom, room.Header);
+		auto design = _designs.find(room.Header);
+		for (std::size_t index = 0; index < states.size(); index++) {
+			std::uint16_t state = states[index];
 			PlanLevelData(planned, state, layout);
+			if (design != _designs.end()) {
+				ApplyDesign(planned, state, design->second, static_cast<int>(index), layout);
+			}
 			PlanScrolls(planned, room, state, layout);
 			PlanEnemyStarts(planned, room, _rom.Word(guest::kRoomBank, state + kStateEnemies));
 			for (std::uint16_t code :
@@ -412,6 +269,68 @@ class Widener final {
 		std::uint32_t pointer = LevelDataPointer(_rom, state);
 		if (!planned.Levels.contains(pointer)) {
 			planned.Levels.emplace(pointer, WideLevel(Level(state), layout));
+		}
+	}
+
+	// A design's edits for one state; states sharing level data must share their edits.
+	void ApplyDesign(WideRoomPlan::Room &planned, std::uint16_t state, const WideRoomDesign &design, int index,
+					 const WideRoomLayout &layout) {
+		std::uint32_t pointer = LevelDataPointer(_rom, state);
+		std::vector<std::uint8_t> &level = planned.Levels.at(pointer);
+		bool first = _designedLevels.insert(pointer).second;
+		auto forState = [&](std::optional<int> editState) {
+			if (editState && !first && *editState == index) {
+				throw std::runtime_error(std::format("{}: state {} shares its level data with an earlier state", design.File, index));
+			}
+			return first && (!editState || *editState == index);
+		};
+		std::size_t layerBytes = LayerBytes(level);
+		std::size_t blocks = layerBytes / 2;
+		bool customBackground = level.size() >= 2 + 2 * layerBytes + blocks;
+		int width = layout.NewWidth() * kScreenBlocks;
+		int height = layout.Height() * kScreenBlocks;
+		auto at = [&](int x, int y) {
+			if (x < 0 || y < 0 || x >= width || y >= height) {
+				throw std::runtime_error(
+					std::format("{}: block {},{} is outside the {}x{} widened room", design.File, x, y, width, height));
+			}
+			return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) + static_cast<std::size_t>(x);
+		};
+		std::size_t bts = 2 + layerBytes;
+		std::size_t background = bts + blocks;
+		for (const WideRoomDesign::Edit &edit : design.Edits) {
+			if (const auto *fill = std::get_if<WideRoomDesign::Fill>(&edit)) {
+				if (!forState(fill->State)) {
+					continue;
+				}
+				for (int y = fill->Y; y < fill->Y + fill->Height; y++) {
+					for (int x = fill->X; x < fill->X + fill->Width; x++) {
+						std::size_t block = at(x, y);
+						level[2 + (2 * block)] = static_cast<std::uint8_t>(fill->Block);
+						level[2 + (2 * block) + 1] = static_cast<std::uint8_t>(fill->Block >> 8);
+						level[bts + block] = fill->Bts;
+					}
+				}
+				continue;
+			}
+			const auto &copy = std::get<WideRoomDesign::Copy>(edit);
+			if (!forState(copy.State)) {
+				continue;
+			}
+			std::vector<std::uint8_t> source = level;
+			for (int y = 0; y < copy.Height; y++) {
+				for (int x = 0; x < copy.Width; x++) {
+					std::size_t from = at(copy.FromX + x, copy.FromY + y);
+					std::size_t to = at(copy.ToX + x, copy.ToY + y);
+					level[2 + (2 * to)] = source[2 + (2 * from)];
+					level[2 + (2 * to) + 1] = source[2 + (2 * from) + 1];
+					level[bts + to] = source[bts + from];
+					if (customBackground) {
+						level[background + (2 * to)] = source[background + (2 * from)];
+						level[background + (2 * to) + 1] = source[background + (2 * from) + 1];
+					}
+				}
+			}
 		}
 	}
 

@@ -15,6 +15,7 @@ inline constexpr std::uint8_t kSep = 0xE2;
 inline constexpr std::uint8_t kRep = 0xC2;
 inline constexpr std::uint8_t kLdaImmediate = 0xA9;
 inline constexpr std::uint8_t kStaLong = 0x8F;
+inline constexpr std::uint8_t kStaAbsolute = 0x8D;
 inline constexpr std::uint8_t kJsl = 0x22;
 inline constexpr std::uint8_t kAccumulator8 = 0x20;
 // enemy population entry: enemy, x, y, initial instruction, properties, extra properties, parameters 1 and 2
@@ -23,6 +24,13 @@ inline constexpr std::uint16_t kEnemyParameter1 = 12;
 inline constexpr bool kDoorCodeNarrow = false;
 // a JSL to Spawn_Hardcoded_PLM, then its x and y blocks and the PLM
 inline constexpr std::uint16_t kHardcodedPlmBytes = 8;
+// LDA #imm16 then STA abs
+inline constexpr std::uint16_t kStoreBytes = 6;
+// what room code may store after its PLM spawns: the earthquake Parlor's escape state sets
+inline constexpr std::array kPositionFreeStores{
+	AddressOf(guest::label::EarthquakeType),
+	AddressOf(guest::label::EarthquakeTimer),
+};
 
 // room setup and main code that reads no room position
 inline constexpr std::array kPositionFreeRoomCode{
@@ -132,6 +140,10 @@ std::optional<std::vector<WideRoomCode::Position>> WideRoomCode::ReadRoomCode(st
 			return std::nullopt;
 		}
 		positions.push_back({.Bank = guest::kRoomBank, .Address = static_cast<std::uint16_t>(at + 4)});
+	}
+	while (_rom.Byte(guest::kRoomBank, at) == kLdaImmediate && _rom.Byte(guest::kRoomBank, at + 3) == kStaAbsolute &&
+		   std::ranges::find(kPositionFreeStores, _rom.Word(guest::kRoomBank, at + 4)) != kPositionFreeStores.end()) {
+		at += kStoreBytes;
 	}
 	if (positions.empty() || _rom.Byte(guest::kRoomBank, at) != kRts) {
 		return std::nullopt;

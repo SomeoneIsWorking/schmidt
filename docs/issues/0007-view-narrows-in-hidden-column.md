@@ -6,7 +6,7 @@ symptom: after dropping down, black bars cover the margins: "the screen gets squ
 state_items: [S002]
 tags: [widescreen, margins]
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-12-08
 ---
 
 The user, 2026-11-27, playing on the Fedora desktop, filed in-game reports (B). Each report folder is in the player's save directory under `bug-reports/`.
@@ -18,3 +18,6 @@ screens (keep the matte, show hidden screens, or show only solid ones): "widen t
 
 The user, 2026-11-27, on the Fedora desktop: "by custom design I mean, you can make some 16:9 widened
 areas for those, hand crafted and remove the Npx widen thing". Plan 0014.
+
+2026-12-08: the user asked for the camera work and fading borders where the margins must not show
+the room before any hand-made widening (plan 0015); this issue is worked there, with Parlor vanilla.

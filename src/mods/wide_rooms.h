@@ -10,10 +10,8 @@
 #include <string_view>
 
 namespace schmidt {
-// Plans the rooms a screen wide that wide rooms widens, from the ROM's room data (docs/mods.md,
-// docs/plans/0003-wider-rooms.md, 0014-hand-crafted-wide-rooms.md); WideRoomLoader hands the plan to
-// the game as rooms load. A room whose behaviour is not all data is left as it is and reported once,
-// with the reason.
+// Plans the rooms that have a hand-made design (WideRoomDesign, docs/mods.md, plan 0014) from the
+// ROM's room data; WideRoomLoader hands the plan to the game as rooms load. Every other room is vanilla.
 class WideRooms final {
   public:
 	static WideRoomPlan Widen(std::span<const std::uint8_t> rom, const RoomCatalog &rooms);

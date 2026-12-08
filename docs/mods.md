@@ -223,9 +223,9 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 
 An optional mod, off unless asked for and refused with `--faithful`. The options menu's Wide
 rooms row turns it on or off, saved as `wide_rooms` (`true` or `false`); `--wide-rooms on|off`
-(`SCHMIDT_WIDE_ROOMS`) sets it for a run. A widened screen gains 3 blocks on each side
-(`kWideRoomBlocksPerSide`), the 46 columns a 16:9 view adds a side in whole blocks
-(`docs/plans/0003-wider-rooms.md`, `0012`, `0014-hand-crafted-wide-rooms.md`).
+(`SCHMIDT_WIDE_ROOMS`) sets it for a run. Only rooms with a hand-made design are widened; every
+other room is vanilla, and while no design ships, wide rooms on plays exactly as off
+(`docs/plans/0003-wider-rooms.md`, `0012`, `0014-hand-crafted-wide-rooms.md`, `0015`).
 
 The machine always runs the player's ROM byte for byte. `WideRooms::Widen` (`src/mods/wide_rooms.*`)
 reads the ROM's room data and plans each widened room (`WideRoomPlan`, `src/mods/wide_room_plan.h`:
@@ -239,24 +239,33 @@ size. Door headers and load stations, read before that header, use the queued pl
 autosave records whether its room loaded with wide rooms and puts that back in force on resume,
 queueing the chosen one.
 
-**Which screens.** A screen column is widened when, in every room state, each screen in it the
-scroll table shows is red to its left and right, so the camera never scrolls sideways out of the
-column until a scroll PLM or door opens a neighbour. Every room one screen wide qualifies, 1x1
-rooms and shafts like Red Tower alike, and so do rooms like the Brinstar Reserve Tank Room. Each
-widened column becomes two screens over its whole height, one seam for every screen in it
-(`Layout`):
+**Layout.** A widened screen column becomes two screens over its whole height (`WideRoomLayout`).
+Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`, the format of
+`$80:B119`) and laid out wide: each insert repeats one interior column after itself, and the
+columns after it move right, so the edge columns (wall, door shell, breakable wall) end up at the
+new edges. A column gaining less than a screen leaves blocks past its new right wall that repeat
+that wall and are never shown, so only a room's last screen column may gain less. Columns right of
+a widened screen move one screen per widened column.
 
-- **Level data.** Layer 1, BTS and the custom background are decompressed (`src/rom/lz.*`,
-  the format of `$80:B119`) and laid out wide. A widened screen repeats one interior column, its
-  seam, 6 more times; the columns after it move right, so the two edge columns (wall, door shell,
-  breakable wall) end up at the new edges. The seam is the interior column, not one of the two at
-  each edge, that differs from the column to its right in the fewest blocks over layer 1, BTS and
-  the custom background in every state, so its copies read as the room going on; a tie goes to
-  the column nearest the centre. A column with a door block is never repeated.
-  The seam is also right of every floor, ceiling and elevator door block in its screen: Samus's
-  x carries through those doors, so they and the elevator keep their x in the screen's left half.
-  The widened screen is two screens of data; the blocks past its new right wall repeat that wall
-  and are never shown, so only a room's last screen column may be widened. Columns right of a widened screen move one screen per widened column.
+**Designed rooms.** A room with a design in `src/mods/wide_room_designs/` (one `.txt` per room,
+embedded at build time by `cmake/embed_designs.cmake`, parsed at start by `WideRoomDesign`,
+`src/mods/wide_room_design.*`) is widened as the design says: its screen columns, their inserts
+and the blocks over them. None ships yet (plan 0015 first). Lines, `#` to a comment's end, numbers decimal or `$` hex:
+
+- `room $96BA`: the room header.
+- `widen <screen column> <column> <copies> [<column> <copies>...]`: the screen column becomes two
+  screens, each listed interior column (0-15, left to right) followed by its copies. A column
+  with a screen right of it gains exactly 16 blocks; the last column 16 or fewer.
+- `fill <state> <x> <y> <width> <height> <block> <bts>`: layer 1 and BTS of a rectangle.
+- `copy <state> <from x> <from y> <width> <height> <to x> <to y>`: every plane of a rectangle,
+  read before it is written.
+
+Edits run in file order on the widened level data, in blocks of the widened room. `<state>` is
+the index in the room's state list, or `*` for every state; states that share level data take
+the first one's edits. A design whose room the code checks refuse, or whose PLMs or enemies a
+room left vanilla shares, stops the start with the file named. Design from the warp scan's
+`room_<n>.png` (a room drawn whole) with and without `--wide-rooms`. Adding or removing a design
+file re-embeds at the next build.
 
 `WideRoomLoader`'s overrides, each a no-op in a room the plan in force leaves native:
 
@@ -317,68 +326,9 @@ offset (`Layer1XPosition & $FF`), nothing on a boundary. The debug warp puts her
 camera's view too, so a warp taken with the camera mid-scroll lands her at the door. Floor, ceiling
 and elevator doors keep the game's rule, their x carried within the screen column.
 
-A room is left native, and reported once at load with its reason, when:
-
-- a floor, ceiling or elevator door is right of every interior column of a widened screen;
-- door code on the way in does more than store scrolls and end in a Samus command, or room
-  setup or main code is not known to read no room position;
-- its PLM or enemy list is shared with a native room;
-- it would have more than the 50 screens `Scrolls` holds;
-- below 8 blocks a side, a screen lies right of the widened one (Brinstar Reserve Tank Room
-  `$9C07` and four more at 2 blocks).
-
-At 8 blocks a side the report reads: widened 119 of 130 rooms with a column the camera never
-leaves sideways. Left native: Toilet Bowl `$D408` and Ceres Elevator Room `$DF45` for door code;
-`$9AD9`, `$9D19` and `$CAF6`, past the 50 screens `Scrolls` holds once widened; and for room
-code Ridley's Room `$B32E`, Tourian First Room `$DAAE`, Tourian Escape Room 2 `$DE7A`, Magnet
-Stairs Room `$DFD7` and the two below, boss arenas laid out by absolute positions in code.
-
-Shaft check (`--wide-rooms 8 --view-width 348`): the debug warp into Red Tower (Brinstar, room
-20) enters by its right door; walking left, the camera scrolls a whole screen of widened floor
-and stops at the left wall. The level data in WRAM (`$7F:0002`, 32 blocks by 160) has both walls
-at the new edges, the doors on them and each platform stretched across the seam. Statues Room
-`$A66A`: the statues are enemy projectiles placed by immediates and the eye table `$86:B90E`
-(x `$68-$9E`; the base decoration is a sprite about 120 px wide), drawn over level data the
-seam would split. Ceres Ridley's Room `$E0B5`: Ridley's flight is
-bounded by x `$28-$E0` and steered to fixed points in bank `$A6`, and the getaway turns the room
-into mode 7 with a fixed origin.
-
-Amount check (`--wide-rooms 2 --view-width 348`, middle and `--wide-rooms-at edges`): Homing
-Geemer Room walks to the right door, which opens to a shot and leads to the next room; jumping
-back up and shooting its left door brings Samus in beside the widened room's right door with the
-camera at the new right wall and black past it; she walks to the left door with the camera
-stopping at the left wall. In the middle the ladders are 4 blocks further apart; at the edges they
-keep their spacing and each door is 2 blocks further out.
-
-Room code check (`--wide-rooms 8 --view-width 348`): Homing Geemer Room (F1, Crateria, room 17)
-walks from the left door to the right one, the two ladders and the Geemer where the native room
-has them, one screen apart. Bomb Torizo Room (room 21): the statue stands at the new right wall,
-and shooting the orb and taking the bombs wakes Bomb Torizo there (enemy 0 at x 475, 219
-native). In its escape state (a slot A save with event `$0E` set, then the same warp) the escape
-block crumbles at row 10 of the new right wall, with the waiting etecoon beside it at x 488 (232
-native). Oasis (Maridia 27), entered by falling from Toilet Bowl (Maridia 24): `Scrolls` reads
-2,2,2,2 for its two widened screens and Samus's handlers are `$E695/$E725`, unlocked.
-
-Switch check: a new game with wide rooms off; in Ceres, F2, Wide rooms to +8, close, then F1,
-Crateria, the Bomb Torizo Room. The log reads "8 blocks a side in force from this room" at the
-warp; the room loads two screens wide (`RoomWidthScrolls` 2) with the statue at the new right wall
-(enemy 0 at x 475). The same run without the option change loads it one screen wide (x 219).
-
-Override check: `tools/warp_scan.py <name> --wide-rooms 8 --view-width 348` against a scan of the
-ROM-rewriting build it replaced: every one of the 261 rooms loads with the same size, layer 1,
-BTS, `Scrolls`, PLMs, enemies and camera in WRAM.
-
-Elevator check: Green Brinstar Elevator Room `$9938` with `--wide-rooms 8`; walk onto the elevator
-at x 128, ride down to Green Brinstar Main Shaft and back up. Samus arrives on the platform at x
-128 with the camera at 0, the added screen to the right.
-
-Floor door check: `tools/warp_scan.py <name> --wide-rooms 8 --rooms 226-226` enters Plasma Beach
-Quicksand Room `$D86E` down through door `$A624`; the arrival frame is pixel-identical to the
-native room, the shaft's right wall solid with no repeated edge.
-
-Save rooms check: Kraid's side save room (`$A734`, Brinstar room 37) with `--wide-rooms 8`. Its
-station moves one screen right; save there, then load slot A from the file select. Samus loads in
-the station's capsule at x 384 with the camera at 256.
+Vanilla check: with no design shipped, a warp scan with `--wide-rooms` equals one without it,
+frame and whole-room picture, room by room (rooms 0-30 at 348, 2026-12-08). The loader's door,
+elevator, load station, room code and save room checks are redone on the first designs.
 
 **Enemy BG2 upload.** `LoadEnemies` (`$A0:8A1E`) resets `EnemyBG2TilemapSize` but not
 `RequestEnemyBG2TilemapTransferFlag` (`$0E1E`). A boss that draws into BG2 (Crocomire, Kraid,
