@@ -277,6 +277,17 @@ room left vanilla shares, stops the start with the file named. Design from the w
 `room_<n>.png` (a room drawn whole) with and without `--wide-rooms`. Adding or removing a design
 file re-embeds at the next build.
 
+**Tile roles.** New ground, walls and slopes are built from the blocks the vanilla rooms of the
+same tileset use in that role, so they look made by the game's designers. `tools/tile_roles.py`
+reads every room's level data from the ROM and writes `docs/tilesets/`: per tileset, each block
+word (with its BTS for a slope) and what it is used as, from the sides it shows to open space
+(ground faces up, a ceiling down, a wall face sideways, fill none, a ledge's ends two ways), with a
+palette of the most used block per role and a vanilla example position. A wide ground is a ground
+block row over fill (Crateria cave: `$810F` over `$8111`, ends `$8100`/`$850D`), met by a
+wall through a slope pair (`$110E` BTS `$12`, `$110F` BTS `$13`). Given a warp scan
+(`--scan`, default `scratch/vanilla-on`) it also cuts each block's picture from the scanned
+rooms into `scratch/tilesets/` (game graphics, never committed).
+
 `WideRoomLoader`'s overrides, each a no-op in a room the plan in force leaves native:
 
 - **Width.** `Load_Room_Header` stores the header's width (`$82:DEA1`) as the widened one.

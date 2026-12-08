@@ -54,6 +54,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   sounding or silent) that differ per sampled frame. Expected residue: dead stack around
   `$1FD5-$1FF8`, the APU poll-timeout counter `$0641`, and a volume or pitch byte caught mid-slide
   (the two APUs are sampled at slightly different points of the frame).
+- Tile roles: `uv run --frozen python tools/tile_roles.py` regenerates `docs/tilesets/`, what each
+  vanilla block is used as per tileset (ground, fill, walls, slopes); design wide rooms from it.
 - Warp scan: `uv run --frozen python tools/warp_scan.py [name]` warps to all 261 rooms hidden
   (about 20 minutes), prints the defect report and writes contact sheets to
   `scratch/<name>/sheets/` and each room drawn whole as `room_<n>.png` (`docs/mods.md`). `--view-width 348` scans widescreen, and `--native
