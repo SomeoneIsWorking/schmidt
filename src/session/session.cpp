@@ -369,6 +369,7 @@ void Session::StepFrame(bool audible) {
 	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
 	_machine.SetMarginShift(_viewShift.Next(_machine, _machine.MarginWidth()));
+	_matte.Advance(_machine);
 	_marginEnemies.Follow(_machine);
 	_margins.Follow();
 	_machine.RunFrame();
@@ -386,6 +387,7 @@ void Session::StepFrame(bool audible) {
 
 void Session::Present(bool capture) {
 	_machine.CopyWideFrame(_frame);
+	_margins.Fade(_frame);
 	std::vector<std::string> overlay;
 	if (_reportForm.IsOpen()) {
 		overlay = _reportForm.Lines();

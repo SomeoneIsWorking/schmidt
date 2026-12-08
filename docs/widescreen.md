@@ -34,13 +34,26 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
     the door transition (`$0B`) apart from the steps `$82:E2F7` to `$E3BF`, which load the next
     room under a faded-out screen. The fade-out draws the old room, the scroll and fade-in the
     new one; the margins fade with the shared palettes;
-  - the matte: a column whose layer-1 position is outside the room, or on a red screen in `Scrolls`
-    (`$7E:CD20`, read live so a scroll PLM opening a screen shows it), is empty on every layer;
-    at 16:9 the Brinstar Reserve Tank Room keeps its hidden right screen black. The column's
+  - the matte (`RoomMatte`, `src/widescreen/room_matte.*`): a column whose layer-1 position is
+    outside the room, or on a screen faded out of `Scrolls` (`$7E:CD20`, read live so a scroll PLM
+    opening a screen shows it), is empty on every layer; at 16:9 the Brinstar Reserve Tank Room
+    keeps its hidden right screen black; The column's
     position is the camera the frame is drawn with, latched before the frame runs as
     `DP_BG1XScroll - BG1XOffset` (and Y), which the NMI hands BG1; `Layer1XPosition` already holds
     the next frame's camera on the lower lines. Check: Pit Room `$975C` at 6 edges, running right
     into the last screen: the door side reaches the edge on every line of every frame;
+  - the fades (plan 0015): `RoomMatte::Advance`, before each frame, moves each screen's opacity one
+    of 12 steps toward the scroll table, so a screen the table shows or hides fades in or out over
+    12 frames instead of cutting; a new room (`RoomPointer`) or a screen showing no room settles at
+    once. `RoomMargins::Fade` then darkens the frame by `RoomMatte::Opacity` with the same latched
+    camera: each margin pixel by its screen's opacity times a 16-pixel ramp on the shown side of an
+    edge against a hidden screen or the room's end (hidden content never shows), and the game's own
+    columns only within 16 pixels of a view edge whose margin column beside it is matte, so the
+    picture fades into the matte instead of being cut. The HUD lines and door transitions are left
+    as they are. Check: Parlor and Alcatraz at 348, walking left along the corridor and dropping
+    into the shaft (frames 4880-5000 of the scripted walk): the corridor's right margin fades out over
+    12 frames as the scroll PLMs hide its screens, and beside the shaft both view edges ramp into
+    black;
   - layer 1, and layer 2 when `Layer2ScrollX` bit 0 is clear, come from the room's level data
     (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
   - a library background (bit 0 set) is whole in VRAM and is read from there;
@@ -87,7 +100,8 @@ the view may show is the run of screens in the camera's row of `Scrolls` (row fr
 plus `$80`, as the scroll handlers at `$80:A641`/`$80:A6BB` probe it) that are not red, grown out
 from the camera's own screens and cut at the room's width (`WideRoomBounds`). The view slides by
 up to the margin each way so neither edge passes the span; a span narrower than the view is
-centred. So at a door the view ends at the door and the margin on that side moves to the other.
+centred. When that place changes (a scroll PLM hides or opens screens, Samus drops into a hidden
+column) the view eases there 2 columns a frame instead of jumping. So at a door the view ends at the door and the margin on that side moves to the other.
 Outside `guest::ShowsRoom` the shift is 0. Through a door (`guest::DoorStepOf`) the old room's
 shift holds while the new room loads, then moves to the shift at the door's destination
 (`DoorDestinationXPosition`/`YPosition`) in step with the camera's scroll there, so the door tube

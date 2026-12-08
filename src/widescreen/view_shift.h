@@ -10,7 +10,8 @@
 namespace schmidt {
 // Where the view sits around the game's 256 columns: shifted by up to the margin each way so its
 // edge stops at the edge of what the camera may show (the room's edge, or a screen the scroll
-// table hides), centred on a span narrower than the view. The game's camera is left as it is.
+// table hides), centred on a span narrower than the view, easing there a few columns a frame when
+// that changes. The game's camera is left as it is.
 // Through a door the old room's shift holds while the new room loads, then moves to the new
 // room's as the camera scrolls to the door's destination, so the door tube crosses the view as it
 // crosses the console's screen.

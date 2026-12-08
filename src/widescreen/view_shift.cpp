@@ -13,6 +13,8 @@ namespace label = guest::label;
 using guest::kScreenPixels;
 // the scroll handlers ($80:A641, $80:A6BB) look up the screen row at the view's middle line
 inline constexpr int kRowProbe = 0x80;
+// columns a frame the view moves toward where it should sit when that changes
+inline constexpr int kEaseColumns = 2;
 
 int Signed(const snesport::Machine &machine, std::uint32_t address) {
 	return static_cast<std::int16_t>(machine.PeekWord(address));
@@ -29,7 +31,8 @@ int ViewShift::Next(const snesport::Machine &machine, int margin) {
 	} else if (door == guest::DoorStep::Entering) {
 		_shift = Entering(machine, margin);
 	} else if (door != guest::DoorStep::Loading) {
-		_shift = At(machine, margin, Signed(machine, label::Layer1XPosition), Signed(machine, label::Layer1YPosition));
+		int target = At(machine, margin, Signed(machine, label::Layer1XPosition), Signed(machine, label::Layer1YPosition));
+		_shift += std::clamp(target - _shift, -kEaseColumns, kEaseColumns);
 	}
 	// while the new room loads, the old room's door stays where it was
 	return _shift;

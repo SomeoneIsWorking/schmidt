@@ -2,7 +2,9 @@
 
 #include "game/guest_ram.h"
 #include "game/level_tile.h"
+#include "widescreen/view_width.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -17,6 +19,14 @@ inline constexpr std::uint16_t kHudFirst = 0x5800;
 inline constexpr std::uint16_t kHudEnd = kHudFirst + ((guest::kHudLines / 8) * 32);
 // gameplay's BG3SC while a message box is up (`$85:8175`): one 32x32 map holding the box
 inline constexpr std::uint8_t kMessageBoxMap = 0x58;
+// LakeSnes's frame: SNES line 1 at row 16, each line and low-resolution column doubled
+inline constexpr int kFirstRow = 16;
+inline constexpr int kFirstLine = 1;
+// a low-resolution pixel of the wide frame: its visible line and column
+struct FramePixel final {
+	int Line = 0;
+	int Column = 0;
+};
 // the hardware tilemap repeats every 1024 pixels at most
 inline constexpr int kScrollPeriod = 1024;
 
@@ -80,5 +90,50 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 		return snesport::kMarginTransparent;
 	}
 	return snesport::kMarginTileFromVram;
+}
+
+void RoomMargins::Fade(std::span<std::uint8_t> xrgb) const {
+	int margin = _machine.MarginWidth();
+	if (margin == 0 || !guest::ShowsRoom(_machine) || guest::DoorStepOf(_machine) != guest::DoorStep::None) {
+		return;
+	}
+	int left = margin + _machine.MarginShift();
+	int columns = guest::kScreenPixels + (2 * margin);
+	auto rowBytes = static_cast<std::size_t>(snesport::WideFrameWidth(margin)) * 4;
+	int first = guest::DrawsHudSplit(_machine) ? guest::kHudLines : 0;
+	auto darken = [&](FramePixel pixel, int opacity) {
+		for (int half = 0; half < 2; half++) {
+			std::size_t at = (static_cast<std::size_t>(kFirstRow + (2 * pixel.Line) + half) * rowBytes) +
+							 (static_cast<std::size_t>(2 * pixel.Column) * 4);
+			for (std::size_t byte = at; byte < at + 8; byte++) {
+				if (byte % 4 != 3) {
+					xrgb[byte] = static_cast<std::uint8_t>(xrgb[byte] * opacity / RoomMatte::kOpaque);
+				}
+			}
+		}
+	};
+	for (int line = first; line < kVisibleLines; line++) {
+		int y = _cameraY + line + kFirstLine;
+		auto opacityAt = [&](int screenX) {
+			return _matte.Opacity(_cameraX + screenX, y);
+		};
+		// the game's columns darken only beside a matte margin, as its own edge would cut there
+		bool leftMatte = left > 0 && opacityAt(-1) == 0;
+		bool rightMatte = left < columns - guest::kScreenPixels && opacityAt(guest::kScreenPixels) == 0;
+		for (int column = 0; column < columns; column++) {
+			int screenX = column - left;
+			int opacity = RoomMatte::kOpaque;
+			if (screenX < 0 || screenX >= guest::kScreenPixels) {
+				opacity = opacityAt(screenX);
+			} else if (leftMatte && screenX < RoomMatte::kFadePixels) {
+				opacity = ((2 * screenX) + 1) * RoomMatte::kOpaque / (2 * RoomMatte::kFadePixels);
+			} else if (rightMatte && guest::kScreenPixels - 1 - screenX < RoomMatte::kFadePixels) {
+				opacity = ((2 * (guest::kScreenPixels - 1 - screenX)) + 1) * RoomMatte::kOpaque / (2 * RoomMatte::kFadePixels);
+			}
+			if (opacity < RoomMatte::kOpaque) {
+				darken({.Line = line, .Column = column}, opacity);
+			}
+		}
+	}
 }
 } // namespace schmidt

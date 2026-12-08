@@ -5,6 +5,9 @@
 
 #include <snesport/machine.h>
 
+#include <cstdint>
+#include <span>
+
 namespace schmidt {
 // What the widescreen margins show in a room: layer 1 and a streamed layer 2 drawn from the room's
 // level data at the position the line was scrolled to, nothing past the room's edges, the HUD
@@ -20,6 +23,11 @@ class RoomMargins final {
 
 	// a snesport::MarginTileProvider
 	int Tile(const snesport::MarginPixel &pixel) const;
+
+	// darkens the wide frame (snesport's CopyWideFrame layout) by the matte's fades at the camera
+	// Follow() took: the margins by RoomMatte::Opacity, and the game's own columns only within
+	// kFadePixels of a view edge whose margin column beside it is matte
+	void Fade(std::span<std::uint8_t> xrgb) const;
 
   private:
 	const snesport::Machine &_machine;
