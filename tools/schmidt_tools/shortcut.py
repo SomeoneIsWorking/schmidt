@@ -109,6 +109,13 @@ def _sync_sources(home: Path) -> Path:
     return home / ALLY_SOURCES / paths.ROOT.relative_to(paths.REPOSITORIES)
 
 
+def _replace(source: str, target: Path) -> str:
+    """A shell command putting a copy of source at target as a new file renamed over the old one, never
+    writing the old file: a running game keeps the executable and libraries it mapped (issue 0016)."""
+    new = shlex.quote(f"{target}.new")
+    return f"install -m 755 {shlex.quote(source)} {new} && mv -f {new} {shlex.quote(str(target))}"
+
+
 def install_ally() -> list[str]:
     """Builds the player on the second machine from this machine's sources, then installs it with its icon,
     (when missing) the ROM and its entries."""
@@ -128,13 +135,10 @@ def install_ally() -> list[str]:
          f"{shlex.quote(str(home / ICON_PATH.parent))}", check=True)
     if _ssh(f"test -f {shlex.quote(str(home / rom))}").returncode != 0:
         subprocess.run(["rsync", "-L", "--protect-args", str(paths.ROM_DROP_IN), f"{ALLY}:{rom}"], check=True)
-    # a new file in place of the old, so a running copy keeps its own
-    installed = shlex.quote(str(game_dir / NAME))
-    _ssh(f"install -m 755 {shlex.quote(str(executable))} {installed}.new && mv -f {installed}.new {installed}",
-         check=True)
+    _ssh(_replace(str(executable), game_dir / NAME), check=True)
     libraries = _bundled_libraries(_ssh(f"ldd {shlex.quote(str(executable))}", capture_output=True, check=True).stdout)
     _ssh(" && ".join([f"mkdir -p {shlex.quote(str(game_dir / 'lib'))}",
-                      *(f"cp -fL {shlex.quote(library)} {shlex.quote(str(game_dir / 'lib'))}/" for library in libraries)]),
+                      *(_replace(library, game_dir / "lib" / Path(library).name) for library in libraries)]),
          check=True)
     subprocess.run(["rsync", "-a", str(ICON), f"{ALLY}:{ICON_PATH}"], check=True)
     library_path = f"LD_LIBRARY_PATH={game_dir / 'lib'}"
@@ -146,7 +150,9 @@ def install_ally() -> list[str]:
     command = " ".join(shlex.quote(word) for word in
                        [str(game_dir / NAME), "--rom", str(home / rom), *MOD_ARGUMENTS])
     script = f'#!/bin/sh\nexport {shlex.quote(library_path)}\nexec {command} "$@"\n'
-    _ssh(f"cat > {shlex.quote(str(launcher))} && chmod 755 {shlex.quote(str(launcher))}", input=script, check=True)
+    new_launcher = shlex.quote(f"{launcher}.new")
+    _ssh(f"cat > {new_launcher} && chmod 755 {new_launcher} && mv -f {new_launcher} {shlex.quote(str(launcher))}",
+         input=script, check=True)
     text = _entry([str(launcher)], game_dir)
     targets = [str(home / entry) for entry in ENTRY_PATHS]
     for target in targets:
