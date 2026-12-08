@@ -18,6 +18,14 @@ beside hidden screens), 0009 (Climb's repeated platform ends) and 0010 (Climb no
 "custom design", "We're gonna replace these with custom designs", then: "by custom design I mean,
 you can make some 16:9 widened areas for those, hand crafted and remove the Npx widen thing".
 
+The user, 2026-12-08, on the Fedora desktop, through the Fedora coordinator: "tell it to revert all
+the rooms to vanilla first and work on the camera work and fading borders where it's not supposed
+to show the margins, then it can start the handmade widened sections", and: "I said sections
+because we are moving from widened rooms into both rooms and sections of rooms that should be
+widened (I think it will understand what I mean if you resume the latest session)". The rooms go
+vanilla and the camera and borders come first (plan 0015); the handmade work then widens whole
+rooms or sections of rooms, wherever a part of a room should be widened.
+
 ## Design
 
 - The wide rooms amount and placement (`wide_rooms` 1-8 blocks a side, `wide_rooms_at` middle or
