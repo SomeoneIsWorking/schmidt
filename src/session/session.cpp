@@ -158,6 +158,9 @@ Session::Session(const Config &config, const RomImage &rom)
 		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
 	}
 	_save.Restore(_machine);
+	if (_script && _script->UsesPad()) {
+		_scriptedPad = std::make_unique<ScriptedPad>();
+	}
 	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine) : std::nullopt) {
 		_prompt.emplace(RoomName(*room));
 	}
@@ -202,6 +205,9 @@ void Session::PushScriptEvents() const {
 	if (!_script) {
 		return;
 	}
+	if (_scriptedPad) {
+		_scriptedPad->Apply(_script->PadAt(_frameIndex));
+	}
 	for (SDL_Event event : _script->EventsAt(_frameIndex)) {
 		if (!SDL_PushEvent(&event)) {
 			throw std::runtime_error(std::string("cannot queue a scripted event: ") + SDL_GetError());
@@ -214,6 +220,12 @@ bool Session::PollEvents() {
 	while (SDL_PollEvent(&event)) {
 		if (event.type == SDL_EVENT_QUIT) {
 			return false;
+		}
+		// a pad sends its buttons only once opened, and one connected at start is announced while
+		// the continue prompt or a form may already hold every other event
+		if (event.type == SDL_EVENT_GAMEPAD_ADDED || event.type == SDL_EVENT_GAMEPAD_REMOVED) {
+			_input.Handle(event);
+			continue;
 		}
 		if (OptionsMenu::IsFullscreenChord(event)) {
 			_options.ToggleFullscreen();

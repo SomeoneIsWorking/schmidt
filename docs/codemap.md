@@ -16,6 +16,7 @@ modules never see each other; `session` wires them.
 - `src/session/bug_report.*` — the B key's bug report: the draft, its captures, facts and replay folder (`docs/bug-reports.md`).
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
+- `src/session/scripted_pad.*` — the SDL virtual gamepad an input script's `pad` lines play, opened by the game like a real pad.
 - `src/save/autosave.*` — machine snapshot at each room entry, resumed from the boot prompt (`docs/saves.md`).
 - `src/save/player_settings.*` — the options menu's choices kept in `settings.json` beside the save (`docs/widescreen.md`).
 - `src/save/battery_save.*` — the battery save on disk: restore at boot, atomic rewrite on change (`docs/saves.md`).

@@ -43,6 +43,7 @@ add_executable(schmidt
 	src/session/bug_report.cpp
 	src/session/frame_pacer.cpp
 	src/session/input_script.cpp
+	src/session/scripted_pad.cpp
 	src/session/session.cpp
 	src/session/warp_scan.cpp
 	src/ui/bug_report_form.cpp

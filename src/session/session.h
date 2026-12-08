@@ -24,6 +24,7 @@
 #include "session/bug_report.h"
 #include "session/frame_pacer.h"
 #include "session/input_script.h"
+#include "session/scripted_pad.h"
 #include "session/warp_scan.h"
 #include "ui/bug_report_form.h"
 #include "ui/continue_prompt.h"
@@ -90,6 +91,7 @@ class Session final {
 	std::optional<Autosave> _autosave;
 	std::optional<ContinuePrompt> _prompt;
 	std::optional<InputScript> _script;
+	std::unique_ptr<ScriptedPad> _scriptedPad;
 	std::optional<FrameCapture> _capture;
 	std::optional<WarpScan> _scan;
 	std::vector<std::uint8_t> _frame;

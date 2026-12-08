@@ -30,7 +30,8 @@ at the next room.
 - Boot: with `--autosave` and a snapshot that has this program's digest and this build's state
   size, `ContinuePrompt` (`src/ui/continue_prompt.*`) pauses the machine and names the room.
   Enter or the gamepad's south button resumes the snapshot; Escape or the east button boots as
-  usual. A snapshot from a different ROM, room mod or build is not offered, with the reason in the
+  usual. The session opens a pad on its connection event whatever overlay is up, so a pad
+  connected at start answers the prompt ([0015](issues/0015-continue-prompt-ignores-gamepad.md)). A snapshot from a different ROM, room mod or build is not offered, with the reason in the
   log.
 - Resume: after the state loads, the battery file is restored again, so a station save made after
   the snapshot is kept, and dying still returns to the last station.
@@ -40,3 +41,5 @@ Check: warp into Brinstar Reserve Tank Room with `--autosave`, then start again 
 directory and press Enter at the prompt. Every frame after the resume has the pixels, WRAM and
 VRAM of the first run's matching frame. With `--wide-rooms on` the resumed room is still widened;
 after a station save in the snapshot's room, resuming leaves the battery file byte-identical.
+The pad: an input script's `60 pad a down` / `64 pad a up` at the prompt (a virtual pad plugged
+in at start, as the Ally's is) resumes the snapshot; without the fix for 0015 it never does.

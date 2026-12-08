@@ -46,29 +46,23 @@ std::uint16_t ParseButtons(std::string_view text, const std::string &line) {
 	}
 	return mask;
 }
-SDL_Event PadEvent(std::istringstream &fields, const std::string &line) {
+InputScript::PadChange PadLine(std::istringstream &fields, const std::string &line) {
 	std::string name;
 	std::string state;
 	if (!(fields >> name >> state) || (state != "down" && state != "up")) {
 		throw std::invalid_argument("input script pad line needs a name and down or up: " + line);
 	}
-	bool down = state == "down";
-	SDL_Event event{};
+	InputScript::PadChange change{.Down = state == "down"};
 	if (SDL_GamepadAxis axis = SDL_GetGamepadAxisFromString(name.c_str());
 		axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
-		event.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
-		event.gaxis.axis = static_cast<Uint8>(axis);
-		event.gaxis.value = down ? SDL_JOYSTICK_AXIS_MAX : 0;
-		return event;
+		change.Trigger = axis;
+		return change;
 	}
-	SDL_GamepadButton button = SDL_GetGamepadButtonFromString(name.c_str());
-	if (button == SDL_GAMEPAD_BUTTON_INVALID) {
+	change.Button = SDL_GetGamepadButtonFromString(name.c_str());
+	if (change.Button == SDL_GAMEPAD_BUTTON_INVALID) {
 		throw std::invalid_argument("input script line names no known pad button: " + line);
 	}
-	event.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
-	event.gbutton.button = static_cast<Uint8>(button);
-	event.gbutton.down = down;
-	return event;
+	return change;
 }
 } // namespace
 
@@ -120,7 +114,7 @@ InputScript InputScript::Load(const std::filesystem::path &path) {
 			continue;
 		}
 		if (buttons == "pad") {
-			script._events.emplace(frame, PadEvent(fields, line));
+			script._pads.emplace(frame, PadLine(fields, line));
 			continue;
 		}
 		script._changes[frame] = ParseButtons(buttons, line);
@@ -135,6 +129,15 @@ std::vector<SDL_Event> InputScript::EventsAt(std::uint64_t frame) const {
 		events.push_back(entry->second);
 	}
 	return events;
+}
+
+std::vector<InputScript::PadChange> InputScript::PadAt(std::uint64_t frame) const {
+	std::vector<PadChange> changes;
+	auto [first, last] = _pads.equal_range(frame);
+	for (auto entry = first; entry != last; ++entry) {
+		changes.push_back(entry->second);
+	}
+	return changes;
 }
 
 std::uint16_t InputScript::ButtonsAt(std::uint64_t frame) const {

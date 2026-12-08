@@ -215,7 +215,8 @@ to `.itemCancelEnd` (`$C4EC`) with A the item and `DP_Temp16` 0, so the game's o
 (`guest::CanSwitchTo`) is the beam instead. Morph ball is any movement type whose HUD handler is
 `HUDSelectionHandler_MorphBall` (`guest::InMorphBall`).
 
-Check: `tools/capture.py` with `pad` lines (`src/session/input_script.h`) after "equip
+Check: `tools/capture.py` with `pad` lines (`src/session/input_script.h`, played on an SDL virtual
+pad by `src/session/scripted_pad.*`) after "equip
 everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`: `SelectedHUDItem`
 (`$7E:09D2`) and the ammo counts per frame, and the HUD's selection box in the frames.
 
