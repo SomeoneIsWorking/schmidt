@@ -28,13 +28,17 @@ fill * 28 76 8 1 $00FF 0
 fill * 28 77 8 1 $810F 0
 fill * 28 78 8 2 $8111 0
 # and a grass tuft on it, as Landing Site breaks its ground's surface
-fill * 31 77 1 1 $810C 0
-fill * 32 77 1 1 $810A 0
-fill * 33 77 1 1 $810B 0
-fill * 34 77 1 1 $810C 0
-fill * 31 76 1 1 $012C 0
-fill * 32 76 2 1 $012F 0
-fill * 34 76 1 1 $052C 0
+fill * 29 77 1 1 $810C 0
+fill * 30 77 1 1 $810A 0
+fill * 31 77 1 1 $810B 0
+fill * 32 77 1 1 $810C 0
+fill * 29 76 1 1 $012C 0
+fill * 30 76 2 1 $012F 0
+fill * 32 76 1 1 $052C 0
+# the ground rises into the right wall by the wall's own slope (row 75, block x 36-38, its BTS
+# shaping it) one row down, rock under it where the floor's pipes were
+copy * 36 75 3 1 34 76
+fill * 34 77 6 3 $8111 0
 # floating ledges in the shaft's new middle, copies of its own (rows 50-51 columns 5-7, rows 64-65
 # columns 7-8)
 copy * 21 50 3 2 29 40
