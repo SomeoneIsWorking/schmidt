@@ -221,8 +221,15 @@ class Block:
     roles: Counter = field(default_factory=Counter)
     rooms: set = field(default_factory=set)
     uses: int = 0
+    # the blocks next to its uses, by side (above, below, left, right)
+    neighbours: dict = field(
+        default_factory=lambda: {side: Counter() for side in SIDES}
+    )
     # (room header, level pointer, x, y) of a use, for its picture
     example: tuple[int, int, int, int] | None = None
+
+
+SIDES = {"above": (0, -1), "below": (0, 1), "left": (-1, 0), "right": (1, 0)}
 
 
 def kind(word: int) -> int:
@@ -299,6 +306,10 @@ def survey(
                     block.roles[role(level, width, height, x, y)] += 1
                     block.rooms.add(room.header)
                     block.uses += 1
+                    for side, (dx, dy) in SIDES.items():
+                        if 0 <= x + dx < width and 0 <= y + dy < height:
+                            beside = level[(y + dy) * width + x + dx]
+                            block.neighbours[side][beside] += 1
                     if block.example is None:
                         block.example = (room.header, level_pointer, x, y)
     return tilesets
@@ -318,6 +329,15 @@ def order(block: Block) -> tuple[int, str, int]:
         name,
         -block.uses,
     )
+
+
+def joins(block: Block) -> str:
+    """The usual block on each side, the two most used, so joins are built as vanilla builds them."""
+    cells = []
+    for side in SIDES:
+        common = block.neighbours[side].most_common(2)
+        cells.append(" ".join(f"`${word:04X}`" for word, _ in common))
+    return " | ".join(cells)
 
 
 def describe(block: Block) -> str:
@@ -405,10 +425,14 @@ def write_docs(
             "Slope BTS: the low 5 bits are the shape, bit 6 flips it left-right, bit 7 upside down (a",
             "ceiling). Its block's tile flips match its BTS flips.",
             "",
+            "Above, below, left, right: the two blocks most often on that side of it in vanilla. Build a",
+            "join from them: under the first block of a ground slope (`$110E` right of `$810F`) Crateria",
+            "puts `$8114`, not plain fill.",
+            "",
             "## Blocks",
             "",
-            "| Block | Tile | Flip | Type | BTS | Role (share) | Other roles | Uses | Rooms | Example |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| Block | Tile | Flip | Type | BTS | Role (share) | Other roles | Uses | Rooms | Example | Above | Below | Left | Right |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         ordered = sorted(blocks.values(), key=lambda block: order(block))
         for block in ordered:
@@ -421,7 +445,7 @@ def write_docs(
             bts = f"`${block.bts:02X}`" if block.bts is not None else ""
             page.append(
                 f"| {describe(block)} | {bts} | {name} ({100 * count // block.uses}%) | {others} | "
-                f"{block.uses} | {len(block.rooms)} | {by_header[header].name} {x},{y} |"
+                f"{block.uses} | {len(block.rooms)} | {by_header[header].name} {x},{y} | {joins(block)} |"
             )
         (DOCS / f"tileset-{tileset:02d}.md").write_text("\n".join(page) + "\n")
     (DOCS / "README.md").write_text("\n".join(index) + "\n")

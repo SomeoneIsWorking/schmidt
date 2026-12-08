@@ -86,6 +86,10 @@ ground tiles": the cave widens with the shaft, its right wall in line, the corri
 screen on row 0 only; then "you gotta use both tiles, look find a vanilla area that has a solid wide
 ground": the floor is laid as Landing Site's ground, the surface tile ($810F) over solid rock
 ($8111), with one grass tuft as Landing Site breaks its surface; vanilla repeats both tiles.
+Then "needs a diagonal tile to join": the ground rises into the right wall by the wall's own slope
+pair ($110E BTS $12, $110F BTS $13). On the review of that join ("not exactly"), the block under
+the slope's first block is $8114, as vanilla puts it wherever $110E meets $810F, not plain fill:
+`docs/tilesets/` (`tools/tile_roles.py`) now lists each block's usual neighbours for such joins.
 
 ## Phases
 

@@ -21,105 +21,109 @@ types (spike, shootable, bomb, grapple, crumble) are listed after these, in the 
 Slope BTS: the low 5 bits are the shape, bit 6 flips it left-right, bit 7 upside down (a
 ceiling). Its block's tile flips match its BTS flips.
 
+Above, below, left, right: the two blocks most often on that side of it in vanilla. Build a
+join from them: under the first block of a ground slope (`$110E` right of `$810F`) Crateria
+puts `$8114`, not plain fill.
+
 ## Blocks
 
-| Block | Tile | Flip | Type | BTS | Role (share) | Other roles | Uses | Rooms | Example |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `$8109` | `$109` | - | solid |  | ground (50%) | thin ledge 46%, tip 3% | 30 | 1 | Kraid 2,18 |
-| `$8509` | `$109` | h | solid |  | ground (100%) |  | 7 | 1 | Kraid 10,28 |
-| `$810F` | `$10F` | - | solid |  | ground (66%) | ground, right end 16%, ground, left end 16% | 6 | 1 | Kraid 2,26 |
-| `$8044` | `$044` | - | solid |  | fill (100%) |  | 99 | 1 | Kraid 0,0 |
-| `$8145` | `$145` | - | solid |  | fill (100%) |  | 65 | 1 | Kraid 0,29 |
-| `$810D` | `$10D` | - | solid |  | fill (100%) |  | 22 | 1 | Kraid 7,6 |
-| `$890E` | `$10E` | v | solid |  | fill (83%) | wall facing right 8%, wall facing left 8% | 12 | 1 | Kraid 2,27 |
-| `$8125` | `$125` | - | solid |  | fill (81%) | ceiling 9%, wall facing right 9% | 11 | 1 | Kraid 4,4 |
-| `$8105` | `$105` | - | solid |  | fill (100%) |  | 10 | 1 | Kraid 1,3 |
-| `$8505` | `$105` | h | solid |  | fill (100%) |  | 10 | 1 | Kraid 25,3 |
-| `$8525` | `$125` | h | solid |  | fill (55%) | ceiling 33%, wall facing left 11% | 9 | 1 | Kraid 27,4 |
-| `$810C` | `$10C` | - | solid |  | fill (100%) |  | 9 | 1 | Kraid 21,5 |
-| `$810E` | `$10E` | - | solid |  | fill (100%) |  | 9 | 1 | Kraid 2,29 |
-| `$8529` | `$129` | h | solid |  | fill (100%) |  | 9 | 1 | Kraid 7,29 |
-| `$8504` | `$104` | h | solid |  | fill (100%) |  | 8 | 1 | Kraid 26,3 |
-| `$8124` | `$124` | - | solid |  | fill (100%) |  | 8 | 1 | Kraid 2,4 |
-| `$8106` | `$106` | - | solid |  | fill (100%) |  | 7 | 1 | Kraid 5,3 |
-| `$8100` | `$100` | - | solid |  | fill (100%) |  | 7 | 1 | Kraid 3,4 |
-| `$8524` | `$124` | h | solid |  | fill (57%) | ceiling 42% | 7 | 1 | Kraid 28,4 |
-| `$8101` | `$101` | - | solid |  | fill (57%) | wall facing right 42% | 7 | 1 | Kraid 1,5 |
-| `$8D29` | `$129` | hv | solid |  | fill (100%) |  | 7 | 1 | Kraid 7,5 |
-| `$8104` | `$104` | - | solid |  | fill (100%) |  | 6 | 1 | Kraid 0,3 |
-| `$8126` | `$126` | - | solid |  | fill (83%) | ceiling 16% | 6 | 1 | Kraid 5,4 |
-| `$8500` | `$100` | h | solid |  | fill (100%) |  | 6 | 1 | Kraid 31,5 |
-| `$812E` | `$12E` | - | solid |  | fill (100%) |  | 6 | 1 | Kraid 0,26 |
-| `$8129` | `$129` | - | solid |  | fill (100%) |  | 6 | 1 | Kraid 10,29 |
-| `$8526` | `$126` | h | solid |  | fill (60%) | ceiling 40% | 5 | 1 | Kraid 24,4 |
-| `$8120` | `$120` | - | solid |  | fill (100%) |  | 5 | 1 | Kraid 3,5 |
-| `$8506` | `$106` | h | solid |  | fill (100%) |  | 4 | 1 | Kraid 24,3 |
-| `$8123` | `$123` | - | solid |  | fill (50%) | wall facing right 50% | 4 | 1 | Kraid 1,4 |
-| `$8929` | `$129` | v | solid |  | fill (100%) |  | 4 | 1 | Kraid 21,4 |
-| `$892A` | `$12A` | v | solid |  | fill (100%) |  | 4 | 1 | Kraid 22,4 |
-| `$8520` | `$120` | h | solid |  | fill (100%) |  | 4 | 1 | Kraid 31,8 |
-| `$8107` | `$107` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 20,3 |
-| `$8507` | `$107` | h | solid |  | fill (100%) |  | 3 | 1 | Kraid 23,3 |
-| `$8127` | `$127` | - | solid |  | fill (66%) | ceiling 33% | 3 | 1 | Kraid 19,4 |
-| `$8D01` | `$101` | hv | solid |  | fill (66%) | wall facing left 33% | 3 | 1 | Kraid 30,4 |
-| `$8D00` | `$100` | hv | solid |  | fill (100%) |  | 3 | 1 | Kraid 31,4 |
-| `$8128` | `$128` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 20,5 |
-| `$8122` | `$122` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 0,6 |
-| `$8102` | `$102` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 0,9 |
-| `$892E` | `$12E` | v | solid |  | fill (100%) |  | 3 | 1 | Kraid 1,27 |
-| `$850C` | `$10C` | h | solid |  | fill (100%) |  | 3 | 1 | Kraid 6,29 |
-| `$8144` | `$144` | - | solid |  | fill (100%) |  | 2 | 1 | Kraid 20,4 |
-| `$8527` | `$127` | h | solid |  | fill (50%) | ceiling 50% | 2 | 1 | Kraid 23,6 |
-| `$8502` | `$102` | h | solid |  | fill (100%) |  | 2 | 1 | Kraid 31,14 |
-| `$8522` | `$122` | h | solid |  | fill (100%) |  | 2 | 1 | Kraid 31,15 |
-| `$8900` | `$100` | v | solid |  | fill (100%) |  | 1 | 1 | Kraid 0,4 |
-| `$8544` | `$144` | h | solid |  | fill (100%) |  | 1 | 1 | Kraid 23,4 |
-| `$8142` | `$142` | - | solid |  | fill (100%) |  | 1 | 1 | Kraid 22,5 |
-| `$8141` | `$141` | - | solid |  | fill (100%) |  | 1 | 1 | Kraid 20,6 |
-| `$8945` | `$145` | v | solid |  | fill (100%) |  | 1 | 1 | Kraid 0,27 |
-| `$852E` | `$12E` | h | solid |  | fill (100%) |  | 1 | 1 | Kraid 30,27 |
-| `$8D45` | `$145` | hv | solid |  | fill (100%) |  | 1 | 1 | Kraid 31,27 |
-| `$810B` | `$10B` | - | solid |  | fill (100%) |  | 1 | 1 | Kraid 5,29 |
-| `$850B` | `$10B` | h | solid |  | fill (100%) |  | 1 | 1 | Kraid 26,29 |
-| `$8140` | `$140` | - | solid |  | ceiling (85%) | fill 14% | 7 | 1 | Kraid 21,6 |
-| `$852B` | `$12B` | h | solid |  | ceiling (100%) |  | 7 | 1 | Kraid 10,8 |
-| `$812B` | `$12B` | - | solid |  | ceiling (100%) |  | 2 | 1 | Kraid 7,8 |
-| `$8540` | `$140` | h | solid |  | ceiling (100%) |  | 1 | 1 | Kraid 5,8 |
-| `$8501` | `$101` | h | solid |  | wall facing left (66%) | fill 33% | 6 | 1 | Kraid 30,5 |
-| `$8521` | `$121` | h | solid |  | wall facing left (75%) | fill 25% | 4 | 1 | Kraid 30,8 |
-| `$8503` | `$103` | h | solid |  | wall facing left (100%) |  | 2 | 1 | Kraid 30,14 |
-| `$8523` | `$123` | h | solid |  | wall facing left (100%) |  | 2 | 1 | Kraid 30,15 |
-| `$8103` | `$103` | - | solid |  | wall facing right (100%) |  | 3 | 1 | Kraid 1,9 |
-| `$8121` | `$121` | - | solid |  | wall facing right (100%) |  | 3 | 1 | Kraid 1,12 |
-| `$0112` | `$112` | - | air |  | decoration under ceiling (100%) |  | 12 | 1 | Kraid 4,9 |
-| `$0113` | `$113` | - | air |  | decoration under ceiling (100%) |  | 12 | 1 | Kraid 5,9 |
-| `$011D` | `$11D` | - | air |  | decoration under ceiling (100%) |  | 2 | 1 | Kraid 3,9 |
-| `$0111` | `$111` | - | air |  | decoration (86%) | decoration on ground 7%, decoration under ceiling 6% | 115 | 1 | Kraid 3,11 |
-| `$0110` | `$110` | - | air |  | decoration (86%) | decoration on ground 7%, decoration under ceiling 6% | 115 | 1 | Kraid 4,11 |
-| `$0131` | `$131` | - | air |  | decoration (100%) |  | 84 | 1 | Kraid 3,12 |
-| `$0130` | `$130` | - | air |  | decoration (100%) |  | 84 | 1 | Kraid 4,12 |
-| `$0132` | `$132` | - | air |  | decoration (100%) |  | 12 | 1 | Kraid 4,10 |
-| `$0133` | `$133` | - | air |  | decoration (100%) |  | 12 | 1 | Kraid 5,10 |
-| `$011C` | `$11C` | - | air |  | decoration (55%) | decoration under ceiling 22%, decoration on ground 22% | 9 | 1 | Kraid 2,9 |
-| `$051C` | `$11C` | h | air |  | decoration (77%) | decoration under ceiling 11%, decoration on ground 11% | 9 | 1 | Kraid 29,9 |
-| `$053C` | `$13C` | h | air |  | decoration (100%) |  | 8 | 1 | Kraid 29,10 |
-| `$013C` | `$13C` | - | air |  | decoration (100%) |  | 7 | 1 | Kraid 2,10 |
-| `$013D` | `$13D` | - | air |  | decoration (100%) |  | 2 | 1 | Kraid 3,10 |
-| `$9440` | `$040` | h | door |  | door (100%) |  | 1 | 1 | Kraid 0,22 |
-| `$9040` | `$040` | - | door |  | door (100%) |  | 1 | 1 | Kraid 31,22 |
-| `$9460` | `$060` | h | door |  | door (100%) |  | 1 | 1 | Kraid 0,23 |
-| `$9060` | `$060` | - | door |  | door (100%) |  | 1 | 1 | Kraid 31,23 |
-| `$9C60` | `$060` | hv | door |  | door (100%) |  | 1 | 1 | Kraid 0,24 |
-| `$9860` | `$060` | v | door |  | door (100%) |  | 1 | 1 | Kraid 31,24 |
-| `$9C40` | `$040` | hv | door |  | door (100%) |  | 1 | 1 | Kraid 0,25 |
-| `$9840` | `$040` | v | door |  | door (100%) |  | 1 | 1 | Kraid 31,25 |
-| `$D4CE` | `$0CE` | h | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 1,23 |
-| `$D0CE` | `$0CE` | - | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 30,23 |
-| `$DCCE` | `$0CE` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 1,24 |
-| `$D8CE` | `$0CE` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 30,24 |
-| `$DCAE` | `$0AE` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 1,25 |
-| `$D8AE` | `$0AE` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 30,25 |
-| `$2160` | `$160` | - | spike air |  | spike air, tip (90%) | spike air, ground, right end 9% | 11 | 1 | Kraid 5,27 |
-| `$2161` | `$161` | - | spike air |  | spike air, tip (90%) | spike air, ground, left end 9% | 11 | 1 | Kraid 6,27 |
-| `$C0AE` | `$0AE` | - | shootable block |  | shootable block, wall facing left (100%) |  | 1 | 1 | Kraid 30,22 |
-| `$C4AE` | `$0AE` | h | shootable block |  | shootable block, wall facing right (100%) |  | 1 | 1 | Kraid 1,22 |
+| Block | Tile | Flip | Type | BTS | Role (share) | Other roles | Uses | Rooms | Example | Above | Below | Left | Right |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `$8109` | `$109` | - | solid |  | ground (50%) | thin ledge 46%, tip 3% | 30 | 1 | Kraid 2,18 | `$2160` `$0111` | `$0111` `$0110` | `$8109` `$8509` | `$8109` `$8509` |
+| `$8509` | `$109` | h | solid |  | ground (100%) |  | 7 | 1 | Kraid 10,28 | `$2161` | `$8129` `$8529` | `$8109` | `$8109` `$812E` |
+| `$810F` | `$10F` | - | solid |  | ground (66%) | ground, right end 16%, ground, left end 16% | 6 | 1 | Kraid 2,26 | `$0111` `$0110` | `$890E` | `$810F` `$812E` | `$810F` `$0111` |
+| `$8044` | `$044` | - | solid |  | fill (100%) |  | 99 | 1 | Kraid 0,0 | `$8044` `$8142` | `$8044` `$8105` | `$8044` `$8107` | `$8044` `$8507` |
+| `$8145` | `$145` | - | solid |  | fill (100%) |  | 65 | 1 | Kraid 0,29 | `$8145` `$810E` | `$8145` `$810E` | `$8145` `$810E` | `$8145` `$810E` |
+| `$810D` | `$10D` | - | solid |  | fill (100%) |  | 22 | 1 | Kraid 7,6 | `$810D` `$8D29` | `$810D` `$8140` | `$810D` `$810C` | `$810D` `$810C` |
+| `$890E` | `$10E` | v | solid |  | fill (83%) | wall facing right 8%, wall facing left 8% | 12 | 1 | Kraid 2,27 | `$810F` `$890E` | `$8145` `$892E` | `$890E` `$892E` | `$890E` `$892E` |
+| `$8125` | `$125` | - | solid |  | fill (81%) | ceiling 9%, wall facing right 9% | 11 | 1 | Kraid 4,4 | `$8105` `$8505` | `$8106` `$8D29` | `$8124` `$8125` | `$8126` `$8125` |
+| `$8105` | `$105` | - | solid |  | fill (100%) |  | 10 | 1 | Kraid 1,3 | `$8044` `$8124` | `$8125` `$8123` | `$8104` `$8105` | `$8106` `$8105` |
+| `$8505` | `$105` | h | solid |  | fill (100%) |  | 10 | 1 | Kraid 25,3 | `$8044` `$8525` | `$8525` `$8125` | `$8504` `$8506` | `$8504` `$8505` |
+| `$8525` | `$125` | h | solid |  | fill (55%) | ceiling 33%, wall facing left 11% | 9 | 1 | Kraid 27,4 | `$8505` `$8501` | `$8505` `$0112` | `$8526` `$8524` | `$8524` `$8D01` |
+| `$810C` | `$10C` | - | solid |  | fill (100%) |  | 9 | 1 | Kraid 21,5 | `$810D` `$8929` | `$8140` `$810D` | `$810D` `$8529` | `$810D` `$8142` |
+| `$810E` | `$10E` | - | solid |  | fill (100%) |  | 9 | 1 | Kraid 2,29 | `$8145` `$890E` | `$8145` | `$8145` | `$8145` `$810B` |
+| `$8529` | `$129` | h | solid |  | fill (100%) |  | 9 | 1 | Kraid 7,29 | `$8109` `$8509` | `$8145` | `$8129` `$850C` | `$8129` `$810C` |
+| `$8504` | `$104` | h | solid |  | fill (100%) |  | 8 | 1 | Kraid 26,3 | `$8044` `$8526` | `$8524` `$8526` | `$8505` | `$8505` `$8506` |
+| `$8124` | `$124` | - | solid |  | fill (100%) |  | 8 | 1 | Kraid 2,4 | `$8104` `$8101` | `$8D29` `$8101` | `$8126` `$8123` | `$8125` `$8100` |
+| `$8106` | `$106` | - | solid |  | fill (100%) |  | 7 | 1 | Kraid 5,3 | `$8044` `$8125` | `$8126` `$8127` | `$8105` `$8106` | `$8104` `$8107` |
+| `$8100` | `$100` | - | solid |  | fill (100%) |  | 7 | 1 | Kraid 3,4 | `$8122` `$8105` | `$8120` `$8122` | `$8124` | `$8101` `$8125` |
+| `$8524` | `$124` | h | solid |  | fill (57%) | ceiling 42% | 7 | 1 | Kraid 28,4 | `$8504` `$8500` | `$8504` `$0113` | `$8525` | `$8525` `$8526` |
+| `$8101` | `$101` | - | solid |  | fill (57%) | wall facing right 42% | 7 | 1 | Kraid 1,5 | `$8123` `$8124` | `$8121` `$8124` | `$8100` `$8101` | `$013C` `$8101` |
+| `$8D29` | `$129` | hv | solid |  | fill (100%) |  | 7 | 1 | Kraid 7,5 | `$8125` `$8126` | `$810D` | `$8929` `$892A` | `$8929` `$892A` |
+| `$8104` | `$104` | - | solid |  | fill (100%) |  | 6 | 1 | Kraid 0,3 | `$8044` | `$8124` `$8900` | `$8106` `$8105` | `$8105` |
+| `$8126` | `$126` | - | solid |  | fill (83%) | ceiling 16% | 6 | 1 | Kraid 5,4 | `$8106` | `$8107` `$8D29` | `$8125` | `$8124` `$8127` |
+| `$8500` | `$100` | h | solid |  | fill (100%) |  | 6 | 1 | Kraid 31,5 | `$8D00` `$8520` | `$8520` `$8D00` | `$8501` |  |
+| `$812E` | `$12E` | - | solid |  | fill (100%) |  | 6 | 1 | Kraid 0,26 | `$890E` `$9C40` | `$8945` `$892E` | `$812E` `$810F` | `$812E` `$810F` |
+| `$8129` | `$129` | - | solid |  | fill (100%) |  | 6 | 1 | Kraid 10,29 | `$8509` `$8109` | `$8145` | `$8529` `$850C` | `$8529` |
+| `$8526` | `$126` | h | solid |  | fill (60%) | ceiling 40% | 5 | 1 | Kraid 24,4 | `$8506` `$8504` | `$8504` `$8506` | `$8527` `$8544` | `$8525` `$8125` |
+| `$8120` | `$120` | - | solid |  | fill (100%) |  | 5 | 1 | Kraid 3,5 | `$8100` | `$8102` `$8125` | `$8101` | `$8121` `$8106` |
+| `$8506` | `$106` | h | solid |  | fill (100%) |  | 4 | 1 | Kraid 24,3 | `$8044` `$8526` | `$8526` | `$8507` `$8504` | `$8505` |
+| `$8123` | `$123` | - | solid |  | fill (50%) | wall facing right 50% | 4 | 1 | Kraid 1,4 | `$8103` `$8105` | `$8101` | `$8122` `$8900` | `$8124` `$013C` |
+| `$8929` | `$129` | v | solid |  | fill (100%) |  | 4 | 1 | Kraid 21,4 | `$8125` `$8044` | `$810C` `$810D` | `$8D29` `$8144` | `$8D29` `$892A` |
+| `$892A` | `$12A` | v | solid |  | fill (100%) |  | 4 | 1 | Kraid 22,4 | `$8125` `$8044` | `$810D` `$8142` | `$8D29` `$8929` | `$8D29` `$8544` |
+| `$8520` | `$120` | h | solid |  | fill (100%) |  | 4 | 1 | Kraid 31,8 | `$8500` | `$8500` `$8D00` | `$8521` |  |
+| `$8107` | `$107` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 20,3 | `$8126` `$8044` | `$8127` `$8144` | `$8106` | `$8044` `$8144` |
+| `$8507` | `$107` | h | solid |  | fill (100%) |  | 3 | 1 | Kraid 23,3 | `$8044` `$8544` | `$8527` `$8544` | `$8044` `$8142` | `$8506` |
+| `$8127` | `$127` | - | solid |  | fill (66%) | ceiling 33% | 3 | 1 | Kraid 19,4 | `$8107` `$8106` | `$8D29` `$8128` | `$8126` | `$8144` `$8128` |
+| `$8D01` | `$101` | hv | solid |  | fill (66%) | wall facing left 33% | 3 | 1 | Kraid 30,4 | `$8505` `$8501` | `$8501` | `$8525` `$051C` | `$8D00` |
+| `$8D00` | `$100` | hv | solid |  | fill (100%) |  | 3 | 1 | Kraid 31,4 | `$8504` `$8500` | `$8500` | `$8D01` |  |
+| `$8128` | `$128` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 20,5 | `$8144` `$8127` | `$8141` `$810D` | `$8D29` `$8127` | `$810D` `$810C` |
+| `$8122` | `$122` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 0,6 | `$8102` `$8100` | `$8100` |  | `$8123` |
+| `$8102` | `$102` | - | solid |  | fill (100%) |  | 3 | 1 | Kraid 0,9 | `$8120` | `$8122` `$8100` |  | `$8103` |
+| `$892E` | `$12E` | v | solid |  | fill (100%) |  | 3 | 1 | Kraid 1,27 | `$890E` `$812E` | `$890E` `$810E` | `$890E` `$8945` | `$890E` |
+| `$850C` | `$10C` | h | solid |  | fill (100%) |  | 3 | 1 | Kraid 6,29 | `$8109` `$8509` | `$8145` | `$810B` `$810C` | `$8129` `$8529` |
+| `$8144` | `$144` | - | solid |  | fill (100%) |  | 2 | 1 | Kraid 20,4 | `$8107` `$8124` | `$8128` | `$8127` `$8107` | `$8929` `$8D29` |
+| `$8527` | `$127` | h | solid |  | fill (50%) | ceiling 50% | 2 | 1 | Kraid 23,6 | `$8507` | `$8505` `$0112` | `$8044` `$8140` | `$8526` |
+| `$8502` | `$102` | h | solid |  | fill (100%) |  | 2 | 1 | Kraid 31,14 | `$8520` `$8522` | `$8522` | `$8503` |  |
+| `$8522` | `$122` | h | solid |  | fill (100%) |  | 2 | 1 | Kraid 31,15 | `$8502` | `$8502` `$8500` | `$8523` |  |
+| `$8900` | `$100` | v | solid |  | fill (100%) |  | 1 | 1 | Kraid 0,4 | `$8104` | `$8100` |  | `$8123` |
+| `$8544` | `$144` | h | solid |  | fill (100%) |  | 1 | 1 | Kraid 23,4 | `$8507` | `$8507` | `$892A` | `$8526` |
+| `$8142` | `$142` | - | solid |  | fill (100%) |  | 1 | 1 | Kraid 22,5 | `$892A` | `$8044` | `$810C` | `$8507` |
+| `$8141` | `$141` | - | solid |  | fill (100%) |  | 1 | 1 | Kraid 20,6 | `$8128` | `$810C` | `$810D` | `$8140` |
+| `$8945` | `$145` | v | solid |  | fill (100%) |  | 1 | 1 | Kraid 0,27 | `$812E` | `$890E` |  | `$892E` |
+| `$852E` | `$12E` | h | solid |  | fill (100%) |  | 1 | 1 | Kraid 30,27 | `$812E` | `$890E` | `$890E` | `$8D45` |
+| `$8D45` | `$145` | hv | solid |  | fill (100%) |  | 1 | 1 | Kraid 31,27 | `$812E` | `$890E` | `$852E` |  |
+| `$810B` | `$10B` | - | solid |  | fill (100%) |  | 1 | 1 | Kraid 5,29 | `$8109` | `$810E` | `$810E` | `$850C` |
+| `$850B` | `$10B` | h | solid |  | fill (100%) |  | 1 | 1 | Kraid 26,29 | `$8509` | `$8145` | `$8529` | `$8145` |
+| `$8140` | `$140` | - | solid |  | ceiling (85%) | fill 14% | 7 | 1 | Kraid 21,6 | `$810D` `$810C` | `$0113` `$0112` | `$852B` `$8141` | `$852B` `$8044` |
+| `$852B` | `$12B` | h | solid |  | ceiling (100%) |  | 7 | 1 | Kraid 10,8 | `$810D` `$810C` | `$0112` `$0113` | `$8140` `$852B` | `$8140` `$852B` |
+| `$812B` | `$12B` | - | solid |  | ceiling (100%) |  | 2 | 1 | Kraid 7,8 | `$810D` `$810C` | `$0113` `$011D` | `$8140` `$812B` | `$812B` `$8140` |
+| `$8540` | `$140` | h | solid |  | ceiling (100%) |  | 1 | 1 | Kraid 5,8 | `$8128` | `$0113` | `$8127` | `$8140` |
+| `$8501` | `$101` | h | solid |  | wall facing left (66%) | fill 33% | 6 | 1 | Kraid 30,5 | `$8D01` `$8521` | `$8521` `$8D01` | `$053C` `$8505` | `$8500` |
+| `$8521` | `$121` | h | solid |  | wall facing left (75%) | fill 25% | 4 | 1 | Kraid 30,8 | `$8501` | `$8501` `$8D01` | `$051C` `$8524` | `$8520` |
+| `$8503` | `$103` | h | solid |  | wall facing left (100%) |  | 2 | 1 | Kraid 30,14 | `$8521` `$8523` | `$8523` | `$053C` | `$8502` |
+| `$8523` | `$123` | h | solid |  | wall facing left (100%) |  | 2 | 1 | Kraid 30,15 | `$8503` | `$8503` `$8501` | `$051C` | `$8522` |
+| `$8103` | `$103` | - | solid |  | wall facing right (100%) |  | 3 | 1 | Kraid 1,9 | `$8121` `$8124` | `$8123` `$8101` | `$8102` | `$011C` `$013C` |
+| `$8121` | `$121` | - | solid |  | wall facing right (100%) |  | 3 | 1 | Kraid 1,12 | `$8101` | `$8103` `$8101` | `$8120` | `$011C` `$013C` |
+| `$0112` | `$112` | - | air |  | decoration under ceiling (100%) |  | 12 | 1 | Kraid 4,9 | `$852B` `$8140` | `$0132` | `$0113` `$011D` | `$0113` |
+| `$0113` | `$113` | - | air |  | decoration under ceiling (100%) |  | 12 | 1 | Kraid 5,9 | `$8140` `$852B` | `$0133` | `$0112` | `$0112` `$011D` |
+| `$011D` | `$11D` | - | air |  | decoration under ceiling (100%) |  | 2 | 1 | Kraid 3,9 | `$8126` `$812B` | `$013D` | `$011C` `$0113` | `$0112` |
+| `$0111` | `$111` | - | air |  | decoration (86%) | decoration on ground 7%, decoration under ceiling 6% | 115 | 1 | Kraid 3,11 | `$0131` `$0111` | `$0131` `$0111` | `$0110` `$011C` | `$0110` |
+| `$0110` | `$110` | - | air |  | decoration (86%) | decoration on ground 7%, decoration under ceiling 6% | 115 | 1 | Kraid 4,11 | `$0130` `$0110` | `$0130` `$0110` | `$0111` | `$0111` `$051C` |
+| `$0131` | `$131` | - | air |  | decoration (100%) |  | 84 | 1 | Kraid 3,12 | `$0111` | `$0111` | `$0130` `$013C` | `$0130` |
+| `$0130` | `$130` | - | air |  | decoration (100%) |  | 84 | 1 | Kraid 4,12 | `$0110` | `$0110` | `$0131` | `$0131` `$053C` |
+| `$0132` | `$132` | - | air |  | decoration (100%) |  | 12 | 1 | Kraid 4,10 | `$0112` | `$0111` `$0110` | `$0133` `$013D` | `$0133` |
+| `$0133` | `$133` | - | air |  | decoration (100%) |  | 12 | 1 | Kraid 5,10 | `$0113` | `$0110` `$0111` | `$0132` | `$0132` `$013D` |
+| `$011C` | `$11C` | - | air |  | decoration (55%) | decoration under ceiling 22%, decoration on ground 22% | 9 | 1 | Kraid 2,9 | `$013C` `$8125` | `$013C` `$8109` | `$8103` `$8121` | `$0111` `$011D` |
+| `$051C` | `$11C` | h | air |  | decoration (77%) | decoration under ceiling 11%, decoration on ground 11% | 9 | 1 | Kraid 29,9 | `$053C` `$8524` | `$053C` `$810F` | `$0110` `$0113` | `$8521` `$8523` |
+| `$053C` | `$13C` | h | air |  | decoration (100%) |  | 8 | 1 | Kraid 29,10 | `$051C` | `$051C` | `$0130` `$0133` | `$8501` `$8503` |
+| `$013C` | `$13C` | - | air |  | decoration (100%) |  | 7 | 1 | Kraid 2,10 | `$011C` | `$011C` | `$8101` `$8123` | `$0131` `$013D` |
+| `$013D` | `$13D` | - | air |  | decoration (100%) |  | 2 | 1 | Kraid 3,10 | `$011D` | `$0111` `$0110` | `$013C` `$0133` | `$0132` |
+| `$9440` | `$040` | h | door |  | door (100%) |  | 1 | 1 | Kraid 0,22 | `$8124` | `$9460` |  | `$C4AE` |
+| `$9040` | `$040` | - | door |  | door (100%) |  | 1 | 1 | Kraid 31,22 | `$8524` | `$9060` | `$C0AE` |  |
+| `$9460` | `$060` | h | door |  | door (100%) |  | 1 | 1 | Kraid 0,23 | `$9440` | `$9C60` |  | `$D4CE` |
+| `$9060` | `$060` | - | door |  | door (100%) |  | 1 | 1 | Kraid 31,23 | `$9040` | `$9860` | `$D0CE` |  |
+| `$9C60` | `$060` | hv | door |  | door (100%) |  | 1 | 1 | Kraid 0,24 | `$9460` | `$9C40` |  | `$DCCE` |
+| `$9860` | `$060` | v | door |  | door (100%) |  | 1 | 1 | Kraid 31,24 | `$9060` | `$9840` | `$D8CE` |  |
+| `$9C40` | `$040` | hv | door |  | door (100%) |  | 1 | 1 | Kraid 0,25 | `$9C60` | `$812E` |  | `$DCAE` |
+| `$9840` | `$040` | v | door |  | door (100%) |  | 1 | 1 | Kraid 31,25 | `$9860` | `$812E` | `$D8AE` |  |
+| `$D4CE` | `$0CE` | h | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 1,23 | `$C4AE` | `$DCCE` | `$9460` | `$011C` |
+| `$D0CE` | `$0CE` | - | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 30,23 | `$C0AE` | `$D8CE` | `$051C` | `$9060` |
+| `$DCCE` | `$0CE` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 1,24 | `$D4CE` | `$DCAE` | `$9C60` | `$013C` |
+| `$D8CE` | `$0CE` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 30,24 | `$D0CE` | `$D8AE` | `$053C` | `$9860` |
+| `$DCAE` | `$0AE` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 1,25 | `$DCCE` | `$812E` | `$9C40` | `$011C` |
+| `$D8AE` | `$0AE` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Kraid 30,25 | `$D8CE` | `$812E` | `$051C` | `$9840` |
+| `$2160` | `$160` | - | spike air |  | spike air, tip (90%) | spike air, ground, right end 9% | 11 | 1 | Kraid 5,27 | `$0111` | `$8109` | `$2161` `$890E` | `$2161` |
+| `$2161` | `$161` | - | spike air |  | spike air, tip (90%) | spike air, ground, left end 9% | 11 | 1 | Kraid 6,27 | `$0110` | `$8509` `$8109` | `$2160` | `$2160` `$890E` |
+| `$C0AE` | `$0AE` | - | shootable block |  | shootable block, wall facing left (100%) |  | 1 | 1 | Kraid 30,22 | `$8525` | `$D0CE` | `$053C` | `$9040` |
+| `$C4AE` | `$0AE` | h | shootable block |  | shootable block, wall facing right (100%) |  | 1 | 1 | Kraid 1,22 | `$8125` | `$D4CE` | `$9440` | `$013C` |

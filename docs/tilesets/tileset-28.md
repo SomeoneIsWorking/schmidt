@@ -24,206 +24,210 @@ types (spike, shootable, bomb, grapple, crumble) are listed after these, in the 
 Slope BTS: the low 5 bits are the shape, bit 6 flips it left-right, bit 7 upside down (a
 ceiling). Its block's tile flips match its BTS flips.
 
+Above, below, left, right: the two blocks most often on that side of it in vanilla. Build a
+join from them: under the first block of a ground slope (`$110E` right of `$810F`) Crateria
+puts `$8114`, not plain fill.
+
 ## Blocks
 
-| Block | Tile | Flip | Type | BTS | Role (share) | Other roles | Uses | Rooms | Example |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `$810D` | `$10D` | - | solid |  | ground (100%) |  | 5 | 1 | Draygon 4,29 |
-| `$810E` | `$10E` | - | solid |  | ground (100%) |  | 5 | 1 | Draygon 5,29 |
-| `$810C` | `$10C` | - | solid |  | ground (100%) |  | 4 | 1 | Draygon 11,29 |
-| `$8929` | `$129` | v | solid |  | ground (100%) |  | 3 | 1 | Draygon 27,10 |
-| `$814B` | `$14B` | - | solid |  | ground (100%) |  | 3 | 1 | Draygon 6,29 |
-| `$856E` | `$16E` | h | solid |  | ground (100%) |  | 2 | 1 | Draygon 26,10 |
-| `$8D29` | `$129` | hv | solid |  | ground (50%) | fill 50% | 2 | 1 | Draygon 28,27 |
-| `$810B` | `$10B` | - | solid |  | ground (100%) |  | 2 | 1 | Draygon 10,29 |
-| `$816E` | `$16E` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 2,26 |
-| `$814C` | `$14C` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 7,29 |
-| `$814D` | `$14D` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 8,29 |
-| `$814E` | `$14E` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 9,29 |
-| `$856F` | `$16F` | h | solid |  | ground, left end (50%) | wall facing left 50% | 4 | 1 | Draygon 25,10 |
-| `$8081` | `$081` | - | solid |  | fill (100%) |  | 84 | 1 | Draygon 0,0 |
-| `$814A` | `$14A` | - | solid |  | fill (100%) |  | 44 | 1 | Draygon 4,30 |
-| `$811C` | `$11C` | - | solid |  | fill (100%) |  | 10 | 1 | Draygon 8,2 |
-| `$8109` | `$109` | - | solid |  | fill (100%) |  | 7 | 1 | Draygon 5,2 |
-| `$858D` | `$18D` | h | solid |  | fill (100%) |  | 5 | 1 | Draygon 0,7 |
-| `$818D` | `$18D` | - | solid |  | fill (100%) |  | 5 | 1 | Draygon 31,13 |
-| `$898C` | `$18C` | v | solid |  | fill (100%) |  | 4 | 1 | Draygon 30,10 |
-| `$8195` | `$195` | - | solid |  | fill (100%) |  | 3 | 1 | Draygon 1,8 |
-| `$8D8D` | `$18D` | hv | solid |  | fill (100%) |  | 3 | 1 | Draygon 0,9 |
-| `$858C` | `$18C` | h | solid |  | fill (100%) |  | 3 | 1 | Draygon 1,9 |
-| `$898D` | `$18D` | v | solid |  | fill (100%) |  | 3 | 1 | Draygon 31,10 |
-| `$8909` | `$109` | v | solid |  | fill (100%) |  | 3 | 1 | Draygon 27,11 |
-| `$818C` | `$18C` | - | solid |  | fill (100%) |  | 3 | 1 | Draygon 30,13 |
-| `$8569` | `$169` | h | solid |  | fill (100%) |  | 3 | 1 | Draygon 2,29 |
-| `$8568` | `$168` | h | solid |  | fill (100%) |  | 3 | 1 | Draygon 3,29 |
-| `$810A` | `$10A` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 6,2 |
-| `$8108` | `$108` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 7,2 |
-| `$811A` | `$11A` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 10,2 |
-| `$811B` | `$11B` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 11,2 |
-| `$8D8C` | `$18C` | hv | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,7 |
-| `$8502` | `$102` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,10 |
-| `$8501` | `$101` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,10 |
-| `$8522` | `$122` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,11 |
-| `$8521` | `$121` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,11 |
-| `$858E` | `$18E` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 26,11 |
-| `$896C` | `$16C` | v | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,11 |
-| `$896D` | `$16D` | v | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,11 |
-| `$8542` | `$142` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,12 |
-| `$8541` | `$141` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,12 |
-| `$8562` | `$162` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,13 |
-| `$81C1` | `$1C1` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,13 |
-| `$8101` | `$101` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,14 |
-| `$8102` | `$102` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,14 |
-| `$8121` | `$121` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,15 |
-| `$8122` | `$122` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,15 |
-| `$8141` | `$141` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,16 |
-| `$8142` | `$142` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,16 |
-| `$8161` | `$161` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,17 |
-| `$8162` | `$162` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,17 |
-| `$8D09` | `$109` | hv | solid |  | fill (100%) |  | 2 | 1 | Draygon 28,28 |
-| `$8168` | `$168` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 26,30 |
-| `$8169` | `$169` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 27,30 |
-| `$8507` | `$107` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,2 |
-| `$8506` | `$106` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,2 |
-| `$8505` | `$105` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,2 |
-| `$8504` | `$104` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 3,2 |
-| `$8503` | `$103` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 4,2 |
-| `$8103` | `$103` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 27,2 |
-| `$8104` | `$104` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 28,2 |
-| `$8105` | `$105` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 29,2 |
-| `$8106` | `$106` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,2 |
-| `$8107` | `$107` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,2 |
-| `$8527` | `$127` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,3 |
-| `$8526` | `$126` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,3 |
-| `$8525` | `$125` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,3 |
-| `$8524` | `$124` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 3,3 |
-| `$8523` | `$123` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 4,3 |
-| `$8126` | `$126` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,3 |
-| `$8127` | `$127` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,3 |
-| `$8547` | `$147` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,4 |
-| `$8546` | `$146` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,4 |
-| `$8545` | `$145` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,4 |
-| `$8544` | `$144` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 3,4 |
-| `$8147` | `$147` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,4 |
-| `$8567` | `$167` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,5 |
-| `$8566` | `$166` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,5 |
-| `$8565` | `$165` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,5 |
-| `$8167` | `$167` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,5 |
-| `$8587` | `$187` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,6 |
-| `$8586` | `$186` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,6 |
-| `$8D8E` | `$18E` | hv | solid |  | fill (100%) |  | 1 | 1 | Draygon 26,12 |
-| `$816C` | `$16C` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,12 |
-| `$816D` | `$16D` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,12 |
-| `$8595` | `$195` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,25 |
-| `$8D6D` | `$16D` | hv | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,27 |
-| `$8D6C` | `$16C` | hv | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,27 |
-| `$818E` | `$18E` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,27 |
-| `$8549` | `$149` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,28 |
-| `$8148` | `$148` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 26,29 |
-| `$8149` | `$149` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 27,29 |
-| `$813C` | `$13C` | - | solid |  | ceiling (100%) |  | 10 | 1 | Draygon 8,3 |
-| `$8129` | `$129` | - | solid |  | ceiling (85%) | fill 14% | 7 | 1 | Draygon 5,3 |
-| `$812A` | `$12A` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 6,3 |
-| `$8128` | `$128` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 7,3 |
-| `$813A` | `$13A` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 10,3 |
-| `$813B` | `$13B` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 11,3 |
-| `$8123` | `$123` | - | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 27,3 |
-| `$8124` | `$124` | - | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 28,3 |
-| `$8125` | `$125` | - | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 29,3 |
-| `$8D6E` | `$16E` | hv | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 26,13 |
-| `$8543` | `$143` | h | solid |  | ceiling, right end (100%) |  | 1 | 1 | Draygon 4,4 |
-| `$8D99` | `$199` | hv | solid |  | ceiling, right end (100%) |  | 1 | 1 | Draygon 3,5 |
-| `$8D6F` | `$16F` | hv | solid |  | wall facing left (66%) | ceiling, left end 33% | 3 | 1 | Draygon 25,13 |
-| `$8996` | `$196` | v | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 25,11 |
-| `$8100` | `$100` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,14 |
-| `$8114` | `$114` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,15 |
-| `$8134` | `$134` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,16 |
-| `$8160` | `$160` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,17 |
-| `$8146` | `$146` | - | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 30,4 |
-| `$8166` | `$166` | - | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 30,5 |
-| `$8994` | `$194` | v | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 29,25 |
-| `$8194` | `$194` | - | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 26,28 |
-| `$896F` | `$16F` | v | solid |  | wall facing right (66%) | ceiling, right end 33% | 3 | 1 | Draygon 2,9 |
-| `$816F` | `$16F` | - | solid |  | wall facing right (50%) | ground, right end 50% | 2 | 1 | Draygon 2,7 |
-| `$8500` | `$100` | h | solid |  | wall facing right (100%) |  | 2 | 1 | Draygon 2,10 |
-| `$81C0` | `$1C0` | - | solid |  | wall facing right (100%) |  | 2 | 1 | Draygon 2,13 |
-| `$8D96` | `$196` | hv | solid |  | wall facing right (100%) |  | 2 | 1 | Draygon 2,14 |
-| `$8585` | `$185` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,6 |
-| `$8D94` | `$194` | hv | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,8 |
-| `$8580` | `$180` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,11 |
-| `$85A0` | `$1A0` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,12 |
-| `$8514` | `$114` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,18 |
-| `$8534` | `$134` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,19 |
-| `$8594` | `$194` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 3,27 |
-| `$8548` | `$148` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 3,28 |
-| `$012B` | `$12B` | - | air |  | decoration on ground (100%) |  | 4 | 1 | Draygon 6,28 |
-| `$05AC` | `$1AC` | h | air |  | decoration on ground (100%) |  | 3 | 1 | Draygon 2,25 |
-| `$016A` | `$16A` | - | air |  | decoration on ground (100%) |  | 3 | 1 | Draygon 27,26 |
-| `$01CF` | `$1CF` | - | air |  | decoration on ground (100%) |  | 3 | 1 | Draygon 28,26 |
-| `$01AD` | `$1AD` | - | air |  | decoration on ground (100%) |  | 2 | 1 | Draygon 25,9 |
-| `$0D52` | `$152` | hv | air |  | decoration on ground (100%) |  | 2 | 1 | Draygon 5,28 |
-| `$01CE` | `$1CE` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 26,9 |
-| `$05CF` | `$1CF` | h | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 27,9 |
-| `$01AC` | `$1AC` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 29,9 |
-| `$012C` | `$12C` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 7,28 |
-| `$012D` | `$12D` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 8,28 |
-| `$012E` | `$12E` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 9,28 |
-| `$05CE` | `$1CE` | h | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 13,28 |
-| `$01D0` | `$1D0` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 16,28 |
-| `$0177` | `$177` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 19,28 |
-| `$05AF` | `$1AF` | h | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 21,28 |
-| `$0192` | `$192` | - | air |  | decoration under ceiling (61%) | decoration 38% | 13 | 1 | Draygon 6,4 |
-| `$015A` | `$15A` | - | air |  | decoration under ceiling (100%) |  | 2 | 1 | Draygon 10,4 |
-| `$015B` | `$15B` | - | air |  | decoration under ceiling (100%) |  | 2 | 1 | Draygon 11,4 |
-| `$0152` | `$152` | - | air |  | decoration under ceiling (100%) |  | 1 | 1 | Draygon 28,4 |
-| `$0D98` | `$198` | hv | air |  | decoration under ceiling (100%) |  | 1 | 1 | Draygon 4,5 |
-| `$0D79` | `$179` | hv | air |  | decoration under ceiling (100%) |  | 1 | 1 | Draygon 3,6 |
-| `$0117` | `$117` | - | air |  | decoration (81%) | decoration under ceiling 18% | 11 | 1 | Draygon 16,4 |
-| `$0118` | `$118` | - | air |  | decoration (80%) | decoration under ceiling 20% | 10 | 1 | Draygon 17,4 |
-| `$0137` | `$137` | - | air |  | decoration (100%) |  | 8 | 1 | Draygon 16,5 |
-| `$0138` | `$138` | - | air |  | decoration (100%) |  | 8 | 1 | Draygon 17,5 |
-| `$0172` | `$172` | - | air |  | decoration (71%) | decoration under ceiling 28% | 7 | 1 | Draygon 5,4 |
-| `$0156` | `$156` | - | air |  | decoration (100%) |  | 6 | 1 | Draygon 21,11 |
-| `$0174` | `$174` | - | air |  | decoration (83%) | decoration on ground 16% | 6 | 1 | Draygon 22,11 |
-| `$0154` | `$154` | - | air |  | decoration (100%) |  | 6 | 1 | Draygon 21,12 |
-| `$0574` | `$174` | h | air |  | decoration (100%) |  | 5 | 1 | Draygon 24,11 |
-| `$0119` | `$119` | - | air |  | decoration (75%) | decoration under ceiling 25% | 4 | 1 | Draygon 29,4 |
-| `$0551` | `$151` | h | air |  | decoration (100%) |  | 4 | 1 | Draygon 8,13 |
-| `$0151` | `$151` | - | air |  | decoration (100%) |  | 3 | 1 | Draygon 23,11 |
-| `$0D58` | `$158` | hv | air |  | decoration (66%) | decoration on ground 33% | 3 | 1 | Draygon 11,13 |
-| `$0958` | `$158` | v | air |  | decoration (100%) |  | 2 | 1 | Draygon 18,13 |
-| `$0576` | `$176` | h | air |  | decoration (100%) |  | 2 | 1 | Draygon 9,14 |
-| `$0113` | `$113` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 28,15 |
-| `$0133` | `$133` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 28,16 |
-| `$0193` | `$193` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 20,26 |
-| `$0158` | `$158` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 4,27 |
-| `$0571` | `$171` | h | air |  | decoration (100%) |  | 2 | 1 | Draygon 5,27 |
-| `$05AE` | `$1AE` | h | air |  | decoration (50%) | decoration on ground 50% | 2 | 1 | Draygon 13,27 |
-| `$0971` | `$171` | v | air |  | decoration (100%) |  | 1 | 1 | Draygon 28,5 |
-| `$0191` | `$191` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 29,5 |
-| `$01AE` | `$1AE` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 26,8 |
-| `$0175` | `$175` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 24,12 |
-| `$0572` | `$172` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 24,13 |
-| `$0176` | `$176` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 19,14 |
-| `$0575` | `$175` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 3,15 |
-| `$0513` | `$113` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 3,18 |
-| `$0533` | `$133` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 3,19 |
-| `$0171` | `$171` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 19,26 |
-| `$0953` | `$153` | v | air |  | decoration (100%) |  | 1 | 1 | Draygon 19,27 |
-| `$9040` | `$040` | - | door |  | door (100%) |  | 1 | 1 | Draygon 31,6 |
-| `$9060` | `$060` | - | door |  | door (100%) |  | 1 | 1 | Draygon 31,7 |
-| `$9860` | `$060` | v | door |  | door (100%) |  | 1 | 1 | Draygon 31,8 |
-| `$9840` | `$040` | v | door |  | door (100%) |  | 1 | 1 | Draygon 31,9 |
-| `$9440` | `$040` | h | door |  | door (100%) |  | 1 | 1 | Draygon 0,22 |
-| `$9460` | `$060` | h | door |  | door (100%) |  | 1 | 1 | Draygon 0,23 |
-| `$9C60` | `$060` | hv | door |  | door (100%) |  | 1 | 1 | Draygon 0,24 |
-| `$9C40` | `$040` | hv | door |  | door (100%) |  | 1 | 1 | Draygon 0,25 |
-| `$D02C` | `$02C` | - | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 30,7 |
-| `$D82C` | `$02C` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 30,8 |
-| `$D80C` | `$00C` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 30,9 |
-| `$D42C` | `$02C` | h | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 1,23 |
-| `$DC2C` | `$02C` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 1,24 |
-| `$DC0C` | `$00C` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 1,25 |
-| `$00FF` | `$0FF` | - | air |  | air (100%) |  | 477 | 1 | Draygon 7,4 |
-| `$C00C` | `$00C` | - | shootable block |  | shootable block, wall facing left (100%) |  | 1 | 1 | Draygon 30,6 |
-| `$C40C` | `$00C` | h | shootable block |  | shootable block, wall facing right (100%) |  | 1 | 1 | Draygon 1,22 |
+| Block | Tile | Flip | Type | BTS | Role (share) | Other roles | Uses | Rooms | Example | Above | Below | Left | Right |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `$810D` | `$10D` | - | solid |  | ground (100%) |  | 5 | 1 | Draygon 4,29 | `$01CF` `$05AC` | `$814A` | `$810C` `$8568` | `$810E` |
+| `$810E` | `$10E` | - | solid |  | ground (100%) |  | 5 | 1 | Draygon 5,29 | `$0D52` `$05CE` | `$814A` | `$810D` | `$814B` `$810B` |
+| `$810C` | `$10C` | - | solid |  | ground (100%) |  | 4 | 1 | Draygon 11,29 | `$0D58` `$012B` | `$814A` | `$810B` `$814B` | `$810D` |
+| `$8929` | `$129` | v | solid |  | ground (100%) |  | 3 | 1 | Draygon 27,10 | `$05CF` `$01AD` | `$8909` | `$8929` `$856E` | `$8929` `$898C` |
+| `$814B` | `$14B` | - | solid |  | ground (100%) |  | 3 | 1 | Draygon 6,29 | `$012B` | `$814A` | `$810E` | `$810C` `$814C` |
+| `$856E` | `$16E` | h | solid |  | ground (100%) |  | 2 | 1 | Draygon 26,10 | `$01CE` `$016A` | `$858E` | `$856F` | `$8929` `$8D29` |
+| `$8D29` | `$129` | hv | solid |  | ground (50%) | fill 50% | 2 | 1 | Draygon 28,27 | `$01CF` `$8D6F` | `$8D09` | `$856E` `$8D29` | `$8D29` `$898C` |
+| `$810B` | `$10B` | - | solid |  | ground (100%) |  | 2 | 1 | Draygon 10,29 | `$0174` `$016A` | `$814A` | `$814E` `$810E` | `$810C` |
+| `$816E` | `$16E` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 2,26 | `$05AC` | `$818E` | `$8D8C` | `$816F` |
+| `$814C` | `$14C` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 7,29 | `$012C` | `$814A` | `$814B` | `$814D` |
+| `$814D` | `$14D` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 8,29 | `$012D` | `$814A` | `$814C` | `$814E` |
+| `$814E` | `$14E` | - | solid |  | ground (100%) |  | 1 | 1 | Draygon 9,29 | `$012E` | `$814A` | `$814D` | `$810B` |
+| `$856F` | `$16F` | h | solid |  | ground, left end (50%) | wall facing left 50% | 4 | 1 | Draygon 25,10 | `$8160` `$01AD` | `$8996` `$8D6F` | `$00FF` | `$856E` `$898C` |
+| `$8081` | `$081` | - | solid |  | fill (100%) |  | 84 | 1 | Draygon 0,0 | `$8081` `$8D09` | `$8081` `$811C` | `$8081` `$8169` | `$8081` `$8569` |
+| `$814A` | `$14A` | - | solid |  | fill (100%) |  | 44 | 1 | Draygon 4,30 | `$814A` `$810D` | `$814A` | `$814A` `$8568` | `$814A` `$8168` |
+| `$811C` | `$11C` | - | solid |  | fill (100%) |  | 10 | 1 | Draygon 8,2 | `$8081` | `$813C` | `$811C` `$811B` | `$811C` `$811A` |
+| `$8109` | `$109` | - | solid |  | fill (100%) |  | 7 | 1 | Draygon 5,2 | `$8081` `$8909` | `$8129` | `$8109` `$8503` | `$8109` `$810A` |
+| `$858D` | `$18D` | h | solid |  | fill (100%) |  | 5 | 1 | Draygon 0,7 | `$858D` `$8562` | `$858D` `$8D8D` |  | `$8195` `$8D8C` |
+| `$818D` | `$18D` | - | solid |  | fill (100%) |  | 5 | 1 | Draygon 31,13 | `$8162` `$818D` | `$8102` `$818D` | `$818C` `$898C` |  |
+| `$898C` | `$18C` | v | solid |  | fill (100%) |  | 4 | 1 | Draygon 30,10 | `$8161` `$D80C` | `$896C` `$818C` | `$856F` `$8929` | `$898D` `$818D` |
+| `$8195` | `$195` | - | solid |  | fill (100%) |  | 3 | 1 | Draygon 1,8 | `$8D8C` `$81C1` | `$858C` `$8195` | `$858D` | `$8D96` `$8D94` |
+| `$8D8D` | `$18D` | hv | solid |  | fill (100%) |  | 3 | 1 | Draygon 0,9 | `$858D` `$9C40` | `$8502` `$8D6D` |  | `$858C` `$8D8C` |
+| `$858C` | `$18C` | h | solid |  | fill (100%) |  | 3 | 1 | Draygon 1,9 | `$8195` `$81C1` | `$8501` `$C40C` | `$8D8D` `$858D` | `$896F` |
+| `$898D` | `$18D` | v | solid |  | fill (100%) |  | 3 | 1 | Draygon 31,10 | `$9840` `$818D` | `$896D` `$898D` | `$898C` `$818C` |  |
+| `$8909` | `$109` | v | solid |  | fill (100%) |  | 3 | 1 | Draygon 27,11 | `$8929` | `$8109` | `$8909` `$858E` | `$8909` `$896C` |
+| `$818C` | `$18C` | - | solid |  | fill (100%) |  | 3 | 1 | Draygon 30,13 | `$816C` `$898C` | `$8101` `$898C` | `$8D6F` `$8129` | `$818D` `$898D` |
+| `$8569` | `$169` | h | solid |  | fill (100%) |  | 3 | 1 | Draygon 2,29 | `$8569` `$8549` | `$8569` | `$8081` | `$8568` |
+| `$8568` | `$168` | h | solid |  | fill (100%) |  | 3 | 1 | Draygon 3,29 | `$8568` `$8548` | `$8568` | `$8569` | `$814A` `$810D` |
+| `$810A` | `$10A` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 6,2 | `$8081` | `$812A` | `$8109` | `$8108` |
+| `$8108` | `$108` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 7,2 | `$8081` | `$8128` | `$810A` | `$811C` `$8109` |
+| `$811A` | `$11A` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 10,2 | `$8081` | `$813A` | `$811C` | `$811B` |
+| `$811B` | `$11B` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 11,2 | `$8081` | `$813B` | `$811A` | `$811C` |
+| `$8D8C` | `$18C` | hv | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,7 | `$8586` `$DC0C` | `$8195` `$8D6C` | `$858D` `$8D8D` | `$816F` `$816E` |
+| `$8502` | `$102` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,10 | `$8D8D` | `$8522` |  | `$8501` |
+| `$8501` | `$101` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,10 | `$858C` | `$8521` | `$8502` | `$8500` |
+| `$8522` | `$122` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,11 | `$8502` | `$8542` |  | `$8521` |
+| `$8521` | `$121` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,11 | `$8501` | `$8541` | `$8522` | `$8580` `$8514` |
+| `$858E` | `$18E` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 26,11 | `$856E` | `$8D8E` `$8149` | `$8996` `$8194` | `$8909` `$8D09` |
+| `$896C` | `$16C` | v | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,11 | `$898C` | `$816C` `$8081` | `$8909` `$8D09` | `$896D` |
+| `$896D` | `$16D` | v | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,11 | `$898D` | `$816D` `$8081` | `$896C` |  |
+| `$8542` | `$142` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,12 | `$8522` | `$8562` |  | `$8541` |
+| `$8541` | `$141` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,12 | `$8521` | `$81C1` | `$8542` | `$85A0` `$8534` |
+| `$8562` | `$162` | h | solid |  | fill (100%) |  | 2 | 1 | Draygon 0,13 | `$8542` | `$858D` |  | `$81C1` |
+| `$81C1` | `$1C1` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 1,13 | `$8541` | `$8195` `$858C` | `$8562` | `$81C0` |
+| `$8101` | `$101` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,14 | `$818C` | `$8121` | `$8100` | `$8102` |
+| `$8102` | `$102` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,14 | `$818D` | `$8122` | `$8101` |  |
+| `$8121` | `$121` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,15 | `$8101` | `$8141` | `$8114` | `$8122` |
+| `$8122` | `$122` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,15 | `$8102` | `$8142` | `$8121` |  |
+| `$8141` | `$141` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,16 | `$8121` | `$8161` | `$8134` | `$8142` |
+| `$8142` | `$142` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,16 | `$8122` | `$8162` | `$8141` |  |
+| `$8161` | `$161` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 30,17 | `$8141` | `$898C` | `$8160` | `$8162` |
+| `$8162` | `$162` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 31,17 | `$8142` | `$818D` | `$8161` |  |
+| `$8D09` | `$109` | hv | solid |  | fill (100%) |  | 2 | 1 | Draygon 28,28 | `$8D29` | `$8081` | `$858E` `$8D09` | `$8D09` `$896C` |
+| `$8168` | `$168` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 26,30 | `$8148` `$8168` | `$8168` | `$814A` | `$8169` |
+| `$8169` | `$169` | - | solid |  | fill (100%) |  | 2 | 1 | Draygon 27,30 | `$8149` `$8169` | `$8169` | `$8168` | `$8081` |
+| `$8507` | `$107` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,2 | `$8081` | `$8527` |  | `$8506` |
+| `$8506` | `$106` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,2 | `$8081` | `$8526` | `$8507` | `$8505` |
+| `$8505` | `$105` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,2 | `$8081` | `$8525` | `$8506` | `$8504` |
+| `$8504` | `$104` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 3,2 | `$8081` | `$8524` | `$8505` | `$8503` |
+| `$8503` | `$103` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 4,2 | `$8081` | `$8523` | `$8504` | `$8109` |
+| `$8103` | `$103` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 27,2 | `$8081` | `$8123` | `$811C` | `$8104` |
+| `$8104` | `$104` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 28,2 | `$8081` | `$8124` | `$8103` | `$8105` |
+| `$8105` | `$105` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 29,2 | `$8081` | `$8125` | `$8104` | `$8106` |
+| `$8106` | `$106` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,2 | `$8081` | `$8126` | `$8105` | `$8107` |
+| `$8107` | `$107` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,2 | `$8081` | `$8127` | `$8106` |  |
+| `$8527` | `$127` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,3 | `$8507` | `$8547` |  | `$8526` |
+| `$8526` | `$126` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,3 | `$8506` | `$8546` | `$8527` | `$8525` |
+| `$8525` | `$125` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,3 | `$8505` | `$8545` | `$8526` | `$8524` |
+| `$8524` | `$124` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 3,3 | `$8504` | `$8544` | `$8525` | `$8523` |
+| `$8523` | `$123` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 4,3 | `$8503` | `$8543` | `$8524` | `$8129` |
+| `$8126` | `$126` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,3 | `$8106` | `$8146` | `$8125` | `$8127` |
+| `$8127` | `$127` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,3 | `$8107` | `$8147` | `$8126` |  |
+| `$8547` | `$147` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,4 | `$8527` | `$8567` |  | `$8546` |
+| `$8546` | `$146` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,4 | `$8526` | `$8566` | `$8547` | `$8545` |
+| `$8545` | `$145` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,4 | `$8525` | `$8565` | `$8546` | `$8544` |
+| `$8544` | `$144` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 3,4 | `$8524` | `$8D99` | `$8545` | `$8543` |
+| `$8147` | `$147` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,4 | `$8127` | `$8167` | `$8146` |  |
+| `$8567` | `$167` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,5 | `$8547` | `$8587` |  | `$8566` |
+| `$8566` | `$166` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,5 | `$8546` | `$8586` | `$8567` | `$8565` |
+| `$8565` | `$165` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,5 | `$8545` | `$8585` | `$8566` | `$8D99` |
+| `$8167` | `$167` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,5 | `$8147` | `$9040` | `$8166` |  |
+| `$8587` | `$187` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,6 | `$8567` | `$858D` |  | `$8586` |
+| `$8586` | `$186` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,6 | `$8566` | `$8D8C` | `$8587` | `$8585` |
+| `$8D8E` | `$18E` | hv | solid |  | fill (100%) |  | 1 | 1 | Draygon 26,12 | `$858E` | `$8D6E` | `$8996` | `$8109` |
+| `$816C` | `$16C` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,12 | `$896C` | `$818C` | `$8109` | `$816D` |
+| `$816D` | `$16D` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 31,12 | `$896D` | `$818D` | `$816C` |  |
+| `$8595` | `$195` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 30,25 | `$898C` | `$818C` | `$8994` | `$818D` |
+| `$8D6D` | `$16D` | hv | solid |  | fill (100%) |  | 1 | 1 | Draygon 0,27 | `$8D8D` | `$8081` |  | `$8D6C` |
+| `$8D6C` | `$16C` | hv | solid |  | fill (100%) |  | 1 | 1 | Draygon 1,27 | `$8D8C` | `$8081` | `$8D6D` | `$818E` |
+| `$818E` | `$18E` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,27 | `$816E` | `$8549` | `$8D6C` | `$8594` |
+| `$8549` | `$149` | h | solid |  | fill (100%) |  | 1 | 1 | Draygon 2,28 | `$818E` | `$8569` | `$8081` | `$8548` |
+| `$8148` | `$148` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 26,29 | `$8194` | `$8168` | `$810E` | `$8149` |
+| `$8149` | `$149` | - | solid |  | fill (100%) |  | 1 | 1 | Draygon 27,29 | `$858E` | `$8169` | `$8148` | `$8081` |
+| `$813C` | `$13C` | - | solid |  | ceiling (100%) |  | 10 | 1 | Draygon 8,3 | `$811C` | `$00FF` `$0192` | `$813C` `$813B` | `$813C` `$813A` |
+| `$8129` | `$129` | - | solid |  | ceiling (85%) | fill 14% | 7 | 1 | Draygon 5,3 | `$8109` | `$0192` `$0172` | `$8129` `$8523` | `$8129` `$812A` |
+| `$812A` | `$12A` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 6,3 | `$810A` | `$0192` `$0118` | `$8129` | `$8128` |
+| `$8128` | `$128` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 7,3 | `$8108` | `$00FF` `$0192` | `$812A` | `$813C` `$8129` |
+| `$813A` | `$13A` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 10,3 | `$811A` | `$015A` | `$813C` | `$813B` |
+| `$813B` | `$13B` | - | solid |  | ceiling (100%) |  | 2 | 1 | Draygon 11,3 | `$811B` | `$015B` | `$813A` | `$813C` |
+| `$8123` | `$123` | - | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 27,3 | `$8103` | `$0192` | `$813C` | `$8124` |
+| `$8124` | `$124` | - | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 28,3 | `$8104` | `$0152` | `$8123` | `$8125` |
+| `$8125` | `$125` | - | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 29,3 | `$8105` | `$0119` | `$8124` | `$8126` |
+| `$8D6E` | `$16E` | hv | solid |  | ceiling (100%) |  | 1 | 1 | Draygon 26,13 | `$8D8E` | `$0192` | `$8D6F` | `$8129` |
+| `$8543` | `$143` | h | solid |  | ceiling, right end (100%) |  | 1 | 1 | Draygon 4,4 | `$8523` | `$0D98` | `$8544` | `$0172` |
+| `$8D99` | `$199` | hv | solid |  | ceiling, right end (100%) |  | 1 | 1 | Draygon 3,5 | `$8544` | `$0D79` | `$8565` | `$0D98` |
+| `$8D6F` | `$16F` | hv | solid |  | wall facing left (66%) | ceiling, left end 33% | 3 | 1 | Draygon 25,13 | `$8996` `$856F` | `$00FF` `$8100` | `$0572` `$00FF` | `$818C` `$8D6E` |
+| `$8996` | `$196` | v | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 25,11 | `$856F` `$8996` | `$8996` `$8D6F` | `$0574` `$0175` | `$858E` `$8D8E` |
+| `$8100` | `$100` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,14 | `$8129` `$8D6F` | `$8114` | `$0192` `$00FF` | `$8101` |
+| `$8114` | `$114` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,15 | `$8100` | `$8134` | `$0113` | `$8121` |
+| `$8134` | `$134` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,16 | `$8114` | `$8160` | `$0133` | `$8141` |
+| `$8160` | `$160` | - | solid |  | wall facing left (100%) |  | 2 | 1 | Draygon 29,17 | `$8134` | `$856F` | `$00FF` | `$8161` |
+| `$8146` | `$146` | - | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 30,4 | `$8126` | `$8166` | `$0119` | `$8147` |
+| `$8166` | `$166` | - | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 30,5 | `$8146` | `$C00C` | `$0191` | `$8167` |
+| `$8994` | `$194` | v | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 29,25 | `$856F` | `$8D6F` | `$00FF` | `$8595` |
+| `$8194` | `$194` | - | solid |  | wall facing left (100%) |  | 1 | 1 | Draygon 26,28 | `$856F` | `$8148` | `$05AC` | `$858E` |
+| `$896F` | `$16F` | v | solid |  | wall facing right (66%) | ceiling, right end 33% | 3 | 1 | Draygon 2,9 | `$8D94` `$8D96` | `$8500` `$00FF` | `$858C` | `$00FF` `$0192` |
+| `$816F` | `$16F` | - | solid |  | wall facing right (50%) | ground, right end 50% | 2 | 1 | Draygon 2,7 | `$8585` `$00FF` | `$8D94` `$8594` | `$8D8C` `$816E` | `$00FF` |
+| `$8500` | `$100` | h | solid |  | wall facing right (100%) |  | 2 | 1 | Draygon 2,10 | `$896F` | `$8580` `$8514` | `$8501` | `$00FF` |
+| `$81C0` | `$1C0` | - | solid |  | wall facing right (100%) |  | 2 | 1 | Draygon 2,13 | `$85A0` `$8534` | `$8D96` `$896F` | `$81C1` | `$00FF` |
+| `$8D96` | `$196` | hv | solid |  | wall facing right (100%) |  | 2 | 1 | Draygon 2,14 | `$81C0` `$8D96` | `$8D96` `$896F` | `$8195` | `$0174` `$0575` |
+| `$8585` | `$185` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,6 | `$8565` | `$816F` | `$8586` | `$0D79` |
+| `$8D94` | `$194` | hv | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,8 | `$816F` | `$896F` | `$8195` | `$00FF` |
+| `$8580` | `$180` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,11 | `$8500` | `$85A0` | `$8521` | `$00FF` |
+| `$85A0` | `$1A0` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,12 | `$8580` | `$81C0` | `$8541` | `$00FF` |
+| `$8514` | `$114` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,18 | `$8500` | `$8534` | `$8521` | `$0513` |
+| `$8534` | `$134` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 2,19 | `$8514` | `$81C0` | `$8541` | `$0533` |
+| `$8594` | `$194` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 3,27 | `$816F` | `$8548` | `$818E` | `$0158` |
+| `$8548` | `$148` | h | solid |  | wall facing right (100%) |  | 1 | 1 | Draygon 3,28 | `$8594` | `$8568` | `$8549` | `$05AC` |
+| `$012B` | `$12B` | - | air |  | decoration on ground (100%) |  | 4 | 1 | Draygon 6,28 | `$00FF` | `$814B` `$810C` | `$0D52` `$05CE` | `$012C` `$012B` |
+| `$05AC` | `$1AC` | h | air |  | decoration on ground (100%) |  | 3 | 1 | Draygon 2,25 | `$00FF` `$0158` | `$816E` `$810D` | `$DC0C` `$8548` | `$00FF` `$0D52` |
+| `$016A` | `$16A` | - | air |  | decoration on ground (100%) |  | 3 | 1 | Draygon 27,26 | `$00FF` `$0193` | `$856E` `$810B` | `$00FF` `$05AF` | `$01CF` `$0D52` |
+| `$01CF` | `$1CF` | - | air |  | decoration on ground (100%) |  | 3 | 1 | Draygon 28,26 | `$00FF` | `$810D` `$8D29` | `$016A` `$0D58` | `$8D6F` `$05CE` |
+| `$01AD` | `$1AD` | - | air |  | decoration on ground (100%) |  | 2 | 1 | Draygon 25,9 | `$00FF` | `$856F` `$8929` | `$00FF` `$05CF` | `$01CE` `$01AC` |
+| `$0D52` | `$152` | hv | air |  | decoration on ground (100%) |  | 2 | 1 | Draygon 5,28 | `$0571` | `$810E` `$810C` | `$05AC` `$016A` | `$012B` `$016A` |
+| `$01CE` | `$1CE` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 26,9 | `$01AE` | `$856E` | `$01AD` | `$05CF` |
+| `$05CF` | `$1CF` | h | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 27,9 | `$00FF` | `$8929` | `$01CE` | `$01AD` |
+| `$01AC` | `$1AC` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 29,9 | `$00FF` | `$8929` | `$01AD` | `$D80C` |
+| `$012C` | `$12C` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 7,28 | `$00FF` | `$814C` | `$012B` | `$012D` |
+| `$012D` | `$12D` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 8,28 | `$00FF` | `$814D` | `$012C` | `$012E` |
+| `$012E` | `$12E` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 9,28 | `$00FF` | `$814E` | `$012D` | `$0174` |
+| `$05CE` | `$1CE` | h | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 13,28 | `$05AE` | `$810E` | `$01CF` | `$012B` |
+| `$01D0` | `$1D0` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 16,28 | `$00FF` | `$810D` | `$012B` | `$05AE` |
+| `$0177` | `$177` | - | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 19,28 | `$0953` | `$810C` | `$012B` | `$01CF` |
+| `$05AF` | `$1AF` | h | air |  | decoration on ground (100%) |  | 1 | 1 | Draygon 21,28 | `$0158` | `$810E` | `$01CF` | `$016A` |
+| `$0192` | `$192` | - | air |  | decoration under ceiling (61%) | decoration 38% | 13 | 1 | Draygon 6,4 | `$8129` `$812A` | `$00FF` `$0113` | `$00FF` `$0192` | `$00FF` `$0192` |
+| `$015A` | `$15A` | - | air |  | decoration under ceiling (100%) |  | 2 | 1 | Draygon 10,4 | `$813A` | `$00FF` | `$00FF` | `$015B` |
+| `$015B` | `$15B` | - | air |  | decoration under ceiling (100%) |  | 2 | 1 | Draygon 11,4 | `$813B` | `$00FF` | `$015A` | `$00FF` `$0117` |
+| `$0152` | `$152` | - | air |  | decoration under ceiling (100%) |  | 1 | 1 | Draygon 28,4 | `$8124` | `$0971` | `$0192` | `$0119` |
+| `$0D98` | `$198` | hv | air |  | decoration under ceiling (100%) |  | 1 | 1 | Draygon 4,5 | `$8543` | `$00FF` | `$8D99` | `$00FF` |
+| `$0D79` | `$179` | hv | air |  | decoration under ceiling (100%) |  | 1 | 1 | Draygon 3,6 | `$8D99` | `$00FF` | `$8585` | `$00FF` |
+| `$0117` | `$117` | - | air |  | decoration (81%) | decoration under ceiling 18% | 11 | 1 | Draygon 16,4 | `$00FF` `$0118` | `$0137` `$0118` | `$00FF` `$0137` | `$0118` `$0137` |
+| `$0118` | `$118` | - | air |  | decoration (80%) | decoration under ceiling 20% | 10 | 1 | Draygon 17,4 | `$00FF` `$0117` | `$0138` `$0117` | `$0117` | `$00FF` `$0192` |
+| `$0137` | `$137` | - | air |  | decoration (100%) |  | 8 | 1 | Draygon 16,5 | `$0117` | `$00FF` `$0118` | `$00FF` `$0117` | `$0138` `$0117` |
+| `$0138` | `$138` | - | air |  | decoration (100%) |  | 8 | 1 | Draygon 17,5 | `$0118` | `$00FF` `$0118` | `$0137` `$0118` | `$00FF` |
+| `$0172` | `$172` | - | air |  | decoration (71%) | decoration under ceiling 28% | 7 | 1 | Draygon 5,4 | `$8129` `$0574` | `$00FF` | `$0192` `$00FF` | `$00FF` `$0192` |
+| `$0156` | `$156` | - | air |  | decoration (100%) |  | 6 | 1 | Draygon 21,11 | `$00FF` `$0174` | `$0154` | `$00FF` `$0154` | `$0174` `$0154` |
+| `$0174` | `$174` | - | air |  | decoration (83%) | decoration on ground 16% | 6 | 1 | Draygon 22,11 | `$00FF` `$0151` | `$0156` `$0172` | `$0156` `$8D96` | `$0151` `$0175` |
+| `$0154` | `$154` | - | air |  | decoration (100%) |  | 6 | 1 | Draygon 21,12 | `$0156` | `$00FF` `$0574` | `$0574` `$0156` | `$0156` `$0172` |
+| `$0574` | `$174` | h | air |  | decoration (100%) |  | 5 | 1 | Draygon 24,11 | `$00FF` `$0154` | `$0172` `$0175` | `$0151` `$0958` | `$0154` `$8996` |
+| `$0119` | `$119` | - | air |  | decoration (75%) | decoration under ceiling 25% | 4 | 1 | Draygon 29,4 | `$00FF` `$8125` | `$00FF` `$0191` | `$00FF` `$0152` | `$00FF` `$8146` |
+| `$0551` | `$151` | h | air |  | decoration (100%) |  | 4 | 1 | Draygon 8,13 | `$00FF` `$0151` | `$0174` `$0576` | `$0551` `$0174` | `$0551` `$0D58` |
+| `$0151` | `$151` | - | air |  | decoration (100%) |  | 3 | 1 | Draygon 23,11 | `$00FF` `$0958` | `$0174` `$0551` | `$0174` `$0958` | `$0574` `$0176` |
+| `$0D58` | `$158` | hv | air |  | decoration (66%) | decoration on ground 33% | 3 | 1 | Draygon 11,13 | `$00FF` `$0551` | `$00FF` `$810C` | `$0551` `$0576` | `$00FF` `$01CF` |
+| `$0958` | `$158` | v | air |  | decoration (100%) |  | 2 | 1 | Draygon 18,13 | `$00FF` | `$0151` `$00FF` | `$00FF` | `$0574` `$0151` |
+| `$0576` | `$176` | h | air |  | decoration (100%) |  | 2 | 1 | Draygon 9,14 | `$0551` `$0574` | `$0172` `$0192` | `$0174` `$0551` | `$0D58` `$0574` |
+| `$0113` | `$113` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 28,15 | `$0192` `$00FF` | `$0133` | `$00FF` | `$8114` |
+| `$0133` | `$133` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 28,16 | `$0113` | `$00FF` | `$00FF` | `$8134` |
+| `$0193` | `$193` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 20,26 | `$00FF` | `$00FF` `$016A` | `$0171` `$0158` | `$00FF` `$0571` |
+| `$0158` | `$158` | - | air |  | decoration (100%) |  | 2 | 1 | Draygon 4,27 | `$00FF` | `$05AC` `$05AF` | `$8594` `$00FF` | `$0571` `$0193` |
+| `$0571` | `$171` | h | air |  | decoration (100%) |  | 2 | 1 | Draygon 5,27 | `$00FF` | `$0D52` | `$0158` `$0193` | `$00FF` |
+| `$05AE` | `$1AE` | h | air |  | decoration (50%) | decoration on ground 50% | 2 | 1 | Draygon 13,27 | `$00FF` | `$05CE` `$810E` | `$00FF` `$01D0` | `$00FF` `$012B` |
+| `$0971` | `$171` | v | air |  | decoration (100%) |  | 1 | 1 | Draygon 28,5 | `$0152` | `$00FF` | `$00FF` | `$0191` |
+| `$0191` | `$191` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 29,5 | `$0119` | `$0172` | `$0971` | `$8166` |
+| `$01AE` | `$1AE` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 26,8 | `$00FF` | `$01CE` | `$00FF` | `$00FF` |
+| `$0175` | `$175` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 24,12 | `$0574` | `$0572` | `$0174` | `$8996` |
+| `$0572` | `$172` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 24,13 | `$0175` | `$00FF` | `$0172` | `$8D6F` |
+| `$0176` | `$176` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 19,14 | `$0574` | `$00FF` | `$0151` | `$0574` |
+| `$0575` | `$175` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 3,15 | `$0174` | `$0192` | `$8D96` | `$0551` |
+| `$0513` | `$113` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 3,18 | `$00FF` | `$0533` | `$8514` | `$00FF` |
+| `$0533` | `$133` | h | air |  | decoration (100%) |  | 1 | 1 | Draygon 3,19 | `$0513` | `$00FF` | `$8534` | `$00FF` |
+| `$0171` | `$171` | - | air |  | decoration (100%) |  | 1 | 1 | Draygon 19,26 | `$00FF` | `$0953` | `$00FF` | `$0193` |
+| `$0953` | `$153` | v | air |  | decoration (100%) |  | 1 | 1 | Draygon 19,27 | `$0171` | `$0177` | `$00FF` | `$00FF` |
+| `$9040` | `$040` | - | door |  | door (100%) |  | 1 | 1 | Draygon 31,6 | `$8167` | `$9060` | `$C00C` |  |
+| `$9060` | `$060` | - | door |  | door (100%) |  | 1 | 1 | Draygon 31,7 | `$9040` | `$9860` | `$D02C` |  |
+| `$9860` | `$060` | v | door |  | door (100%) |  | 1 | 1 | Draygon 31,8 | `$9060` | `$9840` | `$D82C` |  |
+| `$9840` | `$040` | v | door |  | door (100%) |  | 1 | 1 | Draygon 31,9 | `$9860` | `$898D` | `$D80C` |  |
+| `$9440` | `$040` | h | door |  | door (100%) |  | 1 | 1 | Draygon 0,22 | `$858D` | `$9460` |  | `$C40C` |
+| `$9460` | `$060` | h | door |  | door (100%) |  | 1 | 1 | Draygon 0,23 | `$9440` | `$9C60` |  | `$D42C` |
+| `$9C60` | `$060` | hv | door |  | door (100%) |  | 1 | 1 | Draygon 0,24 | `$9460` | `$9C40` |  | `$DC2C` |
+| `$9C40` | `$040` | hv | door |  | door (100%) |  | 1 | 1 | Draygon 0,25 | `$9C60` | `$8D8D` |  | `$DC0C` |
+| `$D02C` | `$02C` | - | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 30,7 | `$C00C` | `$D82C` | `$00FF` | `$9060` |
+| `$D82C` | `$02C` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 30,8 | `$D02C` | `$D80C` | `$00FF` | `$9860` |
+| `$D80C` | `$00C` | v | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 30,9 | `$D82C` | `$898C` | `$01AC` | `$9840` |
+| `$D42C` | `$02C` | h | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 1,23 | `$C40C` | `$DC2C` | `$9460` | `$00FF` |
+| `$DC2C` | `$02C` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 1,24 | `$D42C` | `$DC0C` | `$9C60` | `$00FF` |
+| `$DC0C` | `$00C` | hv | vertical extension |  | extension (100%) |  | 1 | 1 | Draygon 1,25 | `$DC2C` | `$8D8C` | `$9C40` | `$05AC` |
+| `$00FF` | `$0FF` | - | air |  | air (100%) |  | 477 | 1 | Draygon 7,4 | `$00FF` `$0192` | `$00FF` `$0117` | `$00FF` `$0138` | `$00FF` `$0137` |
+| `$C00C` | `$00C` | - | shootable block |  | shootable block, wall facing left (100%) |  | 1 | 1 | Draygon 30,6 | `$8166` | `$D02C` | `$0172` | `$9040` |
+| `$C40C` | `$00C` | h | shootable block |  | shootable block, wall facing right (100%) |  | 1 | 1 | Draygon 1,22 | `$858C` | `$D42C` | `$9440` | `$00FF` |
