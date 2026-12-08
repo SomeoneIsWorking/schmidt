@@ -1,6 +1,11 @@
 #ifndef SCHMIDT_MODS_MODERN_CONTROLS_H
 #define SCHMIDT_MODS_MODERN_CONTROLS_H
 
+#include "game/hud_layout.h"
+
+#include <map>
+#include <vector>
+
 #include "game/guest_ram.h"
 #include "host/input.h"
 
@@ -39,6 +44,8 @@ class ModernControls final {
 	std::uint16_t Buttons(const PadState &pad, const snesport::Machine &machine);
 	// what the layout holds with no button pressed (always dash), apart from the player's buttons
 	std::uint16_t Hold(const snesport::Machine &machine) const;
+	// the buttons that pick each item, for the HUD; none with the classic layout
+	std::map<guest::HudItem, std::vector<PadGlyph>> HudLabels() const;
 
   private:
 	PadLayout _layout = PadLayout::Classic;

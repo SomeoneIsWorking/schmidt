@@ -214,7 +214,9 @@ a remapped game keeps its meaning; a binding word is in the auto-joypad register
 While the right trigger is held, every chord item Samus has (missiles, or power bombs in morph
 ball, super missiles, grapple) is green on the HUD, not only the one fired
 (`ModernControls::OnHudHighlight` at `$80:9CA4`, after the game's highlighter; plan
-`docs/plans/0016-chord-hud.md`).
+`docs/plans/0016-chord-hud.md`). The overlay HUD labels each item with the buttons that pick it,
+in Xbox-style glyphs drawn here (`src/ui/pad_glyphs.*`): RT X, RT Y, B (RT B without always dash),
+Y for x-ray.
 
 Always dash holds the dash binding through gameplay (`ModernControls::Hold`, added after the
 menus' held-button suppression, which would drop a button held forever). The chord's item stays selected while RT is

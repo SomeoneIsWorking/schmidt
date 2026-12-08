@@ -34,13 +34,23 @@ class HudOverlay final {
 	void Draw(const HudLayout &layout, SDL_FRect picture, SDL_FPoint unit, HudStyle style);
 
   private:
+	// a piece as drawn this frame, for its label under its row
+	struct Placed final {
+		guest::HudItem Item;
+		float X;
+		float Width;
+	};
+
 	// the piece's drawn pixels, its empty edges trimmed; empty when it draws nothing
 	SDL_Rect Bounds(const HudPiece &piece) const;
 	// draws the bounds with their top left at game pixel x, y
 	void Piece(SDL_Rect bounds, float x, float y, SDL_FRect picture, SDL_FPoint unit);
+	// the labels of a row's pieces, centred under each, top at game pixel y
+	void Labels(const HudLayout &layout, const std::vector<Placed> &row, float y, SDL_FRect picture, SDL_FPoint unit);
 
 	SDL_Renderer *_renderer;
 	SDL_Texture *_texture = nullptr;
+	SDL_Texture *_glyphs = nullptr;
 	std::vector<std::uint32_t> _pixels;
 };
 } // namespace schmidt

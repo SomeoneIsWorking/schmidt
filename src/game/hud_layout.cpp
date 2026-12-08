@@ -49,9 +49,12 @@ HudLayout HudLayout::Read(const snesport::Machine &machine) {
 	layout.Pixels = DrawHud(machine);
 	int energyEnd = ColumnOf(label::HUDTilemap_Row1AutoReserve) + kAutoReserveColumns;
 	layout.Status.push_back(HudPiece{.Column = kEnergyColumn, .Columns = energyEnd - kEnergyColumn});
-	for (const HudIconSlot &slot : kHudIconSlots) {
+	for (std::size_t index = 0; index < kHudIconSlots.size(); index++) {
+		const HudIconSlot &slot = kHudIconSlots.at(index);
 		if (Drawn(machine, slot)) {
-			layout.Status.push_back(HudPiece{.Column = ColumnOf(slot.Row1), .Columns = slot.Columns});
+			// the slots in SelectedHUDItem's order after the beam
+			layout.Status.push_back(
+				HudPiece{.Column = ColumnOf(slot.Row1), .Columns = slot.Columns, .Item = static_cast<guest::HudItem>(index + 1)});
 		}
 	}
 	layout.Minimap = HudPiece{.Column = ColumnOf(label::HUDTilemap_Row1Minimap), .Columns = kMinimapColumns};

@@ -148,6 +148,21 @@ std::uint16_t ModernControls::Buttons(const PadState &pad, const snesport::Machi
 	return buttons;
 }
 
+std::map<HudItem, std::vector<PadGlyph>> ModernControls::HudLabels() const {
+	if (_layout != PadLayout::Modern) {
+		return {};
+	}
+	using enum PadGlyph;
+	return {
+		{HudItem::Missiles, {RightTrigger, X}},
+		// in morph ball the missile chord lays power bombs
+		{HudItem::PowerBombs, {RightTrigger, X}},
+		{HudItem::SuperMissiles, {RightTrigger, Y}},
+		{HudItem::Grapple, _alwaysDash ? std::vector{B} : std::vector{RightTrigger, B}},
+		{HudItem::Xray, {Y}},
+	};
+}
+
 std::uint16_t ModernControls::Hold(const snesport::Machine &machine) const {
 	if (_layout != PadLayout::Modern || !_alwaysDash || !guest::InMainGameplay(machine)) {
 		return 0;

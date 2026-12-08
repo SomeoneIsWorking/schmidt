@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <vector>
 
 namespace schmidt {
@@ -54,10 +55,21 @@ template <typename Bus> void HighlightHudItem(Bus &bus, guest::HudItem item, boo
 	}
 }
 
-// A run of the game's HUD tile columns, all three rows.
+// A run of the game's HUD tile columns, all three rows; an icon slot's piece names its item (the
+// energy block and the minimap are the beam's).
 struct HudPiece final {
 	int Column = 0;
 	int Columns = 0;
+	guest::HudItem Item = guest::HudItem::Beam;
+};
+
+// A gamepad button as the HUD names it, drawn in the Xbox colours.
+enum class PadGlyph : std::uint8_t {
+	A,
+	B,
+	X,
+	Y,
+	RightTrigger,
 };
 
 // What the game's HUD shows this frame: its picture, drawn from the game's HUD tilemap
@@ -75,6 +87,8 @@ struct HudLayout final {
 	std::vector<std::uint32_t> Pixels;
 	std::vector<HudPiece> Status;
 	HudPiece Minimap;
+	// the buttons that pick an item, shown under its icon; none for an item without them
+	std::map<guest::HudItem, std::vector<PadGlyph>> Labels;
 
 	static HudLayout Read(const snesport::Machine &machine);
 	// the game fills a slot only while it holds the blank tile
