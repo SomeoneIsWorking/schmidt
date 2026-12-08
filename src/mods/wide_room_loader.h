@@ -23,6 +23,12 @@ class WideRoomLoader final {
 	void Register(snesport::NativeOverrideRegistry &registry);
 
   private:
+	// an enemy initialisation's start x and y tables, indexed by Y
+	struct StartTables final {
+		std::uint32_t X;
+		std::uint32_t Y;
+	};
+
 	const WideRoomPlans &_plans;
 
 	// the plan of the room in RoomPointer, or none when it is native
@@ -35,10 +41,10 @@ class WideRoomLoader final {
 	snesport::NativeOverrideAction OnRoomWidth(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnDecompress(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnScrolls(snesport::NativeCall &call, std::uint32_t copied) const;
-	snesport::NativeOverrideAction OnBlockX(snesport::NativeCall &call) const;
+	snesport::NativeOverrideAction OnBlockX(snesport::NativeCall &call, std::uint32_t yField) const;
 	snesport::NativeOverrideAction OnEnemyX(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnHardcodedPlmX(snesport::NativeCall &call) const;
-	snesport::NativeOverrideAction OnStartTableX(snesport::NativeCall &call, std::uint32_t table) const;
+	snesport::NativeOverrideAction OnStartTableX(snesport::NativeCall &call, StartTables tables) const;
 	snesport::NativeOverrideAction OnEnemyBg2Transfer(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnScrollList(snesport::NativeCall &call, std::uint32_t done) const;
 	snesport::NativeOverrideAction OnDoorScreen(snesport::NativeCall &call) const;

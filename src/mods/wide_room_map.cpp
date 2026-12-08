@@ -2,6 +2,7 @@
 
 #include "game/guest_ram.h"
 
+#include <algorithm>
 #include <format>
 #include <string>
 
@@ -28,7 +29,8 @@ snesport::NativeOverrideAction WideRoomMap::OnScreenColumn(snesport::NativeCall 
 	}
 	snesport::CpuRegisters registers = call.Registers();
 	if (registers.A < room->Layout.NewWidth()) {
-		registers.A = static_cast<std::uint16_t>(room->Layout.MapColumn(registers.A));
+		int row = std::max<int>(static_cast<std::int16_t>(call.PeekWord(guest::label::SamusYPosition)), 0) / guest::kScreenPixels;
+		registers.A = static_cast<std::uint16_t>(room->Layout.MapColumn(registers.A, row));
 		call.SetRegisters(registers);
 	}
 	return snesport::NativeOverrideAction::RunOriginal;

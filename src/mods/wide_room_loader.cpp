@@ -34,9 +34,14 @@ std::uint32_t DirectLong(const snesport::NativeCall &call, std::uint16_t direct,
 	return call.PeekWord(address) | (std::uint32_t{call.Peek(static_cast<std::uint16_t>(address + 2))} << kBankShift);
 }
 
-// 8-bit A's block x through the block map
-void MoveBlockX(snesport::NativeCall &call, snesport::CpuRegisters registers, const WideRoomLayout &layout) {
-	int x = layout.BlockX(static_cast<int>(unsigned{registers.A} & kLowByte));
+// a table's entry at an index, in the table's bank
+std::uint32_t Indexed(std::uint32_t table, std::uint16_t index) {
+	return (table & ~std::uint32_t{0xFFFF}) | static_cast<std::uint16_t>(table + index);
+}
+
+// 8-bit A's block x on block row y through the block map
+void MoveBlockX(snesport::NativeCall &call, snesport::CpuRegisters registers, const WideRoomLayout &layout, int y) {
+	int x = layout.BlockX({.X = static_cast<int>(unsigned{registers.A} & kLowByte), .Y = y});
 	registers.A = static_cast<std::uint16_t>((unsigned{registers.A} & kHighByte) | (static_cast<unsigned>(x) & kLowByte));
 	call.SetRegisters(registers);
 }
@@ -64,8 +69,6 @@ void WideRoomLoader::Add(snesport::NativeOverrideRegistry &registry, std::uint32
 void WideRoomLoader::Register(snesport::NativeOverrideRegistry &registry) {
 	Add(registry, label::Load_Room_Header_storeWidth, "width", &WideRoomLoader::OnRoomWidth);
 	Add(registry, label::Decompression_VariableDestination, "level-data", &WideRoomLoader::OnDecompress);
-	Add(registry, label::Spawn_Room_PLM_blockX, "plm-x", &WideRoomLoader::OnBlockX);
-	Add(registry, label::CheckIfColoredDoorcapWasSpawned_SwitchDoorPLMInstruction_capX, "door-cap-x", &WideRoomLoader::OnBlockX);
 	Add(registry, label::Initialise_Enemies_storeX, "enemy-x", &WideRoomLoader::OnEnemyX);
 	Add(registry, label::Respawn_Enemy_storeX, "respawn-x", &WideRoomLoader::OnEnemyX);
 	Add(registry, label::Spawn_Hardcoded_PLM_gotX, "hardcoded-plm-x", &WideRoomLoader::OnHardcodedPlmX);
@@ -73,6 +76,24 @@ void WideRoomLoader::Register(snesport::NativeOverrideRegistry &registry) {
 	Add(registry, label::Load_Door_Header_storeDestinationX, "door-screen", &WideRoomLoader::OnDoorScreen);
 	Add(registry, label::Execute_Door_ASM_jump, "door-code", &WideRoomLoader::OnDoorCode);
 	Add(registry, label::LoadFromLoadStation_positioned, "load-station", &WideRoomLoader::OnLoadStation);
+	// a block x in 8-bit A read from an entry X points at, and the entry's y block
+	struct BlockEntry final {
+		std::uint32_t Site;
+		std::uint32_t Y;
+	};
+	for (BlockEntry entry :
+		 {BlockEntry{label::Spawn_Room_PLM_blockX, label::PLMPopulations_Y},
+		  BlockEntry{label::CheckIfColoredDoorcapWasSpawned_SwitchDoorPLMInstruction_capX, label::DoorHeaders_doorcapYBlocks}}) {
+		registry.Register(snesport::NativeOverride{
+			.GuestAddress = entry.Site,
+			.Name = std::format("wide-rooms-block-x-{:06X}", entry.Site),
+			.Scope = std::string(kScope),
+			.Handler =
+				[this, entry](snesport::NativeCall &call) {
+					return OnBlockX(call, entry.Y);
+				},
+		});
+	}
 	// each room loader's scroll copy and where it continues after it
 	struct Continued final {
 		std::uint32_t Start;
@@ -91,20 +112,23 @@ void WideRoomLoader::Register(snesport::NativeOverrideRegistry &registry) {
 				},
 		});
 	}
-	// enemy initialisations that take their start x from a table, indexed by Y
+	// enemy initialisations that take their start x and y from tables
 	struct StartTable final {
 		std::uint32_t Store;
-		std::uint32_t Table;
+		StartTables Tables;
 	};
-	for (StartTable start : {StartTable{label::InitAI_Torizo_storeX, label::TorizoInitial_XPosition},
-							 StartTable{label::InitAI_EtecoonEscape_storeX, label::InitAI_EtecoonEscape_XPosition}}) {
+	for (StartTable start :
+		 {StartTable{.Store = label::InitAI_Torizo_storeX,
+					 .Tables = {.X = label::TorizoInitial_XPosition, .Y = label::TorizoInitial_YPosition}},
+		  StartTable{.Store = label::InitAI_EtecoonEscape_storeX,
+					 .Tables = {.X = label::InitAI_EtecoonEscape_XPosition, .Y = label::InitAI_EtecoonEscape_YPosition}}}) {
 		registry.Register(snesport::NativeOverride{
 			.GuestAddress = start.Store,
 			.Name = std::format("wide-rooms-start-x-{:06X}", start.Store),
 			.Scope = std::string(kScope),
 			.Handler =
 				[this, start](snesport::NativeCall &call) {
-					return OnStartTableX(call, start.Table);
+					return OnStartTableX(call, start.Tables);
 				},
 		});
 	}
@@ -179,27 +203,28 @@ snesport::NativeOverrideAction WideRoomLoader::OnScrolls(snesport::NativeCall &c
 	return snesport::NativeOverrideAction::Handled;
 }
 
-// 8-bit A holds a block x the room's data gives: a room PLM's, or a door cap's
-snesport::NativeOverrideAction WideRoomLoader::OnBlockX(snesport::NativeCall &call) const {
+// 8-bit A holds a block x the room's data gives, a room PLM's or a door cap's, from the entry X points at
+snesport::NativeOverrideAction WideRoomLoader::OnBlockX(snesport::NativeCall &call, std::uint32_t yField) const {
 	if (const WideRoomPlan::Room *room = Current(call)) {
 		snesport::CpuRegisters registers = call.Registers();
-		MoveBlockX(call, registers, room->Layout);
+		MoveBlockX(call, registers, room->Layout, call.Peek(Indexed(yField, registers.X)));
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
 
-// A holds the population entry's pixel x, about to be stored in the enemy's slot
+// A holds the pixel x of the population entry X points at, about to be stored in the enemy's slot
 snesport::NativeOverrideAction WideRoomLoader::OnEnemyX(snesport::NativeCall &call) const {
 	if (const WideRoomPlan::Room *room = Current(call)) {
 		snesport::CpuRegisters registers = call.Registers();
-		registers.A = static_cast<std::uint16_t>(room->Layout.PixelX(static_cast<std::int16_t>(registers.A)));
+		auto y = static_cast<std::int16_t>(call.PeekWord(Indexed(label::EnemyPopulations_YPosition, registers.X)));
+		registers.A = static_cast<std::uint16_t>(room->Layout.PixelX({.X = static_cast<std::int16_t>(registers.A), .Y = y}));
 		call.SetRegisters(registers);
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
 
-// 8-bit A holds the x block a JSL to Spawn_Hardcoded_PLM carries after it; the JSL's return, the
-// byte before it, is at 6,S and its bank at 8,S
+// 8-bit A holds the x block a JSL to Spawn_Hardcoded_PLM carries after it, its y block next; the
+// JSL's return, the byte before them, is at 6,S and its bank at 8,S
 snesport::NativeOverrideAction WideRoomLoader::OnHardcodedPlmX(snesport::NativeCall &call) const {
 	const WideRoomPlan::Room *room = Current(call);
 	if (room == nullptr) {
@@ -210,17 +235,18 @@ snesport::NativeOverrideAction WideRoomLoader::OnHardcodedPlmX(snesport::NativeC
 	std::uint32_t at = (std::uint32_t{call.Peek(static_cast<std::uint16_t>(stack + kHardcodedReturnBank))} << kBankShift) |
 					   static_cast<std::uint16_t>(call.PeekWord(static_cast<std::uint16_t>(stack + kHardcodedReturn)) + 1);
 	if (room->CodePositions.contains(at)) {
-		MoveBlockX(call, registers, room->Layout);
+		MoveBlockX(call, registers, room->Layout, call.Peek(at + 1));
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }
 
-// A holds the start x read from table + Y, about to be stored in the enemy's slot
-snesport::NativeOverrideAction WideRoomLoader::OnStartTableX(snesport::NativeCall &call, std::uint32_t table) const {
+// A holds the start x read from the x table + Y, about to be stored in the enemy's slot; its y is in the y table
+snesport::NativeOverrideAction WideRoomLoader::OnStartTableX(snesport::NativeCall &call, StartTables tables) const {
 	const WideRoomPlan::Room *room = Current(call);
 	snesport::CpuRegisters registers = call.Registers();
-	if (room != nullptr && room->CodePositions.contains(table + registers.Y)) {
-		registers.A = static_cast<std::uint16_t>(room->Layout.PixelX(static_cast<std::int16_t>(registers.A)));
+	if (room != nullptr && room->CodePositions.contains(tables.X + registers.Y)) {
+		auto y = static_cast<std::int16_t>(call.PeekWord(Indexed(tables.Y, registers.Y)));
+		registers.A = static_cast<std::uint16_t>(room->Layout.PixelX({.X = static_cast<std::int16_t>(registers.A), .Y = y}));
 		call.SetRegisters(registers);
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
@@ -254,9 +280,9 @@ snesport::NativeOverrideAction WideRoomLoader::OnScrollList(snesport::NativeCall
 	return snesport::NativeOverrideAction::Handled;
 }
 
-// A holds the door's screen x times 256 in the room it leads to, now in RoomPointer: the widened
-// screen, the right half for a door in a widened screen's right wall, no further right than the
-// camera may go in a room narrower than its screens
+// A holds the door's screen x times 256 in the room it leads to, now in RoomPointer, and X the door:
+// the widened screen on the door's screen row, the right half for a door in a widened screen's right
+// wall, no further right than the camera may go on a row narrower than the room's screens
 snesport::NativeOverrideAction WideRoomLoader::OnDoorScreen(snesport::NativeCall &call) const {
 	const WideRoomPlan::Room *room = Entering(call);
 	if (room == nullptr) {
@@ -265,9 +291,10 @@ snesport::NativeOverrideAction WideRoomLoader::OnDoorScreen(snesport::NativeCall
 	snesport::CpuRegisters registers = call.Registers();
 	const WideRoomLayout &layout = room->Layout;
 	int screen = std::min<int>(registers.A >> kByteShift, layout.Width() - 1);
+	int row = call.Peek(Indexed(label::DoorHeaders_YScreen, registers.X));
 	bool rightWall = (call.PeekWord(label::DoorDirection) & kDirectionMask) == kTravelLeft;
-	int x = (layout.NewColumn(screen) + (layout.Widened(screen) && rightWall ? 1 : 0)) * guest::kScreenPixels;
-	if (std::optional<int> edge = layout.Edge()) {
+	int x = (layout.NewColumn(screen, row) + (layout.Widened(screen, row) && rightWall ? 1 : 0)) * guest::kScreenPixels;
+	if (std::optional<int> edge = layout.Edge(row)) {
 		x = std::min(x, *edge - guest::kScreenPixels);
 	}
 	registers.A = static_cast<std::uint16_t>(x);
@@ -298,8 +325,8 @@ snesport::NativeOverrideAction WideRoomLoader::OnDoorCode(snesport::NativeCall &
 }
 
 // X points at the station's entry; the camera and Samus are placed, her x at the camera + 128 +
-// the entry's offset. Samus loads at her station's new x, as far into the view as before, the
-// camera kept in the room.
+// the entry's offset. Samus loads at her station's new x on her row, as far into the view as before,
+// the camera kept in the row.
 snesport::NativeOverrideAction WideRoomLoader::OnLoadStation(snesport::NativeCall &call) const {
 	const WideRoomPlan::Room *room = Entering(call);
 	if (room == nullptr) {
@@ -307,9 +334,11 @@ snesport::NativeOverrideAction WideRoomLoader::OnLoadStation(snesport::NativeCal
 	}
 	std::uint32_t entry = (std::uint32_t{BankOf(label::LoadStationListPointers)} << kBankShift) | call.Registers().X;
 	auto offset = static_cast<std::int16_t>(call.PeekWord(entry + kStationSamusX));
-	int samusX = room->Layout.PixelX(call.PeekWord(label::SamusXPosition));
+	auto samusY = static_cast<std::int16_t>(call.PeekWord(label::SamusYPosition));
+	int samusX = room->Layout.PixelX({.X = call.PeekWord(label::SamusXPosition), .Y = samusY});
+	int row = std::max<int>(samusY, 0) / guest::kScreenPixels;
 	int cameraX = std::clamp(samusX - kStationSamusFromCamera - offset, 0,
-							 (room->Layout.ContentBlocks() * guest::kBlockPixels) - guest::kScreenPixels);
+							 (room->Layout.ContentBlocks(row) * guest::kBlockPixels) - guest::kScreenPixels);
 	call.WriteWord(label::Layer1XPosition, static_cast<std::uint16_t>(cameraX));
 	call.WriteWord(label::Layer2ScrollY + 1, static_cast<std::uint16_t>(cameraX));
 	call.WriteWord(label::SamusXPosition, static_cast<std::uint16_t>(samusX));

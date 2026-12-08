@@ -226,3 +226,9 @@ CameraClampExits = ^HandleScrollZones_(HorizontalAutoscrolling|ScrollingRight|Sc
 DoorDirection
 EarthquakeType
 EarthquakeTimer
+EnemyPopulations_YPosition
+PLMPopulations_Y
+DoorHeaders_doorcapYBlocks
+DoorHeaders_YScreen
+TorizoInitial_YPosition
+InitAI_EtecoonEscape_YPosition

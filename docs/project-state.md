@@ -29,8 +29,9 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-Plan 0015: every room vanilla and the camera and fading borders are built; the player's walk of
-them is next, then hand-made widened sections (plan 0014). The real-time walks of S001,
+Plan 0014 sections: the block map by screen row is built; the first sections (Parlor's shaft,
+Climb) and their contact sheet are next. Plan 0015's camera and fading borders are built and
+await the player's walk. The real-time walks of S001,
 S002, S014 and S015 are with the player.
 
 ## Capability details
@@ -77,8 +78,9 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 Partial (plans 0014, 0015, `docs/mods.md`): `--wide-rooms` widens only rooms with a hand-made
 design (`src/mods/wide_room_designs/`), none shipped: every room is vanilla, and a scan with it on
 equals one with it off (2026-12-08). The loader that hands a designed room to the game, the design
-format and the whole-room pictures for designing are in place. Next: camera work and fading borders
-(plan 0015), then hand-made widened rooms and sections of rooms (plan 0014).
+format, the whole-room pictures for designing and the block map by screen row that sections need
+are in place; camera work and fading borders (plan 0015) are built. Next: the first hand-made
+sections (plan 0014).
 
 ### S007
 

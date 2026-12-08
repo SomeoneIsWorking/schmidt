@@ -5,14 +5,19 @@
 #include "game/room_catalog.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <vector>
 
 namespace schmidt {
-// Where a room's screen columns go when some are widened. A widened screen becomes two screens of
-// data: its inserts repeat columns, the blocks past its right wall, when it gains less than a
-// screen, repeat that wall and are never shown. Columns right of it move one screen right.
+// Where a room's screens go when some are widened (plan 0014's sections). A widened screen becomes
+// two screens of data on its row: its inserts repeat columns, and the blocks past its right wall,
+// when it gains less than a screen, repeat that wall and are never shown. The screens right of it on
+// its row move one screen right. Every row is as wide as the widest; a row that widens fewer screens
+// ends in filler repeating its right wall, red in every scroll table so it is never shown. The map
+// from a room position to its widened one therefore depends on the screen row.
 class WideRoomLayout final {
   public:
 	// copies of one column of a screen, right after it
@@ -20,16 +25,33 @@ class WideRoomLayout final {
 		int Column = 0;
 		int Copies = 0;
 	};
+	// a position, in blocks or pixels
+	struct Point final {
+		int X = 0;
+		int Y = 0;
+	};
+	// a screen column and row of the original room
+	struct Screen final {
+		int Column = 0;
+		int Row = 0;
 
-	WideRoomLayout(const Room &room, std::vector<bool> widened, std::vector<std::vector<Insert>> inserts)
-		: _width(room.Width), _height(room.Height), _widened(std::move(widened)), _inserts(std::move(inserts)) {
-		int next = 0;
-		for (std::size_t column = 0; column < _widened.size(); column++) {
-			_start.push_back(next);
-			next += _widened[column] ? 2 : 1;
-			_contentBlocks += guest::kScreenBlocks + (_widened[column] ? Added(static_cast<int>(column)) : 0);
+		auto operator<=>(const Screen &) const = default;
+	};
+
+	WideRoomLayout(const Room &room, std::map<Screen, std::vector<Insert>> widened)
+		: _width(room.Width), _height(room.Height), _widened(std::move(widened)) {
+		for (int row = 0; row < _height; row++) {
+			int next = 0;
+			int blocks = 0;
+			for (int column = 0; column < _width; column++) {
+				_start.push_back(next);
+				next += Widened(column, row) ? 2 : 1;
+				blocks += guest::kScreenBlocks + Added(column, row);
+			}
+			_rowWidths.push_back(next);
+			_contentBlocks.push_back(blocks);
 		}
-		_newWidth = next;
+		_newWidth = std::ranges::max(_rowWidths);
 	}
 
 	int Width() const {
@@ -41,105 +63,125 @@ class WideRoomLayout final {
 	int NewWidth() const {
 		return _newWidth;
 	}
-	bool Widened(int column) const {
-		return _widened.at(static_cast<std::size_t>(column));
+	// whether a row ends in filler
+	bool Filled() const {
+		return std::ranges::any_of(_rowWidths, [this](int width) {
+			return width < _newWidth;
+		});
 	}
-	int NewColumn(int column) const {
-		return _start.at(static_cast<std::size_t>(column));
+	bool Widened(int column, int row) const {
+		return _widened.contains(Screen{.Column = column, .Row = row});
+	}
+	int NewColumn(int column, int row) const {
+		return _start.at(Index(column, row));
 	}
 	// the blocks a widened screen gains
-	int Added(int column) const {
+	int Added(int column, int row) const {
 		int added = 0;
-		for (Insert insert : Inserts(column)) {
+		for (Insert insert : Inserts(column, row)) {
 			added += insert.Copies;
 		}
 		return added;
 	}
-	// the room's width in blocks, without the blocks past a right wall
-	int ContentBlocks() const {
-		return _contentBlocks;
+	// a row's width in blocks, without the blocks past its right wall
+	int ContentBlocks(int row) const {
+		return _contentBlocks.at(static_cast<std::size_t>(Row(row)));
 	}
-	bool Padded() const {
-		return _contentBlocks < _newWidth * guest::kScreenBlocks;
-	}
-	// the room's width in pixels when it is narrower than its screens
-	std::optional<int> Edge() const {
-		return Padded() ? std::optional<int>(_contentBlocks * guest::kBlockPixels) : std::nullopt;
+	// a row's width in pixels when it is narrower than the room's screens
+	std::optional<int> Edge(int row) const {
+		int blocks = ContentBlocks(row);
+		return blocks < _newWidth * guest::kScreenBlocks ? std::optional<int>(blocks * guest::kBlockPixels) : std::nullopt;
 	}
 
-	int BlockX(int x) const {
-		int column = std::clamp(x / guest::kScreenBlocks, 0, _width - 1);
-		int local = x - column * guest::kScreenBlocks;
+	// the room's width in pixels, its widest row's, when every row is narrower than its screens
+	std::optional<int> Edge() const {
+		int widest = std::ranges::max(_contentBlocks);
+		return widest < _newWidth * guest::kScreenBlocks ? std::optional<int>(widest * guest::kBlockPixels) : std::nullopt;
+	}
+
+	// a block position's widened x
+	int BlockX(Point block) const {
+		int row = Row(block.Y / guest::kScreenBlocks);
+		int column = std::clamp(block.X / guest::kScreenBlocks, 0, _width - 1);
+		int local = block.X - column * guest::kScreenBlocks;
 		int moved = local;
-		if (Widened(column)) {
-			for (Insert insert : Inserts(column)) {
-				if (local > insert.Column) {
-					moved += insert.Copies;
-				}
+		for (Insert insert : Inserts(column, row)) {
+			if (local > insert.Column) {
+				moved += insert.Copies;
 			}
 		}
-		return NewColumn(column) * guest::kScreenBlocks + moved;
+		return NewColumn(column, row) * guest::kScreenBlocks + moved;
 	}
 
-	int PixelX(int x) const {
-		if (x < 0) {
-			return x;
+	// a pixel position's widened x
+	int PixelX(Point pixel) const {
+		if (pixel.X < 0) {
+			return pixel.X;
 		}
-		return BlockX(x / guest::kBlockPixels) * guest::kBlockPixels + x % guest::kBlockPixels;
+		return (BlockX({.X = pixel.X / guest::kBlockPixels, .Y = std::max(pixel.Y, 0) / guest::kBlockPixels}) * guest::kBlockPixels) +
+			   (pixel.X % guest::kBlockPixels);
 	}
 
-	int SourceBlockX(int x) const {
+	// the original block x a widened block's data comes from
+	int SourceBlockX(Point block) const {
+		int x = block.X;
+		int row = Row(block.Y / guest::kScreenBlocks);
 		int column = _width - 1;
-		while (NewColumn(column) * guest::kScreenBlocks > x) {
+		while (NewColumn(column, row) * guest::kScreenBlocks > x) {
 			column--;
 		}
-		int local = x - NewColumn(column) * guest::kScreenBlocks;
-		if (Widened(column)) {
-			for (Insert insert : Inserts(column)) {
-				if (local <= insert.Column) {
-					break;
-				}
-				if (local <= insert.Column + insert.Copies) {
-					return column * guest::kScreenBlocks + insert.Column;
-				}
-				local -= insert.Copies;
+		int local = x - NewColumn(column, row) * guest::kScreenBlocks;
+		for (Insert insert : Inserts(column, row)) {
+			if (local <= insert.Column) {
+				break;
 			}
-			local = std::min(local, guest::kScreenBlocks - 1);
+			if (local <= insert.Column + insert.Copies) {
+				return column * guest::kScreenBlocks + insert.Column;
+			}
+			local -= insert.Copies;
 		}
-		return column * guest::kScreenBlocks + local;
+		return column * guest::kScreenBlocks + std::min(local, guest::kScreenBlocks - 1);
 	}
 
-	// the original screen column of each new one
-	// the original screen column of a widened room's column; the map keeps the original size
-	int MapColumn(int column) const {
-		for (int original = 0; original < _width; original++) {
-			column -= Widened(original) ? 2 : 1;
-			if (column < 0) {
+	// the original screen column of a widened room's column on a row; the map keeps the original size
+	int MapColumn(int column, int row) const {
+		row = Row(row);
+		for (int original = _width - 1; original >= 0; original--) {
+			if (NewColumn(original, row) <= column) {
 				return original;
 			}
 		}
-		return _width - 1;
+		return 0;
 	}
 
 	// the new scroll indices of an original one: two for a widened screen
 	std::vector<int> ScreenIndices(int index) const {
 		int row = index / _width;
 		int column = index % _width;
-		int first = row * _newWidth + NewColumn(column);
-		return Widened(column) ? std::vector<int>{first, first + 1} : std::vector<int>{first};
+		int first = row * _newWidth + NewColumn(column, row);
+		return Widened(column, row) ? std::vector<int>{first, first + 1} : std::vector<int>{first};
 	}
 
   private:
 	int _width;
 	int _height;
-	std::vector<bool> _widened;
-	std::vector<std::vector<Insert>> _inserts;
+	std::map<Screen, std::vector<Insert>> _widened;
+	// each screen's new column, by index
 	std::vector<int> _start;
+	std::vector<int> _rowWidths;
+	std::vector<int> _contentBlocks;
 	int _newWidth = 0;
-	int _contentBlocks = 0;
 
-	const std::vector<Insert> &Inserts(int column) const {
-		return _inserts.at(static_cast<std::size_t>(column));
+	int Row(int row) const {
+		return std::clamp(row, 0, _height - 1);
+	}
+	std::size_t Index(int column, int row) const {
+		return static_cast<std::size_t>((Row(row) * _width) + std::clamp(column, 0, _width - 1));
+	}
+	const std::vector<Insert> &Inserts(int column, int row) const {
+		static const std::vector<Insert> kNone;
+		auto found = _widened.find(Screen{.Column = column, .Row = Row(row)});
+		return found == _widened.end() ? kNone : found->second;
 	}
 };
 } // namespace schmidt

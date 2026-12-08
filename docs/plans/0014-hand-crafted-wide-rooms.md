@@ -63,6 +63,13 @@ rows a section leaves narrow the added columns are unseen filler behind red scre
 camera clamp and matte keeping them hidden. `WideRoomLayout` is restructured to that map first,
 its own commit, before the first section is designed.
 
+Built, 2026-12-08: each row packs its screens from the left, a widened one taking two, and a row
+that widens fewer ends in the filler, red, at the room's right. Filler where the widened screen
+would be instead would split a corridor that crosses that column on a narrow row (Parlor's top
+corridor over the shaft). A section's designer keeps a shaft out of screen columns that move
+between its rows. Whole-column widening maps exactly as before: the old and new layouts agree on
+every query for every room size up to 8x8 and random inserts (14.3 million checks).
+
 ## Phases
 
 1. Wide rooms on or off at the fixed 16:9 amount; the amount and placement settings, menu rows and

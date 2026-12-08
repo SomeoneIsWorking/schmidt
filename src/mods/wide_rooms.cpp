@@ -43,6 +43,8 @@ inline constexpr std::uint16_t kDoorSetupCode = 10;
 inline constexpr std::uint16_t kPlmEntrySize = 6;
 inline constexpr std::uint16_t kEnemyEntrySize = 16;
 inline constexpr std::uint16_t kEnemyListEnd = 0xFFFF;
+// the scroll a preset table gives every row but the bottom one
+inline constexpr std::uint8_t kPresetScroll = 2;
 
 using guest::kScreenBlocks;
 inline constexpr std::size_t kBlocksPerScreen = std::size_t{kScreenBlocks} * kScreenBlocks;
@@ -101,15 +103,19 @@ std::size_t LayerBytes(std::span<const std::uint8_t> level) {
 	return level.size() < 2 ? 0 : std::size_t{level[0]} | (std::size_t{level[1]} << 8);
 }
 
-// The room's scroll table in one state: a pointer below $8000 fills every screen with a scrolling
-// value ($82:E7D3), so none is red.
+// The room's scroll table in one state: a pointer below $8000 makes every screen green and the bottom
+// row's the pointer + 1 ($82:E88D), so none is red.
 std::vector<std::uint8_t> ScrollTable(const LoRom &rom, const Room &room, std::uint16_t state) {
-	int screens = room.Width * room.Height;
 	std::uint16_t table = rom.Word(guest::kRoomBank, state + kStateScrolls);
-	std::vector<std::uint8_t> scrolls(static_cast<std::size_t>(screens), 1);
-	if (table >= 0x8000) {
-		for (int i = 0; i < screens; i++) {
-			scrolls[static_cast<std::size_t>(i)] = rom.Byte(guest::kRoomBank, static_cast<std::uint16_t>(table + i));
+	std::vector<std::uint8_t> scrolls;
+	for (int row = 0; row < room.Height; row++) {
+		for (int column = 0; column < room.Width; column++) {
+			int i = (row * room.Width) + column;
+			if (table >= 0x8000) {
+				scrolls.push_back(rom.Byte(guest::kRoomBank, static_cast<std::uint16_t>(table + i)));
+			} else {
+				scrolls.push_back(row + 1 < room.Height ? kPresetScroll : static_cast<std::uint8_t>(table + 1));
+			}
 		}
 	}
 	return scrolls;
@@ -157,10 +163,9 @@ class Widener final {
 	// level data a design has edited, by pointer
 	std::set<std::uint32_t> _designedLevels;
 
-	// a design's columns and inserts; a column gains at most a screen, and less only as the last
+	// a design's columns and inserts, on every row; a column gains at most a screen, and less only as the last
 	static WideRoomLayout DesignedLayout(const Room &room, const WideRoomDesign &design) {
-		std::vector<bool> widened(static_cast<std::size_t>(room.Width));
-		std::vector<std::vector<WideRoomLayout::Insert>> inserts(widened.size());
+		std::map<WideRoomLayout::Screen, std::vector<WideRoomLayout::Insert>> widened;
 		for (const auto &[screen, screenInserts] : design.Widen) {
 			int added = 0;
 			for (WideRoomLayout::Insert insert : screenInserts) {
@@ -171,10 +176,11 @@ class Widener final {
 					std::format("{}: screen column {} of {} gains {} blocks; a column gains a screen, or less as the last", design.File,
 								screen, room.Width, added));
 			}
-			widened[static_cast<std::size_t>(screen)] = true;
-			inserts[static_cast<std::size_t>(screen)] = screenInserts;
+			for (int row = 0; row < room.Height; row++) {
+				widened.emplace(WideRoomLayout::Screen{.Column = screen, .Row = row}, screenInserts);
+			}
 		}
-		return {room, std::move(widened), std::move(inserts)};
+		return {room, std::move(widened)};
 	}
 
 	std::optional<std::string> Refusal(const Room &room, const WideRoomLayout &layout) const {
@@ -349,7 +355,8 @@ class Widener final {
 			for (int row = 0; row < heightBlocks; row++) {
 				for (int column = 0; column < newWidthBlocks; column++) {
 					std::size_t source =
-						start + (static_cast<std::size_t>(row * widthBlocks + layout.SourceBlockX(column)) * bytesPerBlock);
+						start +
+						(static_cast<std::size_t>(row * widthBlocks + layout.SourceBlockX({.X = column, .Y = row})) * bytesPerBlock);
 					wide.insert(wide.end(), level.begin() + static_cast<std::ptrdiff_t>(source),
 								level.begin() + static_cast<std::ptrdiff_t>(source + bytesPerBlock));
 				}
@@ -363,10 +370,11 @@ class Widener final {
 		return wide;
 	}
 
-	// a pointer below $8000 fills the table with one value, which serves any width
+	// The widened table, filler red; the loader hands it over by the state's pointer. A pointer below
+	// $8000 fills the table by the room's size, which serves a room whose rows are all as wide.
 	void PlanScrolls(WideRoomPlan::Room &planned, const Room &room, std::uint16_t state, const WideRoomLayout &layout) const {
 		std::uint16_t table = _rom.Word(guest::kRoomBank, state + kStateScrolls);
-		if (table < 0x8000 || planned.Scrolls.contains(table)) {
+		if ((table < 0x8000 && !layout.Filled()) || planned.Scrolls.contains(table)) {
 			return;
 		}
 		std::vector<std::uint8_t> scrolls = ScrollTable(_rom, room, state);
