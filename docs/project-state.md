@@ -29,9 +29,10 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-Plan 0014 sections: the block map by screen row is built; the first sections (Parlor's shaft,
-Climb) and their contact sheet are next. Plan 0015's camera and fading borders are built and
-await the player's walk. The real-time walks of S001,
+Plan 0014: the block map by screen row and the first designs (Parlor's shaft as a section, Climb)
+are built; their contact sheet is with the player for review, then First Missile Room and the
+door, load station and escape walks of the designed rooms. Plan 0015's camera and fading borders
+are built and await the player's walk. The real-time walks of S001,
 S002, S014 and S015 are with the player.
 
 ## Capability details
@@ -76,11 +77,12 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 ### S009
 
 Partial (plans 0014, 0015, `docs/mods.md`): `--wide-rooms` widens only rooms with a hand-made
-design (`src/mods/wide_room_designs/`), none shipped: every room is vanilla, and a scan with it on
-equals one with it off (2026-12-08). The loader that hands a designed room to the game, the design
-format, the whole-room pictures for designing and the block map by screen row that sections need
-are in place; camera work and fading borders (plan 0015) are built. Next: the first hand-made
-sections (plan 0014).
+design (`src/mods/wide_room_designs/`): Parlor and Alcatraz (its shaft as a section) and Climb;
+every other room is vanilla (a scan with it on equaled one with it off before designs shipped,
+2026-12-08). The loader, the design format with sections and scrolls, the whole-room pictures for
+designing and the block map by screen row are in place; camera work and fading borders (plan
+0015) are built. Next: the player's review of the first designs, First Missile Room, and walks of
+the designed rooms' doors, load stations and escape states.
 
 ### S007
 

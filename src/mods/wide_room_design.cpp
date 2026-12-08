@@ -46,16 +46,19 @@ class LineReader final {
 
 	// decimal, or hexadecimal after $
 	int Number(std::size_t index) const {
-		std::string_view word = _words.at(index);
+		return Number(_words.at(index));
+	}
+	int Number(std::string_view word) const {
+		std::string_view digits = word;
 		int base = 10;
-		if (word.starts_with('$')) {
-			word.remove_prefix(1);
+		if (digits.starts_with('$')) {
+			digits.remove_prefix(1);
 			base = 16;
 		}
 		int value = 0;
-		auto [end, error] = std::from_chars(word.data(), word.data() + word.size(), value, base);
-		if (error != std::errc{} || end != word.data() + word.size() || value < 0) {
-			Fail(std::format("'{}' is not a number", _words.at(index)));
+		auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), value, base);
+		if (error != std::errc{} || end != digits.data() + digits.size() || value < 0) {
+			Fail(std::format("'{}' is not a number", word));
 		}
 		return value;
 	}
@@ -71,16 +74,30 @@ class LineReader final {
 	std::vector<std::string_view> _words;
 };
 
+// "<screen column>", or "<screen column>:<row>" or "<screen column>:<first row>-<last row>"
+WideRoomDesign::Widening Screens(const LineReader &line) {
+	std::string_view word = line.Word(1);
+	std::size_t colon = word.find(':');
+	WideRoomDesign::Widening widening{.Column = line.Number(word.substr(0, colon)), .First = {}, .Last = {}, .Inserts = {}};
+	if (colon != std::string_view::npos) {
+		std::string_view rows = word.substr(colon + 1);
+		std::size_t dash = rows.find('-');
+		widening.First = line.Number(rows.substr(0, dash));
+		widening.Last = dash == std::string_view::npos ? widening.First : line.Number(rows.substr(dash + 1));
+		if (*widening.Last < *widening.First) {
+			line.Fail(std::format("rows {} run backwards", rows));
+		}
+	}
+	return widening;
+}
+
 void ParseLine(WideRoomDesign &design, const LineReader &line) {
 	std::string_view command = line.Word(0);
 	if (command == "room" && line.Count() == 2) {
 		design.Header = static_cast<std::uint16_t>(line.Number(1));
 	} else if (command == "widen" && line.Count() >= 4 && line.Count() % 2 == 0) {
-		int screen = line.Number(1);
-		if (design.Widen.contains(screen)) {
-			line.Fail(std::format("screen column {} is widened twice", screen));
-		}
-		std::vector<WideRoomLayout::Insert> &inserts = design.Widen[screen];
+		WideRoomDesign::Widening &widening = design.Widen.emplace_back(Screens(line));
+		std::vector<WideRoomLayout::Insert> &inserts = widening.Inserts;
 		for (std::size_t at = 2; at < line.Count(); at += 2) {
 			WideRoomLayout::Insert insert{.Column = line.Number(at), .Copies = line.Number(at + 1)};
 			if (insert.Column >= guest::kScreenBlocks || insert.Copies == 0 ||
@@ -105,6 +122,13 @@ void ParseLine(WideRoomDesign &design, const LineReader &line) {
 													   .Height = line.Number(5),
 													   .ToX = line.Number(6),
 													   .ToY = line.Number(7)});
+	} else if (command == "scroll" && line.Count() == 5) {
+		int value = line.Number(4);
+		if (value > guest::kScrollGreen) {
+			line.Fail("a scroll is 0 (red), 1 (blue) or 2 (green)");
+		}
+		design.Scrolls.push_back(WideRoomDesign::Scroll{
+			.State = line.State(1), .X = line.Number(2), .Y = line.Number(3), .Value = static_cast<std::uint8_t>(value)});
 	} else {
 		line.Fail(std::format("cannot read '{}'", command));
 	}
@@ -114,7 +138,7 @@ void ParseLine(WideRoomDesign &design, const LineReader &line) {
 WideRoomDesign WideRoomDesign::Parse(Source source) {
 	std::string_view file = source.File;
 	std::string_view text = source.Text;
-	WideRoomDesign design{.File = std::string(file), .Header = 0, .Widen = {}, .Edits = {}};
+	WideRoomDesign design{.File = std::string(file), .Header = 0, .Widen = {}, .Edits = {}, .Scrolls = {}};
 	int number = 0;
 	while (!text.empty()) {
 		number++;
@@ -127,7 +151,7 @@ WideRoomDesign WideRoomDesign::Parse(Source source) {
 		}
 	}
 	if (design.Header == 0 || design.Widen.empty()) {
-		throw std::runtime_error(std::format("{}: a design names its room and widens a screen column", file));
+		throw std::runtime_error(std::format("{}: a design names its room and widens a screen", file));
 	}
 	return design;
 }

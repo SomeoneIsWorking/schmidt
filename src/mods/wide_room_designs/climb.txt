@@ -1,0 +1,36 @@
+# Climb ($96BA), 3x9 screens. The shaft (screen column 1, every row) is one screen wide, so a 16:9
+# view shows matte beside it; it gains a screen on every row, and the rooms off its right wall
+# (screen column 2, rows 0-1 and 7) and the corridor off its left wall (row 8) move with its walls.
+room $96BA
+
+# Column 10 is air or girder on most rows. Block x 16-26 are the shaft's columns 0-10, 27-42 the
+# copies, 43-47 its columns 11-15.
+widen 1 10 16
+# where column 10 holds a pillar piece (row 3, the top door's frame) or a platform's end, the
+# copies are air
+fill * 27 3 16 1 $00FF 0
+fill * 27 14 16 1 $00FF 0
+fill * 27 24 16 1 $00FF 0
+fill * 27 40 16 1 $00FF 0
+fill * 27 56 16 1 $00FF 0
+fill * 27 72 16 1 $00FF 0
+fill * 27 88 16 1 $00FF 0
+fill * 27 104 16 1 $00FF 0
+fill * 27 120 16 1 $00FF 0
+fill * 27 134 16 1 $00FF 0
+# a second climb in the new middle: the left half's pillars and platforms (columns 2-9) one screen
+# right, from the girder below the top door's frame (row 12) to above the bomb passage to the left
+# corridor (row 133)
+copy * 18 12 8 121 34 12
+# the platforms whose right end is column 10 (rows 24-120, every 16) get it back beside their copied
+# left end
+copy * 26 24 1 1 42 24
+copy * 26 40 1 1 42 40
+copy * 26 56 1 1 42 56
+copy * 26 72 1 1 42 72
+copy * 26 88 1 1 42 88
+copy * 26 104 1 1 42 104
+copy * 26 120 1 1 42 120
+# the platform on row 14 (columns 10-11) moves whole to the right lane
+copy * 26 14 1 1 42 14
+fill * 26 14 1 1 $00FF 0

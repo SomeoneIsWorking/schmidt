@@ -70,6 +70,13 @@ corridor over the shaft). A section's designer keeps a shaft out of screen colum
 between its rows. Whole-column widening maps exactly as before: the old and new layouts agree on
 every query for every room size up to 8x8 and random inserts (14.3 million checks).
 
+First sections, 2026-12-08 (`src/mods/wide_room_designs/`): Parlor's shaft gains a screen on rows
+2-4 and, so its second shaft stays one piece, the corridor above on rows 0-1 (a copy of its
+screen); the shaft's new middle gets three of its own ledges and a ceiling edge, and the widened
+rock above it shows green (a design's `scroll`) instead of a black box of matte. Climb gains a
+screen on every row, column 10 repeated, with the left half's pillars and platforms copied into the
+middle as a second lane. Contact sheet `scratch/sections-review.png`, sent for review.
+
 ## Phases
 
 1. Wide rooms on or off at the fixed 16:9 amount; the amount and placement settings, menu rows and
@@ -77,3 +84,4 @@ every query for every room size up to 8x8 and random inserts (14.3 million check
 2. Room designs: the file format, the loader, a design replacing a room's automatic plan, and a
    tool that renders a room's design to a picture for designing.
 3. First batch: Parlor and Alcatraz, Climb and First Missile Room, then a contact sheet for review.
+   Parlor and Climb built and sent (2026-12-08); First Missile Room next.

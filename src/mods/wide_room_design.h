@@ -13,9 +13,16 @@
 
 namespace schmidt {
 // A room's hand-made widening (plan 0014), from a text file in src/mods/wide_room_designs/; the
-// format is in docs/mods.md. It replaces the room's automatic plan: which columns each widened screen
-// column repeats, then block edits over the widened level data, in file order.
+// format is in docs/mods.md: which columns each widened screen repeats, on every row of its screen
+// column or on a range of rows (a section), then block edits over the widened level data, in file order.
 struct WideRoomDesign final {
+	// a screen column widened on its rows First to Last, every row when they are empty
+	struct Widening final {
+		int Column = 0;
+		std::optional<int> First;
+		std::optional<int> Last;
+		std::vector<WideRoomLayout::Insert> Inserts;
+	};
 	// blocks of the widened room; State: the room state's index in its state list, every state when empty
 	struct Fill final {
 		std::optional<int> State;
@@ -37,6 +44,13 @@ struct WideRoomDesign final {
 		int ToY = 0;
 	};
 	using Edit = std::variant<Fill, Copy>;
+	// a screen's scroll value in the widened room's scroll table
+	struct Scroll final {
+		std::optional<int> State;
+		int X = 0;
+		int Y = 0;
+		std::uint8_t Value = 0;
+	};
 	// a design file's name and text
 	struct Source final {
 		std::string_view File;
@@ -45,9 +59,9 @@ struct WideRoomDesign final {
 
 	std::string File;
 	std::uint16_t Header = 0;
-	// by screen column
-	std::map<int, std::vector<WideRoomLayout::Insert>> Widen;
+	std::vector<Widening> Widen;
 	std::vector<Edit> Edits;
+	std::vector<Scroll> Scrolls;
 
 	// throws std::runtime_error naming the file and line
 	static WideRoomDesign Parse(Source source);

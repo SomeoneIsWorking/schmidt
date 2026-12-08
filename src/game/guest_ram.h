@@ -23,6 +23,8 @@ inline constexpr int kScreenPixels = kScreenBlocks * kBlockPixels;
 inline constexpr std::uint16_t kAllEnergyTanks = 1499;
 // a Scrolls byte the camera never shows
 inline constexpr std::uint8_t kScrollRed = 0x00;
+// a Scrolls byte the camera shows to the screen's bottom
+inline constexpr std::uint8_t kScrollGreen = 0x02;
 
 inline constexpr std::uint8_t kStateMainGameplay = 0x08;
 inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;

@@ -223,8 +223,8 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 
 An optional mod, off unless asked for and refused with `--faithful`. The options menu's Wide
 rooms row turns it on or off, saved as `wide_rooms` (`true` or `false`); `--wide-rooms on|off`
-(`SCHMIDT_WIDE_ROOMS`) sets it for a run. Only rooms with a hand-made design are widened; every
-other room is vanilla, and while no design ships, wide rooms on plays exactly as off
+(`SCHMIDT_WIDE_ROOMS`) sets it for a run. Only rooms with a hand-made design are widened, today
+Parlor and Alcatraz and Climb; every other room is vanilla
 (`docs/plans/0003-wider-rooms.md`, `0012`, `0014-hand-crafted-wide-rooms.md`, `0015`).
 
 The machine always runs the player's ROM byte for byte. `WideRooms::Widen` (`src/mods/wide_rooms.*`)
@@ -249,24 +249,30 @@ that wall and are never shown, so only a row's last screen may gain less. Screen
 widened one on its row move one screen right. Every row is as wide as the widest; a row that
 widens fewer screens ends in filler repeating its right wall, red in every scroll table (a preset
 table, pointer below `$8000`, is then planned out: green, the bottom row the pointer + 1, as
-`$82:E88D` fills it), so it is never shown. A design that widens a screen column widens it on every row.
+`$82:E88D` fills it), so it is never shown. A design widens a screen column on every row, or on a
+range of rows: a section.
 
 **Designed rooms.** A room with a design in `src/mods/wide_room_designs/` (one `.txt` per room,
 embedded at build time by `cmake/embed_designs.cmake`, parsed at start by `WideRoomDesign`,
-`src/mods/wide_room_design.*`) is widened as the design says: its screen columns, their inserts
-and the blocks over them. None ships yet (plan 0015 first). Lines, `#` to a comment's end, numbers decimal or `$` hex:
+`src/mods/wide_room_design.*`) is widened as the design says: its screens, their inserts, the
+blocks over them and the scrolls of the widened screens. Lines, `#` to a comment's end, numbers
+decimal or `$` hex:
 
 - `room $96BA`: the room header.
-- `widen <screen column> <column> <copies> [<column> <copies>...]`: the screen column becomes two
-  screens, each listed interior column (0-15, left to right) followed by its copies. A column
-  with a screen right of it gains exactly 16 blocks; the last column 16 or fewer.
+- `widen <screen column>[:<first row>[-<last row>]] <column> <copies> [<column> <copies>...]`: the
+  screen column's screens on those rows (every row without them) each become two screens, each
+  listed interior column (0-15, left to right) followed by its copies. A screen with a screen
+  right of it gains exactly 16 blocks; the last column's 16 or fewer. A screen is widened once.
 - `fill <state> <x> <y> <width> <height> <block> <bts>`: layer 1 and BTS of a rectangle.
 - `copy <state> <from x> <from y> <width> <height> <to x> <to y>`: every plane of a rectangle,
   read before it is written.
+- `scroll <state> <screen x> <screen y> <value>`: a widened screen's scroll (0 red, 1 blue,
+  2 green) in the state's table, for a screen a 16:9 view sees that the 4:3 one never did. Scroll
+  PLMs and door code that later store into it still do.
 
 Edits run in file order on the widened level data, in blocks of the widened room. `<state>` is
 the index in the room's state list, or `*` for every state; states that share level data take
-the first one's edits. A design whose room the code checks refuse, or whose PLMs or enemies a
+the first one's edits and scrolls. A design whose room the code checks refuse, or whose PLMs or enemies a
 room left vanilla shares, stops the start with the file named. Design from the warp scan's
 `room_<n>.png` (a room drawn whole) with and without `--wide-rooms`. Adding or removing a design
 file re-embeds at the next build.
@@ -335,9 +341,12 @@ offset (`Layer1XPosition & $FF`), nothing on a boundary. The debug warp puts her
 camera's view too, so a warp taken with the camera mid-scroll lands her at the door. Floor, ceiling
 and elevator doors keep the game's rule, their x carried within the screen column.
 
-Vanilla check: with no design shipped, a warp scan with `--wide-rooms` equals one without it,
-frame and whole-room picture, room by room (rooms 0-30 at 348, 2026-12-08). The loader's door,
-elevator, load station, room code and save room checks are redone on the first designs.
+Vanilla check: before any design shipped, a warp scan with `--wide-rooms` equaled one without it,
+frame and whole-room picture, room by room (rooms 0-30 at 348, 2026-12-08); rooms without a design
+are untouched. Designs check (2026-12-08, 348): Parlor and Climb warp in and draw whole with no
+defect reported, and the Parlor drop (corridor, the cave below it, the shaft's top, the fall through
+its new middle to the floor) plays at 16:9 without side matte. Doors into and out of the designed
+rooms, load stations and the escape states are still to walk.
 
 **Enemy BG2 upload.** `LoadEnemies` (`$A0:8A1E`) resets `EnemyBG2TilemapSize` but not
 `RequestEnemyBG2TilemapTransferFlag` (`$0E1E`). A boss that draws into BG2 (Crocomire, Kraid,
