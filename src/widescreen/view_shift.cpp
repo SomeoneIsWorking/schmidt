@@ -28,11 +28,22 @@ int ViewShift::Next(const snesport::Machine &machine, int margin) {
 	}
 	if (margin == 0 || (door == guest::DoorStep::None && !guest::ShowsRoom(machine))) {
 		_shift = 0;
+		_place.reset();
 	} else if (door == guest::DoorStep::Entering) {
 		_shift = Entering(machine, margin);
+		_place.reset();
 	} else if (door != guest::DoorStep::Loading) {
-		int target = At(machine, margin, Signed(machine, label::Layer1XPosition), Signed(machine, label::Layer1YPosition));
-		_shift += std::clamp(target - _shift, -kEaseColumns, kEaseColumns);
+		// the camera this frame is drawn with, as the matte judges its columns
+		guest::Camera camera = guest::DrawnCamera(machine);
+		Place place = At(machine, margin, camera.X, camera.Y);
+		// the camera moving moves the place with it, and the shift follows exactly; only a change of
+		// span (a screen hidden or opened, a drop into a hidden column) is eased
+		if (_place && (place.SpanLeft != _place->SpanLeft || place.SpanRight != _place->SpanRight)) {
+			_easing = _shift - place.Shift;
+		}
+		_easing -= std::clamp(_easing, -kEaseColumns, kEaseColumns);
+		_shift = std::clamp(place.Shift + _easing, -margin, margin);
+		_place = place;
 	}
 	// while the new room loads, the old room's door stays where it was
 	return _shift;
@@ -47,7 +58,7 @@ int ViewShift::Entering(const snesport::Machine &machine, int margin) {
 	}
 	int toX = Signed(machine, label::DoorDestinationXPosition);
 	int toY = Signed(machine, label::DoorDestinationYPosition);
-	int target = At(machine, margin, toX, toY);
+	int target = At(machine, margin, toX, toY).Shift;
 	int whole = std::abs(toX - _entry->StartX) + std::abs(toY - _entry->StartY);
 	int left = std::min(std::abs(toX - x) + std::abs(toY - y), whole);
 	if (whole == 0) {
@@ -56,7 +67,7 @@ int ViewShift::Entering(const snesport::Machine &machine, int margin) {
 	return target + ((_entry->From - target) * left / whole);
 }
 
-int ViewShift::At(const snesport::Machine &machine, int margin, int camera, int cameraY) const {
+ViewShift::Place ViewShift::At(const snesport::Machine &machine, int margin, int camera, int cameraY) const {
 	int screens = machine.PeekWord(label::RoomWidthScrolls);
 	int rows = machine.PeekWord(label::RoomHeightScrolls);
 	int row = std::clamp((cameraY + kRowProbe) / kScreenPixels, 0, std::max(rows - 1, 0));
@@ -79,6 +90,6 @@ int ViewShift::At(const snesport::Machine &machine, int margin, int camera, int 
 	int least = spanLeft - (camera - margin);
 	int most = spanRight - (camera + kNativeColumns + margin);
 	int look = least <= most ? std::clamp(0, least, most) : (least + most) / 2;
-	return std::clamp(-look, -margin, margin);
+	return Place{.Shift = std::clamp(-look, -margin, margin), .SpanLeft = spanLeft, .SpanRight = spanRight};
 }
 } // namespace schmidt

@@ -47,7 +47,10 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
     12 frames instead of cutting; a new room (`RoomPointer`) or a screen showing no room settles at
     once. `RoomMargins::Fade` then darkens the frame by `RoomMatte::Opacity` with the same latched
     camera: each margin pixel by its screen's opacity times a 16-pixel ramp on the shown side of an
-    edge against a hidden screen or the room's end (hidden content never shows), and the game's own
+    edge against a hidden screen or the room's end whose hidden side is in the view (hidden content
+    never shows; an edge the view's own edge stops on ramps nothing, so the picture there runs to
+    the frame's edge whether margin or game columns reach it,
+    [0017](issues/0017-view-overshoots-where-camera-stops.md)), and the game's own
     columns only within 16 pixels of a view edge whose margin column beside it is matte, so the
     picture fades into the matte instead of being cut. The HUD lines and door transitions are left
     as they are. Check: Parlor and Alcatraz at 348, walking left along the corridor and dropping
@@ -100,8 +103,11 @@ the view may show is the run of screens in the camera's row of `Scrolls` (row fr
 plus `$80`, as the scroll handlers at `$80:A641`/`$80:A6BB` probe it) that are not red, grown out
 from the camera's own screens and cut at the room's width (`WideRoomBounds`). The view slides by
 up to the margin each way so neither edge passes the span; a span narrower than the view is
-centred. When that place changes (a scroll PLM hides or opens screens, Samus drops into a hidden
-column) the view eases there 2 columns a frame instead of jumping. So at a door the view ends at the door and the margin on that side moves to the other.
+centred. The view follows the camera exactly within the same span, so running at a scroll stop
+its edge stops on the span's edge (issue 0017: an ease that also chased the camera let it overshoot
+11 columns and come back). When the span changes (a scroll PLM hides or opens screens, Samus drops
+into a hidden column) the view eases there 2 columns a frame instead of jumping. The camera is the
+one the frame is drawn with (`guest::DrawnCamera`, as the matte reads it). So at a door the view ends at the door and the margin on that side moves to the other.
 Outside `guest::ShowsRoom` the shift is 0. Through a door (`guest::DoorStepOf`) the old room's
 shift holds while the new room loads, then moves to the shift at the door's destination
 (`DoorDestinationXPosition`/`YPosition`) in step with the camera's scroll there, so the door tube

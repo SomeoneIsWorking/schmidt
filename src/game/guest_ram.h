@@ -87,6 +87,23 @@ inline bool ShowsRoom(const snesport::Machine &machine) {
 	return std::ranges::find(kStatesShowingRoom, machine.Peek(label::GameState)) != kStatesShowingRoom.end();
 }
 
+// a layer 1 position, in pixels
+struct Camera final {
+	int X = 0;
+	int Y = 0;
+};
+
+// The camera the coming frame is drawn with: the scroll the NMI hands BG1 less the door offset,
+// as the game left it before the frame runs. Layer1XPosition/YPosition already hold the camera
+// after it.
+inline Camera DrawnCamera(const snesport::Machine &machine) {
+	auto signedWord = [&](std::uint32_t address) {
+		return static_cast<int>(static_cast<std::int16_t>(machine.PeekWord(address)));
+	};
+	return Camera{.X = static_cast<std::int16_t>(signedWord(label::DP_BG1XScroll) - signedWord(label::BG1XOffset)),
+				  .Y = static_cast<std::int16_t>(signedWord(label::DP_BG1YScroll) - signedWord(label::BG1YOffset))};
+}
+
 // SelectedHUDItem's values, in the order Select steps through them
 enum class HudItem : std::uint8_t {
 	Beam,

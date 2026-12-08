@@ -50,7 +50,7 @@ int RoomMatte::ScreenOpacity(int screenX, int screenY) const {
 	return _steps.at(index) * kOpaque / kFadeFrames;
 }
 
-int RoomMatte::Opacity(int x, int y) const {
+int RoomMatte::Opacity(int x, int y, const View &view) const {
 	if (x < 0 || y < 0 || x >= _width || y >= _height) {
 		return 0;
 	}
@@ -64,9 +64,15 @@ int RoomMatte::Opacity(int x, int y) const {
 	int bottomEdge = std::min((screenY + 1) * kScreenPixels, _height);
 	int right = rightEdge < _width ? ScreenOpacity(screenX + 1, screenY) : 0;
 	int below = bottomEdge < _height ? ScreenOpacity(screenX, screenY + 1) : 0;
-	opacity = opacity * Ramp({.Distance = x - (screenX * kScreenPixels), .FarSide = ScreenOpacity(screenX - 1, screenY)}) / kOpaque;
-	opacity = opacity * Ramp({.Distance = rightEdge - 1 - x, .FarSide = right}) / kOpaque;
-	opacity = opacity * Ramp({.Distance = y - (screenY * kScreenPixels), .FarSide = ScreenOpacity(screenX, screenY - 1)}) / kOpaque;
-	return opacity * Ramp({.Distance = bottomEdge - 1 - y, .FarSide = below}) / kOpaque;
+	int leftEdge = screenX * kScreenPixels;
+	int topEdge = screenY * kScreenPixels;
+	// an edge whose far side is out of the view cuts nothing on screen
+	auto ramp = [](bool seen, Edge edge) {
+		return seen ? Ramp(edge) : kOpaque;
+	};
+	opacity = opacity * ramp(leftEdge > view.Left, {.Distance = x - leftEdge, .FarSide = ScreenOpacity(screenX - 1, screenY)}) / kOpaque;
+	opacity = opacity * ramp(rightEdge < view.Right, {.Distance = rightEdge - 1 - x, .FarSide = right}) / kOpaque;
+	opacity = opacity * ramp(topEdge > view.Top, {.Distance = y - topEdge, .FarSide = ScreenOpacity(screenX, screenY - 1)}) / kOpaque;
+	return opacity * ramp(bottomEdge < view.Bottom, {.Distance = bottomEdge - 1 - y, .FarSide = below}) / kOpaque;
 }
 } // namespace schmidt

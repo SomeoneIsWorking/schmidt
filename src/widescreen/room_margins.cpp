@@ -54,11 +54,9 @@ RoomMargins::RoomMargins(const snesport::Machine &machine, const RoomMatte &matt
 }
 
 void RoomMargins::Follow() {
-	auto signedWord = [&](std::uint32_t address) {
-		return static_cast<int>(static_cast<std::int16_t>(_machine.PeekWord(address)));
-	};
-	_cameraX = static_cast<std::int16_t>(signedWord(guest::label::DP_BG1XScroll) - signedWord(guest::label::BG1XOffset));
-	_cameraY = static_cast<std::int16_t>(signedWord(guest::label::DP_BG1YScroll) - signedWord(guest::label::BG1YOffset));
+	guest::Camera camera = guest::DrawnCamera(_machine);
+	_cameraX = camera.X;
+	_cameraY = camera.Y;
 }
 
 int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
@@ -112,10 +110,14 @@ void RoomMargins::Fade(std::span<std::uint8_t> xrgb) const {
 			}
 		}
 	};
+	RoomMatte::View view{.Left = _cameraX - left,
+						 .Right = _cameraX - left + columns,
+						 .Top = _cameraY + first + kFirstLine,
+						 .Bottom = _cameraY + kVisibleLines + kFirstLine};
 	for (int line = first; line < kVisibleLines; line++) {
 		int y = _cameraY + line + kFirstLine;
 		auto opacityAt = [&](int screenX) {
-			return _matte.Opacity(_cameraX + screenX, y);
+			return _matte.Opacity(_cameraX + screenX, y, view);
 		};
 		// the game's columns darken only beside a matte margin, as its own edge would cut there
 		bool leftMatte = left > 0 && opacityAt(-1) == 0;

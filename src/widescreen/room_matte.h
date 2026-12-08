@@ -44,8 +44,18 @@ class RoomMatte final {
 		return Inside(memory, x, y) && _steps.at(ScreenIndex(memory, x, y)) > 0;
 	}
 
-	// 0 (matte) to kOpaque, the fades applied, in the room Advance() last saw
-	int Opacity(int x, int y) const;
+	// the room rectangle a frame shows, in pixels, right and bottom exclusive
+	struct View final {
+		int Left = 0;
+		int Right = 0;
+		int Top = 0;
+		int Bottom = 0;
+	};
+
+	// 0 (matte) to kOpaque, the fades applied, in the room Advance() last saw; an edge ramps only when
+	// its hidden side is in the view, so where the view's edge stops on a hidden screen's edge the
+	// picture runs to the frame's edge as the game's own columns do
+	int Opacity(int x, int y, const View &view) const;
 
   private:
 	// Scrolls holds 50 screens
