@@ -21,3 +21,6 @@ areas for those, hand crafted and remove the Npx widen thing". Plan 0014.
 
 2026-12-08: the user asked for the camera work and fading borders where the margins must not show
 the room before any hand-made widening (plan 0015); this issue is worked there, with Parlor vanilla.
+The margins beside the shaft now fade in and out and the view's edges ramp into the matte instead
+of cutting; widening the shaft itself, the user's "widen those areas", waits for its hand-made
+section (plan 0014).

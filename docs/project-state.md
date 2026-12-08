@@ -29,8 +29,8 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-Plan 0015: every room vanilla (done), then the camera and fading borders where the margins must
-not show the room; hand-made widened sections (plan 0014) after. The real-time walks of S001,
+Plan 0015: every room vanilla and the camera and fading borders are built; the player's walk of
+them is next, then hand-made widened sections (plan 0014). The real-time walks of S001,
 S002, S014 and S015 are with the player.
 
 ## Capability details
