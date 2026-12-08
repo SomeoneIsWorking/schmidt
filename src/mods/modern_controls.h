@@ -45,8 +45,12 @@ class ModernControls final {
 	bool _alwaysDash = false;
 	guest::HudItem _item = guest::HudItem::Beam;
 	guest::HudItem _chordItem = guest::HudItem::Beam;
+	// the right trigger held in gameplay: every item a chord picks shows green
+	bool _chordHeld = false;
+	bool _morphBall = false;
 
 	snesport::NativeOverrideAction OnReadButtons(snesport::NativeCall &call) const;
+	snesport::NativeOverrideAction OnHudHighlight(snesport::NativeCall &call) const;
 };
 } // namespace schmidt
 

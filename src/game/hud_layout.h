@@ -7,6 +7,7 @@
 #include <snesport/machine.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -26,6 +27,32 @@ inline constexpr std::array kHudIconSlots{
 	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1Grapple},
 	HudIconSlot{.Row1 = guest::label::HUDTilemap_Row1Xray},
 };
+
+// The palette bits ToggleHUDItemHighlight ($80:9CEA) gives an icon's tiles: palette 4 green, 5 grey.
+inline constexpr std::uint16_t kHudPaletteMask = 0x1C00;
+inline constexpr std::uint16_t kHudHighlighted = 0x1000;
+inline constexpr std::uint16_t kHudPlain = 0x1400;
+// the blank tile an icon slot holds where nothing is drawn
+inline constexpr std::uint16_t kHudBlankTile = 0x2C0F;
+
+// An item's icon green or grey, as ToggleHUDItemHighlight draws it: its two lower rows, blank tiles
+// left alone. Bus is a NativeCall.
+template <typename Bus> void HighlightHudItem(Bus &bus, guest::HudItem item, bool highlighted) {
+	if (item == guest::HudItem::Beam) {
+		return;
+	}
+	const HudIconSlot &slot = kHudIconSlots.at(static_cast<std::size_t>(item) - 1);
+	std::uint16_t bits = highlighted ? kHudHighlighted : kHudPlain;
+	for (std::uint32_t row : {slot.Row1, slot.Row1 + (guest::label::HUDTilemap_Row2 - guest::label::HUDTilemap)}) {
+		for (int column = 0; column < slot.Columns; column++) {
+			std::uint32_t address = row + (2U * static_cast<std::uint32_t>(column));
+			std::uint16_t tile = bus.PeekWord(address);
+			if (tile != kHudBlankTile && (unsigned{tile} & unsigned{kHudPaletteMask}) != bits) {
+				bus.WriteWord(address, static_cast<std::uint16_t>((unsigned{tile} & ~unsigned{kHudPaletteMask}) | unsigned{bits}));
+			}
+		}
+	}
+}
 
 // A run of the game's HUD tile columns, all three rows.
 struct HudPiece final {

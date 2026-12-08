@@ -1,5 +1,7 @@
 #include "mods/modern_controls.h"
 
+#include "game/hud_layout.h"
+
 #include <algorithm>
 #include <array>
 #include <string>
@@ -52,6 +54,29 @@ void ModernControls::Register(snesport::NativeOverrideRegistry &registry) {
 				return OnReadButtons(call);
 			},
 	});
+	registry.Register(snesport::NativeOverride{
+		.GuestAddress = label::HandleHUDTilemap_PausedAndRunning_highlight,
+		.Name = "modern-controls-chord-highlight",
+		.Scope = std::string(kScope),
+		.Handler =
+			[this](snesport::NativeCall &call) {
+				return OnHudHighlight(call);
+			},
+	});
+}
+
+snesport::NativeOverrideAction ModernControls::OnHudHighlight(snesport::NativeCall &call) const {
+	if (_layout != PadLayout::Modern) {
+		return snesport::NativeOverrideAction::RunOriginal;
+	}
+	// after the game's own highlighter: while the trigger is held every item a chord picks (X, Y, B)
+	// is green, not only the one it fires; otherwise only the selected one, as the game draws it
+	auto selected = static_cast<HudItem>(call.PeekWord(label::SelectedHUDItem));
+	for (HudItem item : {HudItem::Missiles, HudItem::PowerBombs, HudItem::SuperMissiles, HudItem::Grapple}) {
+		bool picked = item == HudItem::Missiles ? !_morphBall : item == HudItem::PowerBombs ? _morphBall : true;
+		HighlightHudItem(call, item, item == selected || (_chordHeld && picked && guest::CanSwitchTo(call, item)));
+	}
+	return snesport::NativeOverrideAction::RunOriginal;
 }
 
 void ModernControls::SetLayout(PadLayout layout, bool alwaysDash) {
@@ -85,11 +110,14 @@ std::uint16_t ModernControls::Buttons(const PadState &pad, const snesport::Machi
 		// menus: confirm, back and fire where the names say, Y the item cancel button
 		_item = HudItem::Beam;
 		_chordItem = HudItem::Beam;
+		_chordHeld = false;
 		buttons = static_cast<std::uint16_t>(buttons | (b ? dash : 0U) | (x ? shot : 0U) | (y ? binding(label::ItemCancelBinding) : 0U));
 		return buttons;
 	}
 	bool fire = x;
 	bool dashing = false;
+	_chordHeld = pad.RightTrigger;
+	_morphBall = guest::InMorphBall(machine);
 	if (pad.RightTrigger) {
 		// the chord keeps its last pick while held
 		if (x) {
