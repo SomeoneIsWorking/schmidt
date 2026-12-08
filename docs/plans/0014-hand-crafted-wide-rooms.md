@@ -90,6 +90,11 @@ Then "needs a diagonal tile to join": the ground rises into the right wall by th
 pair ($110E BTS $12, $110F BTS $13). On the review of that join ("not exactly"), the block under
 the slope's first block is $8114, as vanilla puts it wherever $110E meets $810F, not plain fill:
 `docs/tilesets/` (`tools/tile_roles.py`) now lists each block's usual neighbours for such joins.
+Climb then follows the same rules: it gains 8 blocks on every row (24 in all), column 10
+repeated with its platform ends and the top door's pillar piece blanked in the copies, the row 14
+platform moved whole beside its right end, the second lane dropped; vanilla's own platforms keep
+their places, the right-hand ones 8 blocks further out, and the blocks past the right wall are the
+wall's own `$82EE`.
 
 ## Phases
 
