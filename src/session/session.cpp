@@ -414,7 +414,7 @@ void Session::Present(bool capture) {
 	std::optional<HudLayout> hud;
 	if (split && _view.Hud == HudPlacement::Overlay) {
 		hud = HudLayout::Read(_machine);
-		hud->Labels = _controls.HudLabels();
+		hud->Buttons = _controls.ItemButtons();
 	}
 	int stripShift = split && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0;
 	_video.Draw(_frame, LinesShown(_view.Hud, split), stripShift, hud, overlay);

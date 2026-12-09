@@ -69,11 +69,15 @@ snesport::NativeOverrideAction ModernControls::OnHudHighlight(snesport::NativeCa
 	if (_layout != PadLayout::Modern) {
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
-	// after the game's own highlighter: while the trigger is held every item a chord picks (X, Y, B)
-	// is green, not only the one it fires; otherwise only the selected one, as the game draws it
+	// after the game's own highlighter: while the trigger is held every item a chord picks (X, Y, and
+	// B unless always dash gives grapple B alone) is green, not only the one it fires; otherwise only the
+	// selected one, as the game draws it
 	auto selected = static_cast<HudItem>(call.PeekWord(label::SelectedHUDItem));
 	for (HudItem item : {HudItem::Missiles, HudItem::PowerBombs, HudItem::SuperMissiles, HudItem::Grapple}) {
-		bool picked = item == HudItem::Missiles ? !_morphBall : item == HudItem::PowerBombs ? _morphBall : true;
+		bool picked = item == HudItem::Missiles		? !_morphBall
+					  : item == HudItem::PowerBombs ? _morphBall
+					  : item == HudItem::Grapple	? !_alwaysDash
+													: true;
 		HighlightHudItem(call, item, item == selected || (_chordHeld && picked && guest::CanSwitchTo(call, item)));
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
@@ -148,19 +152,28 @@ std::uint16_t ModernControls::Buttons(const PadState &pad, const snesport::Machi
 	return buttons;
 }
 
-std::map<HudItem, std::vector<PadGlyph>> ModernControls::HudLabels() const {
+HudButtons ModernControls::ItemButtons() const {
 	if (_layout != PadLayout::Modern) {
 		return {};
 	}
 	using enum PadGlyph;
-	return {
-		{HudItem::Missiles, {RightTrigger, X}},
-		// in morph ball the missile chord lays power bombs
-		{HudItem::PowerBombs, {RightTrigger, X}},
-		{HudItem::SuperMissiles, {RightTrigger, Y}},
-		{HudItem::Grapple, _alwaysDash ? std::vector{B} : std::vector{RightTrigger, B}},
-		{HudItem::Xray, {Y}},
+	HudButtons buttons{
+		.Face =
+			{
+				{HudItem::Missiles, X},
+				// in morph ball the missile chord lays power bombs
+				{HudItem::PowerBombs, X},
+				{HudItem::SuperMissiles, Y},
+				{HudItem::Grapple, B},
+				{HudItem::Xray, Y},
+			},
+		.Chorded = {HudItem::Missiles, HudItem::PowerBombs, HudItem::SuperMissiles},
+		.ChordHeld = _chordHeld,
 	};
+	if (!_alwaysDash) {
+		buttons.Chorded.insert(HudItem::Grapple);
+	}
+	return buttons;
 }
 
 std::uint16_t ModernControls::Hold(const snesport::Machine &machine) const {

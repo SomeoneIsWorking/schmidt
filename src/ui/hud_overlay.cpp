@@ -3,6 +3,7 @@
 #include "ui/pad_glyphs.h"
 
 #include <algorithm>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 
@@ -13,6 +14,8 @@ inline constexpr float kInset = 4.0F;
 inline constexpr float kGap = 4.0F;
 // game pixels between a row's pieces and their labels
 inline constexpr float kLabelGap = 1.0F;
+// the labels of the buttons that do not pick their item now, against the HUD's opacity
+inline constexpr int kIdleLabelPercent = 55;
 // the HUD's black backdrop, kept as a shade so the pieces read over a bright room
 inline constexpr std::uint32_t kBacking = 0x80000000;
 inline constexpr std::size_t kHudPixels = std::size_t{HudLayout::kWidth} * HudLayout::kHeight;
@@ -48,7 +51,7 @@ void HudOverlay::Draw(const HudLayout &layout, SDL_FRect picture, SDL_FPoint uni
 	});
 	SDL_UpdateTexture(_texture, nullptr, _pixels.data(), HudLayout::kWidth * static_cast<int>(sizeof(std::uint32_t)));
 	SDL_SetTextureAlphaMod(_texture, static_cast<Uint8>(style.Opacity * SDL_ALPHA_OPAQUE / 100));
-	SDL_SetTextureAlphaMod(_glyphs, static_cast<Uint8>(style.Opacity * SDL_ALPHA_OPAQUE / 100));
+	_opacity = style.Opacity;
 	// the pieces, insets and gaps in HUD pixels of this size
 	float size = static_cast<float>(style.Size) / 100.0F;
 	unit = SDL_FPoint{unit.x * size, unit.y * size};
@@ -56,49 +59,72 @@ void HudOverlay::Draw(const HudLayout &layout, SDL_FRect picture, SDL_FPoint uni
 	SDL_Rect minimap = Bounds(layout.Minimap);
 	float minimapLeft = width - kInset - static_cast<float>(minimap.w);
 	Piece(minimap, minimapLeft, kInset, picture, unit);
-	// the pieces left to right, wrapping to a new row where the next would reach the minimap or the edge
-	// a row with labels grows by their line
-	float labelLine = layout.Labels.empty() ? 0.0F : static_cast<float>(PadGlyphs::kHeight) + kLabelGap;
+	// the pieces in two groups: the energy block and the items a button picks alone, then the items
+	// the trigger chord picks, led by the trigger's glyph in the label line
+	const HudButtons &buttons = layout.Buttons;
+	auto chorded = [&buttons](const HudPiece &piece) {
+		return buttons.Chorded.contains(piece.Item);
+	};
+	std::vector<HudPiece> pieces;
+	std::ranges::remove_copy_if(layout.Status, std::back_inserter(pieces), chorded);
+	std::ranges::copy_if(layout.Status, std::back_inserter(pieces), chorded);
+	auto trigger = static_cast<float>(PadGlyphs::Of(PadGlyph::RightTrigger).w);
+	bool led = false;
+	// left to right, wrapping to a new row where the next would reach the minimap or the edge; a row
+	// with labels grows by their line
+	float labelLine = buttons.Face.empty() ? 0.0F : static_cast<float>(PadGlyphs::kHeight) + kLabelGap;
 	float x = kInset;
 	float y = kInset;
 	float rowHeight = 0.0F;
 	std::vector<Placed> row;
-	for (const HudPiece &piece : layout.Status) {
+	for (const HudPiece &piece : pieces) {
 		SDL_Rect bounds = Bounds(piece);
 		if (bounds.w == 0) {
 			continue;
 		}
+		bool leads = !led && chorded(piece);
+		float lead = leads ? trigger + kGap : 0.0F;
 		float right = y < kInset + static_cast<float>(minimap.h) ? minimapLeft - kGap : width - kInset;
-		if (x > kInset && x + static_cast<float>(bounds.w) > right) {
-			Labels(layout, row, y + rowHeight + kLabelGap, picture, unit);
+		if (x > kInset && x + lead + static_cast<float>(bounds.w) > right) {
+			Labels(buttons, row, y + rowHeight + kLabelGap, picture, unit);
 			row.clear();
 			x = kInset;
 			y += rowHeight + labelLine + kGap;
 			rowHeight = 0.0F;
+		}
+		if (leads) {
+			row.push_back(Placed{.Item = guest::HudItem::Beam, .X = x, .Width = trigger, .Trigger = true});
+			x += lead;
+			led = true;
 		}
 		Piece(bounds, x, y, picture, unit);
 		row.push_back(Placed{.Item = piece.Item, .X = x, .Width = static_cast<float>(bounds.w)});
 		x += static_cast<float>(bounds.w) + kGap;
 		rowHeight = std::max(rowHeight, static_cast<float>(bounds.h));
 	}
-	Labels(layout, row, y + rowHeight + kLabelGap, picture, unit);
+	Labels(buttons, row, y + rowHeight + kLabelGap, picture, unit);
 }
 
-void HudOverlay::Labels(const HudLayout &layout, const std::vector<Placed> &row, float y, SDL_FRect picture, SDL_FPoint unit) {
+void HudOverlay::Labels(const HudButtons &buttons, const std::vector<Placed> &row, float y, SDL_FRect picture, SDL_FPoint unit) {
 	for (const Placed &placed : row) {
-		auto found = layout.Labels.find(placed.Item);
-		if (placed.Item == guest::HudItem::Beam || found == layout.Labels.end()) {
-			continue;
+		PadGlyph glyph = buttons.ChordHeld ? PadGlyph::RightTriggerHeld : PadGlyph::RightTrigger;
+		// a button picks its item now when it needs the trigger and the trigger is held, or the reverse
+		bool now = true;
+		if (!placed.Trigger) {
+			auto found = buttons.Face.find(placed.Item);
+			if (placed.Item == guest::HudItem::Beam || found == buttons.Face.end()) {
+				continue;
+			}
+			glyph = found->second;
+			now = buttons.Chorded.contains(placed.Item) == buttons.ChordHeld;
 		}
-		float x = placed.X + ((placed.Width - static_cast<float>(PadGlyphs::LabelWidth(found->second))) / 2.0F);
-		for (PadGlyph glyph : found->second) {
-			SDL_Rect cell = PadGlyphs::Of(glyph);
-			SDL_FRect source{static_cast<float>(cell.x), static_cast<float>(cell.y), static_cast<float>(cell.w),
-							 static_cast<float>(cell.h)};
-			SDL_FRect target{picture.x + (x * unit.x), picture.y + (y * unit.y), source.w * unit.x, source.h * unit.y};
-			SDL_RenderTexture(_renderer, _glyphs, &source, &target);
-			x += source.w + static_cast<float>(PadGlyphs::kGap);
-		}
+		SDL_Rect cell = PadGlyphs::Of(glyph);
+		SDL_FRect source{static_cast<float>(cell.x), static_cast<float>(cell.y), static_cast<float>(cell.w), static_cast<float>(cell.h)};
+		float x = placed.X + ((placed.Width - source.w) / 2.0F);
+		SDL_FRect target{picture.x + (x * unit.x), picture.y + (y * unit.y), source.w * unit.x, source.h * unit.y};
+		int percent = now ? 100 : kIdleLabelPercent;
+		SDL_SetTextureAlphaMod(_glyphs, static_cast<Uint8>(_opacity * percent * SDL_ALPHA_OPAQUE / (100 * 100)));
+		SDL_RenderTexture(_renderer, _glyphs, &source, &target);
 	}
 }
 

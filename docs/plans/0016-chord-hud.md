@@ -34,6 +34,18 @@ which items turn green while the trigger alone is held: "All chord items".
   chord item Samus has while the trigger is held. Shown with `pad` lines after "equip everything"
   in Parlor: the trigger held turns missiles, supers and grapple green; RT+X fires a missile (230
   to 229) with the others still green; release turns them grey and the beam is selected again.
+- The grapple fix and the split (2026-12-09). The user: "Why is grapple green with Always Dash,
+  there is no chord for it? I have a new idea, we can split the items with chords and no chords in
+  UI and when chord is held then hmmm ok, see what you can do". The highlight counted grapple as a
+  chord item even when always dash gives it B alone; it now does only without always dash.
+  `ModernControls::ItemButtons` gives a `HudButtons` (each item's face button, the chorded items,
+  whether the trigger is held) in place of the label lists; `HudOverlay::Draw` lays the plain items
+  first, then the chord items with the RT glyph leading them in the label line, each item labelled
+  by its face button alone. The trigger glyph turns green while held (`PadGlyph::RightTriggerHeld`),
+  and the labels of the group that does not pick its item now draw at 55% of the HUD's opacity.
+  Shown in captures with always dash on and off, trigger up and held: with always dash grapple sits
+  under B in the plain group and stays grey while RT is held; without, it joins the chord group and
+  turns green.
 - The labels (2026-12-09): `ModernControls::HudLabels` names each item's buttons for the layout;
   the session hands them to the overlay with the HUD layout (`HudLayout::Labels`, each icon piece
   now naming its item); `PadGlyphs` (`src/ui/pad_glyphs.*`) draws the glyphs once into a texture,

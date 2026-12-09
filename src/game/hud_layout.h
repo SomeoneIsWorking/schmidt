@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <vector>
 
 namespace schmidt {
@@ -70,6 +71,16 @@ enum class PadGlyph : std::uint8_t {
 	X,
 	Y,
 	RightTrigger,
+	// the trigger while it is held
+	RightTriggerHeld,
+};
+
+// The pad buttons that pick the HUD's items: each item's face button, the items whose button needs
+// the right trigger held with it, and whether it is held now.
+struct HudButtons final {
+	std::map<guest::HudItem, PadGlyph> Face;
+	std::set<guest::HudItem> Chorded;
+	bool ChordHeld = false;
 };
 
 // What the game's HUD shows this frame: its picture, drawn from the game's HUD tilemap
@@ -87,8 +98,8 @@ struct HudLayout final {
 	std::vector<std::uint32_t> Pixels;
 	std::vector<HudPiece> Status;
 	HudPiece Minimap;
-	// the buttons that pick an item, shown under its icon; none for an item without them
-	std::map<guest::HudItem, std::vector<PadGlyph>> Labels;
+	// the buttons that pick the items, shown with their icons; none without modern controls
+	HudButtons Buttons;
 
 	static HudLayout Read(const snesport::Machine &machine);
 	// the game fills a slot only while it holds the blank tile

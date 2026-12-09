@@ -45,7 +45,7 @@ class ModernControls final {
 	// what the layout holds with no button pressed (always dash), apart from the player's buttons
 	std::uint16_t Hold(const snesport::Machine &machine) const;
 	// the buttons that pick each item, for the HUD; none with the classic layout
-	std::map<guest::HudItem, std::vector<PadGlyph>> HudLabels() const;
+	HudButtons ItemButtons() const;
 
   private:
 	PadLayout _layout = PadLayout::Classic;

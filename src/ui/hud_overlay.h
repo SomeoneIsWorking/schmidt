@@ -34,24 +34,29 @@ class HudOverlay final {
 	void Draw(const HudLayout &layout, SDL_FRect picture, SDL_FPoint unit, HudStyle style);
 
   private:
-	// a piece as drawn this frame, for its label under its row
+	// a piece as drawn this frame, for its label under its row; or the trigger's place, leading the
+	// items its chord picks
 	struct Placed final {
 		guest::HudItem Item;
 		float X;
 		float Width;
+		bool Trigger = false;
 	};
 
 	// the piece's drawn pixels, its empty edges trimmed; empty when it draws nothing
 	SDL_Rect Bounds(const HudPiece &piece) const;
 	// draws the bounds with their top left at game pixel x, y
 	void Piece(SDL_Rect bounds, float x, float y, SDL_FRect picture, SDL_FPoint unit);
-	// the labels of a row's pieces, centred under each, top at game pixel y
-	void Labels(const HudLayout &layout, const std::vector<Placed> &row, float y, SDL_FRect picture, SDL_FPoint unit);
+	// the buttons of a row's pieces, centred under each, top at game pixel y; those that do not pick
+	// their item now faded
+	void Labels(const HudButtons &buttons, const std::vector<Placed> &row, float y, SDL_FRect picture, SDL_FPoint unit);
 
 	SDL_Renderer *_renderer;
 	SDL_Texture *_texture = nullptr;
 	SDL_Texture *_glyphs = nullptr;
 	std::vector<std::uint32_t> _pixels;
+	// the HUD's opacity this frame, in percent
+	int _opacity = 100;
 };
 } // namespace schmidt
 

@@ -7,14 +7,17 @@ namespace schmidt {
 namespace {
 inline constexpr int kButtonWidth = 7;
 inline constexpr int kTriggerWidth = 11;
-// the face buttons, then the trigger, one column apart
+// the face buttons, then the trigger and the held trigger, one column apart
 inline constexpr int kSlot = kButtonWidth + 1;
 inline constexpr int kTriggerLeft = 4 * kSlot;
+inline constexpr int kHeldLeft = kTriggerLeft + kTriggerWidth + 1;
 inline constexpr std::uint32_t kButtonBody = 0xFF262626;
 inline constexpr std::uint32_t kLetterLight = 0xFFF0F0F0;
 inline constexpr std::uint32_t kTriggerBody = 0xFF4A4A4A;
 // green, red, blue, yellow
 inline constexpr std::array<std::uint32_t, 4> kButtonColours{0xFF6DC33F, 0xFFE0393E, 0xFF2D8CEB, 0xFFF5C518};
+// the held trigger: the green the HUD gives the items it picks, its letters dark
+inline constexpr std::uint32_t kHeldBody = 0xFF6DC33F;
 
 // 3x5 letters, a row a string, '#' set
 using Letter = std::array<std::string_view, 5>;
@@ -56,22 +59,17 @@ class Canvas final {
 } // namespace
 
 int PadGlyphs::Width() {
-	return kTriggerLeft + kTriggerWidth;
+	return kHeldLeft + kTriggerWidth;
 }
 
 SDL_Rect PadGlyphs::Of(PadGlyph glyph) {
 	if (glyph == PadGlyph::RightTrigger) {
 		return SDL_Rect{kTriggerLeft, 0, kTriggerWidth, kHeight};
 	}
-	return SDL_Rect{static_cast<int>(glyph) * kSlot, 0, kButtonWidth, kHeight};
-}
-
-int PadGlyphs::LabelWidth(const std::vector<PadGlyph> &label) {
-	int width = 0;
-	for (PadGlyph glyph : label) {
-		width += Of(glyph).w + (width == 0 ? 0 : kGap);
+	if (glyph == PadGlyph::RightTriggerHeld) {
+		return SDL_Rect{kHeldLeft, 0, kTriggerWidth, kHeight};
 	}
-	return width;
+	return SDL_Rect{static_cast<int>(glyph) * kSlot, 0, kButtonWidth, kHeight};
 }
 
 PadGlyphs PadGlyphs::Draw() {
@@ -86,6 +84,9 @@ PadGlyphs PadGlyphs::Draw() {
 	canvas.Shape(kPill, kTriggerLeft, 0, kTriggerBody);
 	canvas.Shape(kR, kTriggerLeft + 2, 1, kLetterLight);
 	canvas.Shape(kT, kTriggerLeft + 6, 1, kLetterLight);
+	canvas.Shape(kPill, kHeldLeft, 0, kHeldBody);
+	canvas.Shape(kR, kHeldLeft + 2, 1, kButtonBody);
+	canvas.Shape(kT, kHeldLeft + 6, 1, kButtonBody);
 	return glyphs;
 }
 } // namespace schmidt
