@@ -22,8 +22,8 @@ ALLY = "ally"
 ALLY_GAME_DIR = Path("Games") / NAME
 ALLY_ROM_DIR = Path("ROM") / "SNES"
 SYSTEM_LIBRARIES = ("/lib/", "/lib64/", "/usr/lib/", "/usr/lib64/")
-STEAM_NAME = "Schmidt (Super Metroid)"
-STEAM_SHORTCUT = paths.ROOT / ".." / ".." / "shared" / "re-harness" / "tools" / "steam_shortcut.py"
+# the product's name where a system shows one (the macOS app)
+DISPLAY_NAME = "Schmidt (Super Metroid)"
 # the checkouts the build reads, mirrored on the second machine under ALLY_SOURCES at their places
 # under paths.REPOSITORIES
 CHECKOUTS = (paths.ROOT, paths.SNESPORT, paths.LUCENT)
@@ -158,12 +158,7 @@ def install_ally() -> list[str]:
     for target in targets:
         quoted = shlex.quote(target)
         _ssh(f"mkdir -p \"$(dirname {quoted})\" && cat > {quoted} && chmod 755 {quoted}", input=text, check=True)
-    # the Steam shortcut, for game mode; Steam is changed only while it runs, through its own client
-    steam = subprocess.run([sys.executable, "-I", str(STEAM_SHORTCUT), "--host", ALLY, "add", "--name", STEAM_NAME,
-                            "--exe", str(launcher)], text=True, capture_output=True, check=False)
-    if steam.returncode != 0:
-        print(f"{ALLY}: no Steam shortcut: {steam.stderr.strip()}")
-    return [f"{ALLY}:{target}" for target in targets] + ([f"{ALLY}: Steam {STEAM_NAME}"] if steam.returncode == 0 else [])
+    return [f"{ALLY}:{target}" for target in targets]
 
 
 def refresh_ally() -> None:
@@ -179,7 +174,7 @@ def refresh_ally() -> None:
         print(target)
 
 
-MAC_APP = Path("Applications") / f"{STEAM_NAME}.app"
+MAC_APP = Path("Applications") / f"{DISPLAY_NAME}.app"
 # a Finder launch has only /usr/bin:/bin:/usr/sbin:/sbin; uv, cmake, ninja and Homebrew's Clang (Apple's reports
 # itself as AppleClang, which the build refuses) live in these
 MAC_PATH = ("/opt/homebrew/opt/llvm/bin", "~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin",
@@ -220,7 +215,7 @@ def install_macos() -> list[Path]:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
         '<plist version="1.0"><dict>\n'
-        f"<key>CFBundleName</key><string>{STEAM_NAME}</string>\n"
+        f"<key>CFBundleName</key><string>{DISPLAY_NAME}</string>\n"
         f"<key>CFBundleIdentifier</key><string>local.{NAME}</string>\n"
         f"<key>CFBundleExecutable</key><string>{NAME}</string>\n"
         f"<key>CFBundleIconFile</key><string>{NAME}</string>\n"
