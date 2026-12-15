@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: Faster room transitions and elevators
-status: done
+status: building
 created: 2026-11-12
 ---
 
