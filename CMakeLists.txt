@@ -24,6 +24,7 @@ add_executable(schmidt
 	src/mods/door_view.cpp
 	src/mods/fast_doors.cpp
 	src/mods/fast_elevators.cpp
+	src/mods/fast_items.cpp
 	src/mods/fast_save.cpp
 	src/mods/modern_controls.cpp
 	src/mods/room_warp.cpp

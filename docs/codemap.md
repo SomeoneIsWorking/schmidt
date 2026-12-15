@@ -30,6 +30,7 @@ modules never see each other; `session` wires them.
 - `src/mods/door_view.*` — Samus keeps her place in the camera's view through a horizontal door, with the camera off a screen boundary (`docs/mods.md`).
 - `src/mods/fast_doors.*` — door fades and scroll at two steps a frame (`docs/mods.md`).
 - `src/mods/fast_elevators.*` — elevator ride at twice the speed, downward wait halved (`docs/mods.md`).
+- `src/mods/fast_items.*` — item message boxes close after 120 frames or on A (`docs/mods.md`).
 - `src/mods/fast_save.*` — save station flashes 3 passes instead of 21 (`docs/mods.md`).
 - `src/mods/modern_controls.*` — the modern gamepad layout and always dash through the game's bindings and HUD selection (`docs/mods.md`).
 - `src/mods/room_warp.*` — debug warp through the game's own door transition (`docs/mods.md`).

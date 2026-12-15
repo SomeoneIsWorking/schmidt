@@ -41,6 +41,8 @@ class Input final {
 	void SuppressHeld() {
 		_suppressed = _held;
 	}
+	// the confirm button: the pad's A, or the keyboard's Z in its place
+	bool Confirm() const;
 	bool FastForward() const {
 		return _fastForwardKey || _fastForwardTrigger;
 	}

@@ -96,6 +96,10 @@ std::uint16_t Input::ClassicPad() const {
 	return mask;
 }
 
+bool Input::Confirm() const {
+	return _pad.Pressed(SDL_GAMEPAD_BUTTON_SOUTH) || (unsigned{_keyboard} & (1U << static_cast<unsigned>(Button::B))) != 0;
+}
+
 std::uint16_t Input::Buttons(std::uint16_t pad) {
 	_held = _keyboard | pad;
 	_suppressed &= _held;

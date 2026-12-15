@@ -1,7 +1,7 @@
 ---
 id: 0018
 title: Faster item pickups, skippable with A
-status: planned
+status: built
 created: 2026-12-16
 ---
 
@@ -26,3 +26,9 @@ XBOX A) and faster door transitions".
 1. Measure a pickup frame by frame: the jingle, the message box opening, the wait before input,
    the close; find the owners (`$85` message boxes, the music queue).
 2. Shorter wait, and A closes the box; same state after the box as a full pickup.
+
+## Built
+
+2026-12-16: `FastItems`, on unless `--faithful`; shown in `docs/mods.md` (First Missile Room):
+the box closes by itself after 120 frames instead of waiting for a button after 360, and A closes
+it at once.

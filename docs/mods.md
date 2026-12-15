@@ -175,6 +175,22 @@ up. The ride out takes 57 frames without the mod and 29 with it, the wait 48 and
 Samus and the platform are at the same pixel; the picture after the ride back up is identical,
 and after the ride down only the animated lights on the elevator base differ.
 
+## Fast item pickups (on unless `--faithful`)
+
+`FastItems` (`src/mods/fast_items.*`, scope `fast-items`; plan `docs/plans/0018-fast-item-pickup.md`).
+An item's message box holds the game for 360 frames in `Handle_MessageBox_Interaction`'s wait
+(`$85:8493`, X from `$0168`; every other box waits 10 frames) and then waits for any button
+(`$85:84A3`). The override at the wait shortens an item's to 120 frames and ends it on the frame the
+confirm button is pressed (the pad's A, the keyboard's Z; a button held into the pickup counts only
+once let go); the one at the input loop returns at once for an item's box. The box opens and closes
+as the game draws it, and the fanfare plays on into the room until the room's music returns as the
+pickup queued it (`Play_Room_Music_Track_After_A_Frames`, 360 frames).
+
+Check: First Missile Room (`$A107`), shooting the Chozo orb and jumping into the missile (frame
+about 4565): vanilla holds the box until a button after frame 5340 (closed at 5410 by a press at
+5400); with the mod it closes by itself by frame 4710, and A pressed at 4620 closes it by 4640. The
+missile count is 5 each way.
+
 ## Fast save (`--fast-save`)
 
 `--fast-save` (`SCHMIDT_FAST_SAVE`, scope `fast-save`, refused with `--faithful`), `FastSave`

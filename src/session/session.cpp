@@ -40,8 +40,9 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
 											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls,
 											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment, WideRoomPlans &wideRoomPlans,
-											   WideRoomLoader &wideRoomLoader) {
+											   WideRoomLoader &wideRoomLoader, FastItems &fastItems) {
 	snesport::NativeOverrideRegistry registry;
+	fastItems.Register(registry);
 	wideRoomPlans.Register(registry);
 	wideRoomLoader.Register(registry);
 	debugEquipment.Register(registry);
@@ -72,6 +73,8 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 		runtime.ActiveOverrideScopes.emplace_back(ModernControls::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(MarginEnemies::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(DebugEquipment::kScope);
+		// on by default, the cartridge's pickups only with --faithful
+		runtime.ActiveOverrideScopes.emplace_back(FastItems::kScope);
 	}
 	if (config.FastDoors) {
 		runtime.ActiveOverrideScopes.emplace_back(FastDoors::kScope);
@@ -145,7 +148,7 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _wideRoomPlans(PlanFor(WideRoomsOn(config), rom, _rooms)), _wideRoomMap(_wideRoomPlans), _wideRoomBounds(_wideRoomPlans),
 	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
-							   _debugEquipment, _wideRoomPlans, _wideRoomLoader)),
+							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems)),
 	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte), _viewShift(_wideRoomBounds),
 	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
@@ -380,6 +383,7 @@ void Session::StepFrame(bool audible) {
 	// the layout's hold is no player button, so the menus' held-button suppression leaves it alone
 	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
+	_fastItems.SetConfirm(_input.Confirm());
 	_machine.SetMarginShift(_viewShift.Next(_machine, _machine.MarginWidth()));
 	_matte.Advance(_machine);
 	_marginEnemies.Follow(_machine);

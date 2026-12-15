@@ -10,6 +10,7 @@
 #include "mods/cutscene_skip.h"
 #include "mods/debug_equipment.h"
 #include "mods/fast_doors.h"
+#include "mods/fast_items.h"
 #include "mods/modern_controls.h"
 #include "mods/room_warp.h"
 #include "mods/wide_room_bounds.h"
@@ -72,6 +73,7 @@ class Session final {
 	ModernControls _controls;
 	MarginEnemies _marginEnemies;
 	DebugEquipment _debugEquipment;
+	FastItems _fastItems;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;
