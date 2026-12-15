@@ -46,3 +46,7 @@ frames to 8 each, the scroll at two steps a frame, a crossing from 164 frames to
 of a crossing waits on `$82:E3C0`'s tile loads. An upward door goes from 208 frames to 132.
 Phase 3 is done (`--fast-elevators`): the ride both ways and the downward wait take half the
 frames.
+
+Phase 4 (requested 2026-12-16): the user, playing with `--fast-doors` on, asked for "faster door
+transitions". Next: more scroll steps a frame and the fades shorter still, and cutting the wait on
+`$82:E3C0`'s tile loads where the loads can run natively.
