@@ -1,7 +1,7 @@
 ---
 id: 0011
 title: Wide rooms by a chosen number of blocks, in the middle or at the edges
-status: done
+status: dropped 2026-12-16 (the user wants the vanilla map; wide rooms are removed)
 created: 2026-11-14
 ---
 

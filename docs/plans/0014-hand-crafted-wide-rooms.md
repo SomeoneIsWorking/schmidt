@@ -1,7 +1,7 @@
 ---
 id: 0014
 title: Hand-crafted 16:9 rooms in place of widening by an amount
-status: planned
+status: dropped 2026-12-16 (the user wants the vanilla map; wide rooms are removed)
 created: 2026-11-27
 ---
 

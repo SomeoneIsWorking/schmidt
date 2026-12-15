@@ -19,7 +19,7 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S005 | Fast-forward hold (Tab, left trigger) | verified | S001 | G002 |
 | S006 | Start skips the intro and Ceres cinematics | verified | S001 | G002 |
 | S007 | Debug menu: warp to every room through a door | verified | S001 | G002 |
-| S009 | Wide rooms: hand-made 16:9 widened rooms and sections of rooms | partial | S001 | G002 |
+| S009 | Wide rooms: hand-made 16:9 widened rooms and sections of rooms | dropped | S001 | G002 |
 | S010 | Fast doors: door fades and scroll in about half the frames | verified | S001 | G002 |
 | S011 | Fast elevators: ride and downward wait in half the frames | verified | S001 | G002 |
 | S012 | Fast save: the station's flash after saving cut from 168 frames to 24 | verified | S001 | G002 |
@@ -75,6 +75,10 @@ Verified (`docs/saves.md`): a new game written to slot A on entering Ceres is of
 run's file select (SAMUS A, energy 99); a run with an empty save directory shows NO DATA.
 
 ### S009
+
+Dropped 2026-12-16 (Fedora, relayed by the coordinator): the user no longer wants wider rooms; the
+map goes back to vanilla, and the wide-room code and designs are to be removed. The text below is
+the state when it was dropped.
 
 Partial (plans 0014, 0015, `docs/mods.md`): `--wide-rooms` widens only rooms with a hand-made
 design (`src/mods/wide_room_designs/`): Parlor and Alcatraz (its shaft as a section) and Climb;

@@ -1,7 +1,7 @@
 ---
 id: 0003
 title: Wider rooms
-status: active (phase 1)
+status: dropped 2026-12-16 (the user wants the vanilla map; wide rooms are removed)
 created: 2026-11-12
 ---
 
