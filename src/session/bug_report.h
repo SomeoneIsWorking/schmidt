@@ -36,8 +36,8 @@ class BugReport final {
 
 	// opens a draft and fills it from this moment; the draft's folder, or nothing when it cannot be
 	// written, with the reason logged
-	std::optional<std::filesystem::path> Begin(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine,
-											   SDL_Surface &screen, const Run &run);
+	std::optional<std::filesystem::path> Begin(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const FrameGeometry &geometry,
+											   const snesport::Machine &machine, SDL_Surface &screen, const Run &run);
 	// the committed report's folder, or the reason it was refused; the draft stays open on refusal
 	std::optional<std::filesystem::path> Commit(const lucent::bug_report::PlayerText &text, std::string &error);
 	void Discard();
@@ -47,7 +47,7 @@ class BugReport final {
 	std::optional<lucent::bug_report::Draft> _draft;
 
 	static void Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, std::span<const std::uint8_t> xrgb,
-						const snesport::Machine &machine, SDL_Surface &screen, const Run &run);
+						const FrameGeometry &geometry, const snesport::Machine &machine, SDL_Surface &screen, const Run &run);
 };
 } // namespace schmidt
 

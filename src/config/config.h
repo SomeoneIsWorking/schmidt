@@ -34,6 +34,7 @@ struct Config final {
 	// the view asked for on the command line or in SCHMIDT_VIEW_WIDTH, SCHMIDT_HUD and SCHMIDT_FIT;
 	// the player's saved choices apply where unset
 	std::optional<int> ViewWidth;
+	std::optional<int> ViewHeight;
 	std::optional<HudPlacement> Hud;
 	std::optional<int> Fit;
 	// the window's size in pixels for tools; a new window takes the picture's shape when unset

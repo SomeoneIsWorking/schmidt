@@ -54,12 +54,16 @@ Not yet checked: real-time play past the Ceres elevator, by the player.
 
 Partial (`docs/widescreen.md`): the F2 options menu picks the view width (256, 298, 348, 456
 columns), the HUD strip or overlay and fit to fill, applies them at once and keeps them in
-`settings.json` (`--view-width`, `--hud`, `--fit` override them for a run). The warp scan at 348
+`settings.json` (`--view-width`, `--view-height`, `--hud`, `--fit` override them for a run). The warp scan at 348
 and 456 columns visits all 261 rooms: every centre equals the native scan's frame line for line, and the
 contact sheets show the margins continuing each room's terrain and background, black past its
 edges, with no HUD (sheets looked at). Door transitions show the old room through the fade-out
 and the new one through the scroll and fade-in, and pause darkening keeps the room (Homing Geemer
-Room to and from `$C98E`, frames looked at). Not yet: a real-time walk by the player.
+Room to and from `$C98E`, frames looked at). View height (plan 0017) zooms out under the overlay
+HUD: 240, 288 or 336 playfield lines, the extra lines placed in the room's span and matte where
+Samus cannot reach (First Missile Room, Crocomire's room and Spore Spawn's at 456 by 336 looked
+at; the reach shown hiding the lava under Crocomire's floor with its allowance cut to 2 blocks).
+Not yet: a real-time walk by the player, sprites on the extra lines, the warp scan at a taller view.
 
 ### S006
 

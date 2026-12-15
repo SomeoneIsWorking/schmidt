@@ -62,6 +62,7 @@ class VideoOutput final {
 	SDL_Texture *_texture = nullptr;
 	int _frameWidth = 0;
 	int _margin = 0;
+	FrameGeometry _geometry;
 	PictureLines _shaped;
 	int _fit = 0;
 	std::unique_ptr<HudOverlay> _hud;

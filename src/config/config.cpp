@@ -81,6 +81,9 @@ void ApplyEnvironment(Config &config) {
 	if (lucent::config::present("VIEW_WIDTH")) {
 		config.ViewWidth = ParseStep(lucent::config::text("VIEW_WIDTH"), "SCHMIDT_VIEW_WIDTH", kViewWidths);
 	}
+	if (lucent::config::present("VIEW_HEIGHT")) {
+		config.ViewHeight = ParseStep(lucent::config::text("VIEW_HEIGHT"), "SCHMIDT_VIEW_HEIGHT", kViewHeights);
+	}
 	if (lucent::config::present("HUD")) {
 		config.Hud = ParseHud(lucent::config::text("HUD"));
 	}
@@ -134,6 +137,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.SaveDirectory = std::filesystem::path(value());
 		} else if (argument == "--view-width") {
 			config.ViewWidth = ParseStep(value(), "--view-width", kViewWidths);
+		} else if (argument == "--view-height") {
+			config.ViewHeight = ParseStep(value(), "--view-height", kViewHeights);
 		} else if (argument == "--hud") {
 			config.Hud = ParseHud(value());
 		} else if (argument == "--fit") {
@@ -159,8 +164,10 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	if (config.WarpScan && config.Faithful) {
 		throw std::invalid_argument("--warp-scan needs the debug warp, which --faithful turns off");
 	}
-	if (config.Faithful && ((config.ViewWidth && *config.ViewWidth != kNativeColumns) || config.Hud == HudPlacement::Overlay)) {
-		throw std::invalid_argument("--view-width and --hud overlay change the picture, which --faithful keeps as the console shows it");
+	if (config.Faithful && ((config.ViewWidth && *config.ViewWidth != kNativeColumns) ||
+							(config.ViewHeight && *config.ViewHeight != kPlayfieldLines) || config.Hud == HudPlacement::Overlay)) {
+		throw std::invalid_argument(
+			"--view-width, --view-height and --hud overlay change the picture, which --faithful keeps as the console shows it");
 	}
 	if (config.WideRooms.value_or(false) && config.Faithful) {
 		throw std::invalid_argument("--wide-rooms changes the rooms, which --faithful turns off");

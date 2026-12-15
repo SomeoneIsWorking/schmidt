@@ -46,6 +46,7 @@ class OptionsMenu final {
 	};
 	enum class Row : std::uint8_t {
 		ViewWidth,
+		ViewHeight,
 		Hud,
 		Fit,
 		HudSize,
@@ -54,7 +55,7 @@ class OptionsMenu final {
 		AlwaysDash,
 		Fullscreen,
 	};
-	static constexpr int kRows = 8;
+	static constexpr int kRows = 9;
 
 	bool _open = false;
 	Row _row = Row::ViewWidth;

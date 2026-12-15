@@ -40,10 +40,10 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Fast elevators: `--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`); check in `docs/mods.md`.
 - Fast save: `--fast-save` (`SCHMIDT_FAST_SAVE`); check in `docs/mods.md`.
 - Autosave: `--autosave` (`SCHMIDT_AUTOSAVE`); check in `docs/saves.md`.
-- Widescreen and controls: the F2 options menu (view width, HUD, fit, HUD size and
+- Widescreen and controls: the F2 options menu (view width and height, HUD, fit, HUD size and
   opacity, controls, always dash), saved in `settings.json`; `--view-width 256|298|348|456`,
-  `--hud strip|overlay`, `--fit 0|25|50|75|100` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_HUD`,
-  `SCHMIDT_FIT`) override it for a run and `--window WxH` sizes the window; how to check it is in
+  `--view-height 192|240|288|336`, `--hud strip|overlay`, `--fit 0|25|50|75|100`
+  (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override it for a run and `--window WxH` sizes the window; how to check it is in
   `docs/widescreen.md`.
 - Bug reports: the player's, filed with B in the game, are folders in `~/.config/schmidt/bug-reports/`
   (the Ally's own `~/.config/schmidt`); how to read and replay one is in `docs/bug-reports.md`.

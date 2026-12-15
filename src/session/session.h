@@ -31,9 +31,11 @@
 #include "ui/continue_prompt.h"
 #include "ui/debug_menu.h"
 #include "ui/options_menu.h"
+#include "widescreen/line_shift.h"
 #include "widescreen/margin_enemies.h"
 #include "widescreen/room_margins.h"
 #include "widescreen/room_matte.h"
+#include "widescreen/room_reach.h"
 #include "widescreen/view_shift.h"
 
 #include <snesport/machine.h>
@@ -66,6 +68,7 @@ class Session final {
 	WideRoomMap _wideRoomMap;
 	WideRoomBounds _wideRoomBounds;
 	RoomMatte _matte;
+	RoomReach _reach;
 	WideRoomLoader _wideRoomLoader;
 	CutsceneSkip _cutsceneSkip;
 	RoomWarp _roomWarp;
@@ -78,6 +81,7 @@ class Session final {
 	snesport::Machine _machine;
 	RoomMargins _margins;
 	ViewShift _viewShift;
+	LineShift _lineShift;
 	ViewChoice _view;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
@@ -96,7 +100,11 @@ class Session final {
 	std::unique_ptr<ScriptedPad> _scriptedPad;
 	std::optional<FrameCapture> _capture;
 	std::optional<WarpScan> _scan;
+	// the presented frame (FrameGeometry), composed from the core's wide frame and its extra lines
+	FrameGeometry _geometry;
 	std::vector<std::uint8_t> _frame;
+	std::vector<std::uint8_t> _coreFrame;
+	std::vector<std::uint8_t> _extraLines;
 	std::vector<std::int16_t> _samples;
 	std::uint16_t _heldButtons = 0;
 	std::uint64_t _frameIndex = 0;
@@ -104,8 +112,10 @@ class Session final {
 	void PushScriptEvents() const;
 	bool PollEvents();
 	void HandleMenu(const SDL_Event &event);
-	// the core renders and the frame buffer holds the view width's margins
-	void ApplyMargin(int width);
+	// the core renders and the frame buffers hold the view's margins and extra lines
+	void ApplyGeometry(const ViewChoice &view);
+	// the core's wide frame and extra lines laid out as the presented frame
+	void ComposeFrame(bool hudSplit);
 	// the options menu's view: margins and presentation
 	void ApplyView(ViewChoice view);
 	// the options menu's choices applied and saved

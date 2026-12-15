@@ -54,10 +54,12 @@ add_executable(schmidt
 	src/ui/hud_overlay.cpp
 	src/ui/options_menu.cpp
 	src/ui/pad_glyphs.cpp
+	src/widescreen/line_shift.cpp
 	src/widescreen/margin_enemies.cpp
 	src/widescreen/room_margins.cpp
 	src/widescreen/room_matte.cpp
 	src/widescreen/room_picture.cpp
+	src/widescreen/room_reach.cpp
 	src/widescreen/view_shift.cpp
 	src/widescreen/view_width.cpp
 )

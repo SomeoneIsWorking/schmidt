@@ -51,7 +51,9 @@ modules never see each other; `session` wires them.
 - `src/mods/wide_room_map.*` — a widened room keeps its one map tile on the minimap and pause map (`docs/mods.md`).
 - `src/mods/wide_rooms.*` — plans the rooms that have a hand-made design; every other room is vanilla (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
-- `src/widescreen/view_width.*` — the view widths, HUD placement and fit steps, and the margin and lines each shows (`docs/widescreen.md`).
+- `src/widescreen/view_width.*` — the view widths and heights, HUD placement and fit steps, the margin and lines each shows, and the presented frame's layout (`FrameGeometry`) (`docs/widescreen.md`).
+- `src/widescreen/line_shift.*` — how many of the view height's extra lines go above the playfield, stopping the view at the room's top and bottom (`docs/widescreen.md`).
+- `src/widescreen/room_reach.*` — the blocks Samus can get to and those the camera could show from them; the view beyond the game's screen hides the rest (`docs/widescreen.md`).
 - `src/widescreen/view_shift.*` — where the view sits around the game's 256 columns, stopping at the room's edge and easing there (`docs/widescreen.md`).
 - `src/widescreen/margin_enemies.*` — enemies in the margins processed and drawn: the game's two horizontal enemy culls widened to the view (`docs/widescreen.md`).
 - `src/widescreen/room_matte.*` — the matte: which room points the widened view may show and how brightly (screens fading in and out, ramps at hidden edges) (`docs/widescreen.md`).

@@ -11,8 +11,6 @@
 
 namespace schmidt {
 namespace {
-// the 224 visible SNES lines start at core line 8, each doubled
-inline constexpr int kFirstVisibleRow = 16;
 inline constexpr int kRowsPerLine = 2;
 // 256 columns by 224 lines at 4:3; margins and fewer lines keep the same pixel shape
 inline constexpr int kNativeLogicalWidth = 1024;
@@ -51,7 +49,7 @@ FitScales ScalesFor(SDL_FPoint picture, SDL_Point window) {
 } // namespace
 
 VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view, bool fullscreen) : _hidden(hidden) {
-	auto [width, height] = windowSize.value_or(std::pair{LogicalWidth(MarginFor(view.Width)), LogicalHeight(ShapedLines(view.Hud))});
+	auto [width, height] = windowSize.value_or(std::pair{LogicalWidth(MarginFor(view.Width)), LogicalHeight(ShapedLines(view))});
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (hidden) {
 		flags |= SDL_WINDOW_HIDDEN;
@@ -67,11 +65,12 @@ VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowS
 }
 
 void VideoOutput::SetView(ViewChoice view) {
-	int margin = MarginFor(view.Width);
-	if (_texture == nullptr || margin != _margin) {
-		int frameWidth = snesport::WideFrameWidth(margin);
+	FrameGeometry geometry = GeometryFor(view);
+	int margin = geometry.Margin;
+	if (_texture == nullptr || geometry.Width() != _geometry.Width() || geometry.Height() != _geometry.Height()) {
+		int frameWidth = geometry.Width();
 		SDL_Texture *texture =
-			SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, frameWidth, snesport::kFrameHeight);
+			SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, frameWidth, geometry.Height());
 		if (texture == nullptr) {
 			ThrowSdl("cannot create the frame texture");
 		}
@@ -79,9 +78,10 @@ void VideoOutput::SetView(ViewChoice view) {
 		SDL_DestroyTexture(_texture);
 		_texture = texture;
 		_frameWidth = frameWidth;
-		_margin = margin;
 	}
-	_shaped = ShapedLines(view.Hud);
+	_margin = margin;
+	_geometry = geometry;
+	_shaped = ShapedLines(view);
 	_fit = view.Fit;
 }
 
@@ -104,7 +104,7 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, i
 	}
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
 	SDL_RenderClear(_renderer);
-	SDL_FRect source{0.0F, static_cast<float>(kFirstVisibleRow + (kRowsPerLine * shown.First)), static_cast<float>(_frameWidth),
+	SDL_FRect source{0.0F, static_cast<float>(_geometry.RowOf(shown.First)), static_cast<float>(_frameWidth),
 					 static_cast<float>(kRowsPerLine * shown.Count)};
 	SDL_Point window{};
 	SDL_GetCurrentRenderOutputSize(_renderer, &window.x, &window.y);
@@ -114,7 +114,7 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, i
 	FitScales shaped = ScalesFor(SDL_FPoint{.x = width, .y = static_cast<float>(LogicalHeight(_shaped))}, window);
 	float scale = shaped.Fit * std::pow(shaped.Fill / shaped.Fit, static_cast<float>(_fit) / static_cast<float>(kFitSteps.back()));
 	auto height = static_cast<float>(LogicalHeight(shown));
-	if (shown != _shaped) {
+	if (shown.Count != _shaped.Count) {
 		scale = std::min(scale, ScalesFor(SDL_FPoint{.x = width, .y = height}, window).Fit);
 	}
 	SDL_FRect target{(static_cast<float>(window.x) - (width * scale)) / 2.0F, (static_cast<float>(window.y) - (height * scale)) / 2.0F,
@@ -171,9 +171,8 @@ void VideoOutput::DrawStripCentred(PictureLines shown, int stripShift, const SDL
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
 	SDL_RenderFillRect(_renderer, &strip);
 	auto nativeColumns = static_cast<float>(snesport::kFrameWidth);
-	SDL_FRect source{static_cast<float>(kCoreColumnsPerColumn * (_margin + stripShift)),
-					 static_cast<float>(kFirstVisibleRow + (kRowsPerLine * shown.First)), nativeColumns,
-					 static_cast<float>(kRowsPerLine * lines)};
+	SDL_FRect source{static_cast<float>(kCoreColumnsPerColumn * (_margin + stripShift)), static_cast<float>(_geometry.RowOf(shown.First)),
+					 nativeColumns, static_cast<float>(kRowsPerLine * lines)};
 	SDL_FRect centred{target.x + (columnWidth * static_cast<float>(kCoreColumnsPerColumn * _margin)), target.y, columnWidth * nativeColumns,
 					  strip.h};
 	SDL_RenderTexture(_renderer, _texture, &source, &centred);

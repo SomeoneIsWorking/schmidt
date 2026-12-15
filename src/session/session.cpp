@@ -128,9 +128,11 @@ ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
 	ViewChoice view = settings.Chosen().View;
 	if (config.Faithful) {
 		view.Width = kNativeColumns;
+		view.Height = kPlayfieldLines;
 		view.Hud = HudPlacement::Strip;
 	}
 	view.Width = config.ViewWidth.value_or(view.Width);
+	view.Height = config.ViewHeight.value_or(view.Height);
 	view.Hud = config.Hud.value_or(view.Hud);
 	view.Fit = config.Fit.value_or(view.Fit);
 	return view;
@@ -152,13 +154,13 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte), _viewShift(_wideRoomBounds),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach), _viewShift(_wideRoomBounds),
 	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate),
 	  _save(SaveDirectory(config)), _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())),
 	  _script(LoadScript(config)), _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
-	ApplyMargin(_view.Width);
+	ApplyGeometry(_view);
 	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
 		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
@@ -280,19 +282,20 @@ void Session::HandleMenu(const SDL_Event &event) {
 	}
 }
 
-void Session::ApplyMargin(int width) {
-	int margin = MarginFor(width);
-	_machine.SetMargins(margin, [this](const snesport::MarginPixel &pixel) {
+void Session::ApplyGeometry(const ViewChoice &view) {
+	_geometry = GeometryFor(view);
+	_machine.SetMargins(_geometry.Margin, [this](const snesport::MarginPixel &pixel) {
 		return _margins.Tile(pixel);
 	});
-	_frame.resize(static_cast<std::size_t>(snesport::WideFrameWidth(margin)) * snesport::kFrameHeight * 4);
+	_frame.assign(_geometry.Bytes(), 0);
+	_coreFrame.resize(static_cast<std::size_t>(_geometry.Width()) * snesport::kFrameHeight * 4);
 }
 
 void Session::ApplyView(ViewChoice view) {
-	if (view.Width != _view.Width) {
-		ApplyMargin(view.Width);
-	}
 	_view = view;
+	if (GeometryFor(view) != _geometry) {
+		ApplyGeometry(view);
+	}
 	_video.SetView(view);
 }
 
@@ -346,7 +349,7 @@ void Session::HandleReportForm(const SDL_Event &event) {
 void Session::TakeReport() {
 	_reportRequested = false;
 	VideoOutput::Surface screen = _video.ReadScreen();
-	std::optional<std::filesystem::path> draft = _reports.Begin(_frameIndex, _frame, _machine, *screen, ReportRun());
+	std::optional<std::filesystem::path> draft = _reports.Begin(_frameIndex, _frame, _geometry, _machine, *screen, ReportRun());
 	if (draft) {
 		_reportForm.Open(draft->parent_path().string());
 		_video.SetTextInput(true);
@@ -388,7 +391,10 @@ void Session::StepFrame(bool audible) {
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
 	_fastItems.SetConfirm(_input.Confirm());
 	_machine.SetMarginShift(_viewShift.Next(_machine, _machine.MarginWidth()));
+	int above = _lineShift.Next(_machine, _geometry.Extra);
+	_machine.SetExtraLines(above, _geometry.Extra - above, guest::kHudLines);
 	_matte.Advance(_machine);
+	_reach.Advance(_machine);
 	_marginEnemies.Follow(_machine);
 	_margins.Follow();
 	_machine.RunFrame();
@@ -404,9 +410,41 @@ void Session::StepFrame(bool audible) {
 	}
 }
 
+void Session::ComposeFrame(bool hudSplit) {
+	if (_geometry.Extra == 0) {
+		_machine.CopyWideFrame(_frame);
+		return;
+	}
+	_machine.CopyWideFrame(_coreFrame);
+	auto rowBytes = static_cast<std::size_t>(_geometry.Width()) * 4;
+	auto rowAt = [&](int row) {
+		return _frame.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(row) * rowBytes);
+	};
+	std::fill(_frame.begin(), rowAt(_geometry.TopRows()), 0);
+	std::ranges::copy(_coreFrame, rowAt(_geometry.TopRows()));
+	std::fill(rowAt(_geometry.TopRows() + snesport::kFrameHeight), _frame.end(), 0);
+	// the extra lines only stand for the room under the HUD split; other screens show the core's lines
+	if (!hudSplit) {
+		return;
+	}
+	int above = _machine.ExtraLinesAbove();
+	int below = _machine.ExtraLinesBelow();
+	_extraLines.resize(static_cast<std::size_t>(above + below) * 2 * rowBytes);
+	_machine.CopyExtraLines(_extraLines);
+	auto lineBytes = static_cast<std::ptrdiff_t>(2 * rowBytes);
+	int firstAbove = _machine.ExtraLinesAnchor() - above;
+	for (int index = 0; index < above + below; index++) {
+		int line = index < above ? firstAbove + index : kVisibleLines + (index - above);
+		auto from = _extraLines.begin() + (index * lineBytes);
+		std::copy(from, from + lineBytes, rowAt(_geometry.RowOf(line)));
+	}
+}
+
 void Session::Present(bool capture) {
-	_machine.CopyWideFrame(_frame);
-	_margins.Fade(_frame);
+	bool split = guest::DrawsHudSplit(_machine);
+	ComposeFrame(split);
+	PictureLines shown = LinesShown(_view, split, _machine.ExtraLinesAbove());
+	_margins.Fade(_frame, _geometry, shown);
 	std::vector<std::string> overlay;
 	if (_reportForm.IsOpen()) {
 		overlay = _reportForm.Lines();
@@ -417,20 +455,19 @@ void Session::Present(bool capture) {
 	} else if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
-	bool split = guest::DrawsHudSplit(_machine);
 	std::optional<HudLayout> hud;
 	if (split && _view.Hud == HudPlacement::Overlay) {
 		hud = HudLayout::Read(_machine);
 		hud->Buttons = _controls.ItemButtons();
 	}
 	int stripShift = split && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0;
-	_video.Draw(_frame, LinesShown(_view.Hud, split), stripShift, hud, overlay);
+	_video.Draw(_frame, shown, stripShift, hud, overlay);
 	if (_reportRequested) {
 		TakeReport();
 	}
 	if (_capture && capture) {
 		VideoOutput::Surface screen = _video.ReadScreen();
-		_capture->Write(_frameIndex, _frame, _machine, *screen);
+		_capture->Write(_frameIndex, _frame, _geometry, _machine, *screen);
 	}
 	_video.Show();
 }

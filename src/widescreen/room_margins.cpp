@@ -19,8 +19,7 @@ inline constexpr std::uint16_t kHudFirst = 0x5800;
 inline constexpr std::uint16_t kHudEnd = kHudFirst + ((guest::kHudLines / 8) * 32);
 // gameplay's BG3SC while a message box is up (`$85:8175`): one 32x32 map holding the box
 inline constexpr std::uint8_t kMessageBoxMap = 0x58;
-// LakeSnes's frame: SNES line 1 at row 16, each line and low-resolution column doubled
-inline constexpr int kFirstRow = 16;
+// the PPU draws screen line y with the scroll of line y + 1
 inline constexpr int kFirstLine = 1;
 // a low-resolution pixel of the wide frame: its visible line and column
 struct FramePixel final {
@@ -50,7 +49,8 @@ RoomPoint Locate(const snesport::Machine &machine, const snesport::MarginPixel &
 
 } // namespace
 
-RoomMargins::RoomMargins(const snesport::Machine &machine, const RoomMatte &matte) : _machine(machine), _matte(matte) {
+RoomMargins::RoomMargins(const snesport::Machine &machine, const RoomMatte &matte, const RoomReach &reach)
+	: _machine(machine), _matte(matte), _reach(reach) {
 }
 
 void RoomMargins::Follow() {
@@ -90,19 +90,24 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 	return snesport::kMarginTileFromVram;
 }
 
-void RoomMargins::Fade(std::span<std::uint8_t> xrgb) const {
-	int margin = _machine.MarginWidth();
-	if (margin == 0 || !guest::ShowsRoom(_machine) || guest::DoorStepOf(_machine) != guest::DoorStep::None) {
+void RoomMargins::Fade(std::span<std::uint8_t> xrgb, const FrameGeometry &geometry, PictureLines shown) const {
+	int margin = geometry.Margin;
+	int above = _machine.ExtraLinesAbove();
+	if ((margin == 0 && geometry.Extra == 0) || !guest::ShowsRoom(_machine) || guest::DoorStepOf(_machine) != guest::DoorStep::None) {
 		return;
 	}
 	int left = margin + _machine.MarginShift();
 	int columns = guest::kScreenPixels + (2 * margin);
-	auto rowBytes = static_cast<std::size_t>(snesport::WideFrameWidth(margin)) * 4;
-	int first = guest::DrawsHudSplit(_machine) ? guest::kHudLines : 0;
+	auto rowBytes = static_cast<std::size_t>(geometry.Width()) * 4;
+	// the lines the game drew itself: from the HUD strip's end, or from where the extra lines above end
+	bool split = guest::DrawsHudSplit(_machine);
+	int gameFirst = above > 0 ? _machine.ExtraLinesAnchor() : (split ? guest::kHudLines : 0);
+	int first = above > 0 ? shown.First : std::max(shown.First, gameFirst);
+	int end = shown.First + shown.Count;
 	auto darken = [&](FramePixel pixel, int opacity) {
 		for (int half = 0; half < 2; half++) {
-			std::size_t at = (static_cast<std::size_t>(kFirstRow + (2 * pixel.Line) + half) * rowBytes) +
-							 (static_cast<std::size_t>(2 * pixel.Column) * 4);
+			std::size_t at =
+				(static_cast<std::size_t>(geometry.RowOf(pixel.Line) + half) * rowBytes) + (static_cast<std::size_t>(2 * pixel.Column) * 4);
 			for (std::size_t byte = at; byte < at + 8; byte++) {
 				if (byte % 4 != 3) {
 					xrgb[byte] = static_cast<std::uint8_t>(xrgb[byte] * opacity / RoomMatte::kOpaque);
@@ -113,11 +118,14 @@ void RoomMargins::Fade(std::span<std::uint8_t> xrgb) const {
 	RoomMatte::View view{.Left = _cameraX - left,
 						 .Right = _cameraX - left + columns,
 						 .Top = _cameraY + first + kFirstLine,
-						 .Bottom = _cameraY + kVisibleLines + kFirstLine};
-	for (int line = first; line < kVisibleLines; line++) {
+						 .Bottom = _cameraY + end + kFirstLine};
+	for (int line = first; line < end; line++) {
 		int y = _cameraY + line + kFirstLine;
+		bool gameLine = line >= gameFirst && line < kVisibleLines;
+		// beyond the game's own screen the reach hides what Samus cannot get near
 		auto opacityAt = [&](int screenX) {
-			return _matte.Opacity(_cameraX + screenX, y, view);
+			int x = _cameraX + screenX;
+			return _matte.Opacity(x, y, view) * _reach.Opacity({.X = x, .Y = y}) / RoomReach::kOpaque;
 		};
 		// the game's columns darken only beside a matte margin, as its own edge would cut there
 		bool leftMatte = left > 0 && opacityAt(-1) == 0;
@@ -125,7 +133,7 @@ void RoomMargins::Fade(std::span<std::uint8_t> xrgb) const {
 		for (int column = 0; column < columns; column++) {
 			int screenX = column - left;
 			int opacity = RoomMatte::kOpaque;
-			if (screenX < 0 || screenX >= guest::kScreenPixels) {
+			if (!gameLine || screenX < 0 || screenX >= guest::kScreenPixels) {
 				opacity = opacityAt(screenX);
 			} else if (leftMatte && screenX < RoomMatte::kFadePixels) {
 				opacity = ((2 * screenX) + 1) * RoomMatte::kOpaque / (2 * RoomMatte::kFadePixels);

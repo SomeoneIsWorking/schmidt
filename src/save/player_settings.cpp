@@ -16,6 +16,7 @@
 namespace schmidt {
 namespace {
 inline constexpr std::string_view kViewWidthKey = "view_width";
+inline constexpr std::string_view kViewHeightKey = "view_height";
 inline constexpr std::string_view kHudKey = "hud";
 inline constexpr std::string_view kFitKey = "fit";
 inline constexpr std::string_view kControlsKey = "controls";
@@ -67,6 +68,7 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 		throw std::runtime_error(path.string() + " is not a JSON object: " + error);
 	}
 	choices.View.Width = ReadStep(*settings, kViewWidthKey, kViewWidths, path).value_or(choices.View.Width);
+	choices.View.Height = ReadStep(*settings, kViewHeightKey, kViewHeights, path).value_or(choices.View.Height);
 	if (const lucent::json::Value *hud = settings->find(kHudKey)) {
 		std::optional<HudPlacement> placement = hud->string() != nullptr ? HudPlacementNamed(*hud->string()) : std::nullopt;
 		if (!placement) {
@@ -99,6 +101,7 @@ void PlayerSettings::Save(const Choices &choices) {
 	};
 	std::string text = "{";
 	text += lucent::text::json_quote(kViewWidthKey) + ": " + std::to_string(choices.View.Width) + ", ";
+	text += lucent::text::json_quote(kViewHeightKey) + ": " + std::to_string(choices.View.Height) + ", ";
 	text += lucent::text::json_quote(kHudKey) + ": " + lucent::text::json_quote(HudPlacementName(choices.View.Hud)) + ", ";
 	text += lucent::text::json_quote(kFitKey) + ": " + std::to_string(choices.View.Fit) + ", ";
 	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";

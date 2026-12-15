@@ -1,7 +1,7 @@
 ---
 id: 0017
 title: A zoomed-out view that still hides secrets
-status: planned
+status: built
 created: 2026-12-16
 ---
 
@@ -37,6 +37,15 @@ code is never copied). As summarised by a page fetch, not read verbatim:
   scroll table (solid blocks bound it; scroll screens the table hides stay hidden until a scroll
   PLM opens them). Everything outside it is matte, as today's matte hides red screens.
 - The game's camera, enemy activation and everything else stay the cartridge's.
+
+## Built (2026-12-16)
+
+Phases 1 to 3 as `docs/widescreen.md` "Zoomed out" describes: `--view-height` and the options
+row, snesport's extra lines (LakeSnes fork `ppu_setExtraLines`), `LineShift` and `RoomReach`.
+Phase 4's proof is partial: the reach was shown hiding the lava under Crocomire's floor with its
+allowance cut to 2 blocks, not yet a broken bomb wall. Left: sprites on the extra lines (enemies
+there would need the game's vertical culls widened and an OAM y beyond 8 bits), blue scroll
+screens' hidden bottom rows, the reach through a door, and the warp scan at a taller view.
 
 ## Phases
 

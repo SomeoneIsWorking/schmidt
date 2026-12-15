@@ -48,22 +48,29 @@ def scanned_rooms(out: Path) -> list[tuple[str, int]]:
     return [(match["room"], int(match["frame"])) for match in ROOM_LINE.finditer((out / "run.log").read_text())]
 
 
+# line 0's row in the core's own frame
+NATIVE_FIRST_ROW = 16
+
+
 def centre_differences(out: Path, native: Path, rooms: list[tuple[str, int]]) -> list[str]:
     """Rooms whose wide frame's native columns differ from the native scan's frame of the same room.
 
     Enemies in the margins run, so a room can reach its frame later and its enemies can differ."""
     native_frames = {THROUGH_DOOR.sub("", room): frame for room, frame in scanned_rooms(native)}
-    # frame_capture's view.txt: "<frame> <margin> <shift>"; the native columns start at margin + shift, doubled in the frame
-    starts = {int(frame): 2 * (int(margin) + int(shift))
-              for frame, margin, shift in (line.split() for line in (out / "view.txt").read_text().splitlines())}
+    # frame_capture's view.txt: "<frame> <margin> <shift> <above> <row>"; the native columns start at margin + shift,
+    # doubled in the frame, and line 0 at row `row` (16 in the core's own frame)
+    views = [line.split() for line in (out / "view.txt").read_text().splitlines()]
+    starts = {int(view[0]): 2 * (int(view[1]) + int(view[2])) for view in views}
+    first_rows = {int(view[0]): int(view[4]) - NATIVE_FIRST_ROW if len(view) > 4 else 0 for view in views}
     differences = []
     for room, frame in rooms:
         room = THROUGH_DOOR.sub("", room)
         wide_width, _, wide = png.read_rgb(out / f"frame_{frame:06}.png")
         native_width, native_height, picture = png.read_rgb(native / f"frame_{native_frames[room]:06}.png")
         left = starts[frame]
+        top = first_rows[frame]
         rows = [y for y in range(native_height)
-                if wide[(y * wide_width + left) * 3:(y * wide_width + left + native_width) * 3]
+                if wide[((y + top) * wide_width + left) * 3:((y + top) * wide_width + left + native_width) * 3]
                 != picture[y * native_width * 3:(y + 1) * native_width * 3]]
         if rows:
             differences.append(f"{room} (frame {frame}): {len(rows)} lines of the centre differ from native, first {rows[0]}")

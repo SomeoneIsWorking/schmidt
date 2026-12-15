@@ -60,8 +60,8 @@ FrameCapture::Files FrameCapture::NamesFor(std::uint64_t frame) {
 				 .Room = std::format("room_{:06}.png", frame)};
 }
 
-void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const snesport::Machine &machine,
-						 SDL_Surface &screen) const {
+void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const FrameGeometry &geometry,
+						 const snesport::Machine &machine, SDL_Surface &screen) const {
 	Files files = NamesFor(frame);
 	std::filesystem::path path = _directory / files.Frame;
 	WriteBytes(_directory / files.Wram, ReadWram(machine));
@@ -71,10 +71,10 @@ void FrameCapture::Write(std::uint64_t frame, std::span<const std::uint8_t> xrgb
 	WriteBytes(_directory / files.Vram, {reinterpret_cast<const std::uint8_t *>(vram.data()), vram.size_bytes()});
 	std::span<const std::uint16_t> cgram = machine.Cgram();
 	WriteBytes(_directory / files.Cgram, {reinterpret_cast<const std::uint8_t *>(cgram.data()), cgram.size_bytes()});
-	auto width = static_cast<int>(xrgb.size() / (std::size_t{snesport::kFrameHeight} * 4));
-	SavePng(path, xrgb, width, snesport::kFrameHeight);
+	SavePng(path, xrgb, geometry.Width(), geometry.Height());
 	std::ofstream view(_directory / kViewFile, std::ios::app);
-	if (!(view << std::format("{} {} {}\n", frame, machine.MarginWidth(), machine.MarginShift()))) {
+	if (!(view << std::format("{} {} {} {} {}\n", frame, machine.MarginWidth(), machine.MarginShift(), machine.ExtraLinesAbove(),
+							  geometry.RowOf(0)))) {
 		throw std::runtime_error("cannot write " + (_directory / kViewFile).string());
 	}
 	std::filesystem::path screenPath = _directory / files.Screen;

@@ -6,15 +6,18 @@ wide rooms mod in `docs/mods.md` is dropped, kept only behind a development flag
 - **View width**: the columns of the room shown, 256 (the console), 298, 348 and 456 (16:9 under the
   overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). The view stops at the room's edge
   (below, view shift); where the room is narrower than the view the rest is matte black.
+- **View height**: the playfield lines shown under the overlay HUD, 192 (the console), 240, 288 and
+  336, so the picture zooms out (below, zoomed out). With the game's strip the playfield stays 192.
 - **HUD**: the game's strip above the playfield, or the overlay (below).
 - **Fit**: fit, 25%, 50%, 75%, fill. The scale moves geometrically from the largest that shows the
   whole picture to the smallest that leaves no border, centred; what passes the window's edge is cut.
   Screens without the HUD split (title, file select, cinematics) never pass fit.
 
 Each applies at once and is saved in `settings.json` beside the battery save
-(`src/save/player_settings.*`). `--view-width`, `--hud strip|overlay` and `--fit`
-(`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override the saved choice for one run;
-`--faithful` refuses a width other than 256 or the overlay and ignores the saved choice. A new
+(`src/save/player_settings.*`). `--view-width`, `--view-height`, `--hud strip|overlay` and `--fit`
+(`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override the saved choice
+for one run; `--faithful` refuses a width other than 256, a height other than 192 or the overlay and
+ignores the saved choice. A new
 window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fullscreen. Plans:
 `docs/plans/0001-widescreen.md`, `docs/plans/0010-view-options.md`.
 
@@ -117,6 +120,47 @@ holds at the right edge while the room loads, slides to the left edge as the shi
 0, and the room fades in with the door at the view's left edge. The strip HUD stays centred: `VideoOutput` redraws the
 HUD lines with the native columns from `margin + shift` at the centre. Captures record each frame's
 margin and shift in `view.txt` (`frame_capture`).
+
+## Zoomed out
+
+Plan `docs/plans/0017-zoomed-out-view.md`, after Super Metroid: Rebirth's display. The game's
+camera, enemy activation and everything else stay the cartridge's; the view shows more of the room
+around them.
+
+- snesport `Machine::SetExtraLines(above, below, anchor)` (the LakeSnes fork's
+  `ppu_setExtraLines`): the core renders the extra lines in a second pass into their own buffers,
+  `above` of them at screen lines 32 - above to 31 with line 32's state (anchored under the HUD
+  split, so they stand in for the HUD's lines and the room above them), `below` from line 224 with
+  the last line's. Every background pixel on them asks `RoomMargins::Tile`, so layer 1 and 2 come
+  from the level data as in the margins. They draw no sprites: an enemy beyond the console's lines
+  is not shown (the game culls them vertically anyway and does not run them there).
+- `FrameGeometry` (`src/widescreen/view_width.*`): the presented frame is the core's wide frame
+  with rows added above and below; `Session::ComposeFrame` lays the extra lines over it while the
+  game draws its HUD split, and `frame_<n>.png` and `view.txt` (`<n> <margin> <shift> <above>
+  <row>`) record it whole.
+- `src/widescreen/line_shift.*` (`LineShift::Next`), the vertical `ViewShift`: half the extra lines
+  above by default; fewer above or below so the view's top and bottom stop at the edge of the
+  camera's column of shown screens and the room, centred where the span is shorter than the view;
+  eased 2 lines a frame when the span changes; through a door the old place holds while the room
+  loads, then moves to the destination's with the camera.
+- The matte covers the extra lines as it does the margins (`RoomMargins::Fade`), the fades and
+  edge ramps included.
+
+### Secrets: the reach
+
+`src/widescreen/room_reach.*` (`RoomReach`): beyond the game's own 256 columns and 192 lines, in the
+margins and the extra lines alike, the view shows only what the camera could show from somewhere
+Samus can now get to. From Samus's block it floods the room's passable blocks (air, slopes and
+the air kinds, extensions followed); solid blocks, doors, spikes and every breakable block (shot,
+bomb, crumble and speed, grapple) bound it. A block within 10 columns or 8 rows of the reach shows
+(the camera keeps Samus near its middle); the rest fades to black over a block. It floods again
+when the room changes, a block's type changes (a wall broken, a gate opened), or Samus leaves the
+reach (a fall through crumble blocks); it is unknown, so not applied, through a door. Check:
+Crocomire's room `$A98D` at 456 by 336 with the allowance cut to 2 blocks: the lava below the
+solid floor and the rock above the ceiling fade out beyond the game's columns.
+
+Cost: the extra lines and margins together raise a run's CPU time by about a third at 456 by 336
+(5000 frames to Crocomire's room, 40 s user against 29 s at 192 lines, with other agents' load).
 
 ## Enemies in the margins
 

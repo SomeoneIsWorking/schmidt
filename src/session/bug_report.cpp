@@ -28,7 +28,8 @@ BugReport::BugReport(const std::filesystem::path &saveDirectory) : _root(saveDir
 }
 
 std::optional<std::filesystem::path> BugReport::Begin(std::uint64_t frame, std::span<const std::uint8_t> xrgb,
-													  const snesport::Machine &machine, SDL_Surface &screen, const Run &run) {
+													  const FrameGeometry &geometry, const snesport::Machine &machine, SDL_Surface &screen,
+													  const Run &run) {
 	Discard();
 	std::string error;
 	std::optional<lucent::bug_report::Draft> draft =
@@ -38,7 +39,7 @@ std::optional<std::filesystem::path> BugReport::Begin(std::uint64_t frame, std::
 		return std::nullopt;
 	}
 	try {
-		Capture(*draft, frame, xrgb, machine, screen, run);
+		Capture(*draft, frame, xrgb, geometry, machine, screen, run);
 	} catch (const std::exception &failure) {
 		lucent::error("bug-report", "cannot capture the report: {}", failure.what());
 		draft->discard();
@@ -69,7 +70,7 @@ void BugReport::Discard() {
 }
 
 void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, std::span<const std::uint8_t> xrgb,
-						const snesport::Machine &machine, SDL_Surface &screen, const Run &run) {
+						const FrameGeometry &geometry, const snesport::Machine &machine, SDL_Surface &screen, const Run &run) {
 	auto attach = [&draft](std::string_view file, AttachmentRole role, std::string_view label) {
 		std::string error;
 		if (!draft.attach(file, role, label, error)) {
@@ -77,7 +78,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 		}
 	};
 	const std::filesystem::path &folder = draft.directory();
-	FrameCapture(folder).Write(frame, xrgb, machine, screen);
+	FrameCapture(folder).Write(frame, xrgb, geometry, machine, screen);
 	FrameCapture::Files files = FrameCapture::NamesFor(frame);
 	attach(files.Screen, AttachmentRole::Screenshot, "the window as shown, margins and overlays included");
 	attach(files.Frame, AttachmentRole::Context, "the core's frame, margins included, without the HUD overlay");
@@ -104,6 +105,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	draft.add_fact("game state", Hex(machine.Peek(label::GameState), 2));
 	draft.add_fact("session frame", std::to_string(frame));
 	draft.add_fact("view width", std::to_string(choices.View.Width));
+	draft.add_fact("view height", std::to_string(choices.View.Height));
 	draft.add_fact("hud", HudPlacementName(choices.View.Hud));
 	draft.add_fact("fit", std::to_string(choices.View.Fit));
 	draft.add_fact("wide rooms", run.WideRoomsInForce ? "on" : "off");
