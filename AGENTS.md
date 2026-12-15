@@ -17,7 +17,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   (`src/rom/rom_image.cpp`), the build SMRecomp, snesrev/sm and the disassembly's default
   addresses use. The Europe 1.0 release (sha256 `640acb63…74d5`) is a later second revision.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
-  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod that has no menu row on (`--fast-doors --fast-elevators --fast-save --autosave`; wide rooms and the view are the player's saved choices), installed per
+  it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod that has no menu row on (`--fast-doors --fast-elevators --fast-save --autosave`; the view is the player's saved choice), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
   The same tool installs on the second machine (`ssh ally`) when it answers: it mirrors the tracked
   files of this checkout, snesport and Lucent to `~/agents/schmidt/src/` there (rsync `--delete`,
@@ -34,13 +34,13 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   overlays included. Each run saves to `scratch/<name>/save`, emptied first unless
   `--save-dir` is given (`docs/saves.md`). The run is a hidden window on the
   user's session; input scripts are documented in `src/session/input_script.h`.
-- Wide rooms: `--wide-rooms on|off` (`SCHMIDT_WIDE_ROOMS`) over the menu's choice; check in
-  `docs/mods.md`.
+- Wide rooms (dropped for players, kept for development): `--wide-rooms on|off`
+  (`SCHMIDT_WIDE_ROOMS`), off where unset; check in `docs/mods.md`.
 - Fast doors: `--fast-doors` (`SCHMIDT_FAST_DOORS`); check in `docs/mods.md`.
 - Fast elevators: `--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`); check in `docs/mods.md`.
 - Fast save: `--fast-save` (`SCHMIDT_FAST_SAVE`); check in `docs/mods.md`.
 - Autosave: `--autosave` (`SCHMIDT_AUTOSAVE`); check in `docs/saves.md`.
-- Widescreen and controls: the F2 options menu (wide rooms, view width, HUD, fit, HUD size and
+- Widescreen and controls: the F2 options menu (view width, HUD, fit, HUD size and
   opacity, controls, always dash), saved in `settings.json`; `--view-width 256|298|348|456`,
   `--hud strip|overlay`, `--fit 0|25|50|75|100` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_HUD`,
   `SCHMIDT_FIT`) override it for a run and `--window WxH` sizes the window; how to check it is in

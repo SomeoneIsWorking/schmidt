@@ -38,7 +38,7 @@ modules never see each other; `session` wires them.
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).
 - `src/ui/pad_glyphs.*` — gamepad button glyphs (A B X Y RT), pixel art in the Xbox colours, for HUD labels.
-- `src/ui/options_menu.*` — the F2 options menu: wide rooms, view width, HUD, fit, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
+- `src/ui/options_menu.*` — the F2 options menu: view width, HUD, fit, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp and the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_layout.h` — where a room's screen columns, blocks, pixels and scroll indices go when some screens are widened.

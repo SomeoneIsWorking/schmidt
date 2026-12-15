@@ -1,7 +1,7 @@
 # Widescreen
 
-The F2 options menu (right stick button on a gamepad) holds the view, separate from the wide rooms
-mod (`docs/mods.md`), which changes the rooms and takes effect on the next start:
+The F2 options menu (right stick button on a gamepad) holds the view; the rooms stay vanilla (the
+wide rooms mod in `docs/mods.md` is dropped, kept only behind a development flag):
 
 - **View width**: the columns of the room shown, 256 (the console), 298, 348 and 456 (16:9 under the
   overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). The view stops at the room's edge

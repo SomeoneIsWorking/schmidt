@@ -18,7 +18,7 @@ collects the player's words over the game in the overlay text the menus use.
   `FrameCapture` files of that frame (`frame_<frame>.png` the core frame with margins, `.wram`,
   `.vram`, `.cgram`, `.dsp`); facts: room and header, area, Samus's x and y, game state, session frame, view
   width, HUD, fit, wide rooms, controls, faithful.
-- **Replay.** The folder is a save directory: `settings.json` holds the run's view and wide rooms,
+- **Replay.** The folder is a save directory: `settings.json` holds the run's view (wide rooms ride in the command's flags),
   `super-metroid.srm` the battery save and `super-metroid.autosave` the machine at the reported
   frame (none in a faithful run). The report's command, `./run.sh --prebuilt --save-dir <folder>
   --autosave` plus the run's `--fast-*` flags, offers Continue at boot and resumes there. Copy the

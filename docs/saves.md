@@ -24,8 +24,8 @@ mod. After each emulated frame in which the game state goes from `$0B` (door tra
 (main gameplay), it writes the whole machine (`Machine::SaveState`) to `super-metroid.autosave`
 in the save directory, atomically like the battery save. The file is `schmidt-autosave-3`, the
 SHA-256 of the player's ROM, the room header, wide rooms off (0) or on (1), then the state. On
-resume the snapshot's room keeps the wide rooms it was taken with; the chosen setting takes force
-at the next room.
+resume the snapshot's room keeps the wide rooms it was taken with; the run's `--wide-rooms` (off
+unless given) takes force at the next room.
 
 - Boot: with `--autosave` and a snapshot that has this program's digest and this build's state
   size, `ContinuePrompt` (`src/ui/continue_prompt.*`) pauses the machine and names the room.

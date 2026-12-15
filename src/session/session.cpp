@@ -125,8 +125,9 @@ ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
 	return view;
 }
 
-bool StartingWideRooms(const Config &config, const PlayerSettings &settings) {
-	return !config.Faithful && config.WideRooms.value_or(settings.Chosen().WideRooms);
+// off unless the command line asks: no longer a player's option
+bool WideRoomsOn(const Config &config) {
+	return !config.Faithful && config.WideRooms.value_or(false);
 }
 
 WideRoomPlan PlanFor(bool wideRooms, const RomImage &rom, const RoomCatalog &rooms) {
@@ -141,17 +142,16 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _settings(SaveDirectory(config)), _rom(rom), _rooms(RoomCatalog::FromRom(rom.Bytes())),
-	  _wideRoomPlans(PlanFor(StartingWideRooms(config, _settings), rom, _rooms)), _wideRoomMap(_wideRoomPlans),
-	  _wideRoomBounds(_wideRoomPlans), _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
+	  _wideRoomPlans(PlanFor(WideRoomsOn(config), rom, _rooms)), _wideRoomMap(_wideRoomPlans), _wideRoomBounds(_wideRoomPlans),
+	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader)),
 	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte), _viewShift(_wideRoomBounds),
 	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _options(OptionsMenu::Shown(_settings.Chosen(), _view, _wideRoomPlans.InForce().On)),
-	  _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
-	  _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())), _script(LoadScript(config)),
-	  _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate),
+	  _save(SaveDirectory(config)), _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())),
+	  _script(LoadScript(config)), _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyMargin(_view.Width);
 	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
@@ -295,9 +295,6 @@ void Session::ApplyOptions() {
 	const PlayerSettings::Choices &choices = _options.Chosen();
 	ApplyView(choices.View);
 	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
-	if (choices.WideRooms != _wideRoomPlans.Next().On) {
-		_wideRoomPlans.Queue(PlanFor(choices.WideRooms, _rom, _rooms));
-	}
 	_video.SetHudStyle(choices.Hud);
 	_video.SetFullscreen(choices.Fullscreen);
 	_settings.Save(choices);
@@ -312,9 +309,9 @@ void Session::HandlePrompt(const SDL_Event &event) {
 		throw std::logic_error("the continue prompt is open without an autosave");
 	}
 	if (*choice == ContinuePrompt::Choice::Continue) {
-		// the snapshot's room keeps the wide rooms it loaded with; the chosen one takes force at the next room
+		// the snapshot's room keeps the wide rooms it loaded with; this run's take force at the next room
 		_wideRoomPlans.Force(PlanFor(_autosave->Resume(_machine), _rom, _rooms));
-		_wideRoomPlans.Queue(PlanFor(_options.Chosen().WideRooms, _rom, _rooms));
+		_wideRoomPlans.Queue(PlanFor(WideRoomsOn(_config), _rom, _rooms));
 		// the battery file stays authoritative: a station save after the snapshot is kept
 		_save.Restore(_machine);
 	}
@@ -359,6 +356,9 @@ BugReport::Run Session::ReportRun() const {
 		if (on) {
 			flags.emplace_back(flag);
 		}
+	}
+	if (WideRoomsOn(_config)) {
+		flags.emplace_back("--wide-rooms on");
 	}
 	return BugReport::Run{.Choices = choices,
 						  .Program = _rom.Bytes(),

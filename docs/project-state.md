@@ -77,8 +77,9 @@ run's file select (SAMUS A, energy 99); a run with an empty save directory shows
 ### S009
 
 Dropped 2026-12-16 (Fedora, relayed by the coordinator): the user no longer wants wider rooms; the
-map goes back to vanilla, and the wide-room code and designs are to be removed. The text below is
-the state when it was dropped.
+map goes back to vanilla. Asked whether to delete the code, the user chose to keep it hidden: no
+options row or saved setting, only `--wide-rooms on|off` for development, off by default (shown in
+`docs/mods.md`). The text below is the state when it was dropped.
 
 Partial (plans 0014, 0015, `docs/mods.md`): `--wide-rooms` widens only rooms with a hand-made
 design (`src/mods/wide_room_designs/`): Parlor and Alcatraz (its shaft as a section) and Climb;

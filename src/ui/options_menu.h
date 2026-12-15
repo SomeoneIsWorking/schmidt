@@ -11,14 +11,14 @@
 
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; up and down pick
-// a row, left and right change it: wide rooms on or off (from the next room), the view's width, HUD
-// placement and fit, the overlay HUD's size and opacity, the controls, always dash and fullscreen. All
-// but wide rooms apply at once. F11 or Alt+Enter flips fullscreen whether the menu is open or not.
+// a row, left and right change it: the view's width, HUD placement and fit, the overlay HUD's size and
+// opacity, the controls, always dash and fullscreen, all at once. F11 or Alt+Enter flips fullscreen
+// whether the menu is open or not.
 class OptionsMenu final {
   public:
 	explicit OptionsMenu(const PlayerSettings::Choices &choices);
-	// the saved choices with the view and wide rooms this run started with
-	static PlayerSettings::Choices Shown(PlayerSettings::Choices choices, ViewChoice view, bool wideRooms);
+	// the saved choices with the view this run started with
+	static PlayerSettings::Choices Shown(PlayerSettings::Choices choices, ViewChoice view);
 
 	bool IsOpen() const {
 		return _open;
@@ -45,7 +45,6 @@ class OptionsMenu final {
 		Close,
 	};
 	enum class Row : std::uint8_t {
-		WideRooms,
 		ViewWidth,
 		Hud,
 		Fit,
@@ -55,10 +54,10 @@ class OptionsMenu final {
 		AlwaysDash,
 		Fullscreen,
 	};
-	static constexpr int kRows = 9;
+	static constexpr int kRows = 8;
 
 	bool _open = false;
-	Row _row = Row::WideRooms;
+	Row _row = Row::ViewWidth;
 	PlayerSettings::Choices _chosen;
 
 	static Command CommandOf(const SDL_Event &event);

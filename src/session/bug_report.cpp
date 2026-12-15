@@ -88,7 +88,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 
 	// the folder is a save directory the replay starts from
 	PlayerSettings(folder).Save(run.Choices);
-	attach(PlayerSettings::kFileName, AttachmentRole::Reproduction, "the view and wide rooms this run used");
+	attach(PlayerSettings::kFileName, AttachmentRole::Reproduction, "the view this run used");
 	BatterySave(folder).Persist(machine);
 	attach(BatterySave::kFileName, AttachmentRole::Reproduction, "the battery save");
 	if (!run.Faithful) {
@@ -106,7 +106,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	draft.add_fact("view width", std::to_string(choices.View.Width));
 	draft.add_fact("hud", HudPlacementName(choices.View.Hud));
 	draft.add_fact("fit", std::to_string(choices.View.Fit));
-	draft.add_fact("wide rooms", choices.WideRooms ? "on" : "off");
+	draft.add_fact("wide rooms", run.WideRoomsInForce ? "on" : "off");
 	draft.add_fact("controls", LayoutName(choices.Layout));
 	draft.add_fact("faithful", run.Faithful ? "yes" : "no");
 
@@ -121,7 +121,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	}
 	std::vector<std::string> steps{
 		"from the schmidt checkout, with the player's ROM as env-assets/super-metroid.sfc, run the command with this folder's path",
-		"the folder's settings.json gives the run's view and wide rooms; its battery save is the player's",
+		"the folder's settings.json gives the run's view; its battery save is the player's",
 	};
 	steps.emplace_back(run.Faithful ? "a faithful run takes no snapshot: play to the room named in the facts"
 									: "press Enter at the Continue prompt: the game resumes at the reported frame");

@@ -38,8 +38,8 @@ struct Config final {
 	std::optional<int> Fit;
 	// the window's size in pixels for tools; a new window takes the picture's shape when unset
 	std::optional<std::pair<int, int>> WindowSize;
-	// wide rooms on or off (docs/plans/0014-hand-crafted-wide-rooms.md); the player's saved choice
-	// applies where unset
+	// wide rooms on or off (docs/plans/0014-hand-crafted-wide-rooms.md), off where unset; dropped from
+	// the player's options (2026-12-16), kept for development
 	std::optional<bool> WideRooms;
 	// door fades and scrolling at twice the steps per frame (docs/plans/0004-fast-transitions.md)
 	bool FastDoors = false;

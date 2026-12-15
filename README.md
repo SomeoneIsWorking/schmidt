@@ -18,7 +18,7 @@ Bug reports filed with B go beside them, in `~/.config/schmidt/bug-reports/` (`d
 | L / R | Q / W | shoulders |
 | Start / Select | Enter / right Shift | start / back |
 | Fast-forward (hold, 4x, muted) | Tab | left trigger |
-| Options: wide rooms, view, HUD, fit, controls, fullscreen | F2 | right stick button |
+| Options: view, HUD, fit, controls, fullscreen | F2 | right stick button |
 | Fullscreen (on by default, saved) | F11 or Alt+Enter | |
 | Skip a cutscene (intro, Ceres) | Start | start |
 | Debug menu: warp to any room | F1 | left stick button |

@@ -17,9 +17,8 @@ template <typename T, std::size_t N> T Step(const std::array<T, N> &steps, T val
 OptionsMenu::OptionsMenu(const PlayerSettings::Choices &choices) : _chosen(choices) {
 }
 
-PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view, bool wideRooms) {
+PlayerSettings::Choices OptionsMenu::Shown(PlayerSettings::Choices choices, ViewChoice view) {
 	choices.View = view;
-	choices.WideRooms = wideRooms;
 	return choices;
 }
 
@@ -106,9 +105,6 @@ bool OptionsMenu::Handle(const SDL_Event &event) {
 
 void OptionsMenu::Change(bool forward) {
 	switch (_row) {
-	case Row::WideRooms:
-		_chosen.WideRooms = !_chosen.WideRooms;
-		return;
 	case Row::ViewWidth:
 		_chosen.View.Width = Step(kViewWidths, _chosen.View.Width, forward);
 		return;
@@ -148,7 +144,6 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	std::vector<std::string> lines;
 	lines.emplace_back("OPTIONS");
 	lines.emplace_back("");
-	lines.push_back(row(Row::WideRooms, "Wide rooms", onOff(_chosen.WideRooms)));
 	lines.push_back(row(Row::ViewWidth, "View width", std::to_string(_chosen.View.Width)));
 	lines.push_back(row(Row::Hud, "HUD", HudPlacementName(_chosen.View.Hud)));
 	lines.push_back(row(Row::Fit, "Fit", fitName));
@@ -158,8 +153,6 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	lines.push_back(row(Row::AlwaysDash, "Always dash", onOff(_chosen.AlwaysDash)));
 	lines.push_back(row(Row::Fullscreen, "Fullscreen", onOff(_chosen.Fullscreen)));
 	lines.emplace_back("");
-	lines.emplace_back("wide rooms: blocks added to rooms a screen wide, in the");
-	lines.emplace_back("middle or by the doors; 8 is a screen; next room");
 	lines.emplace_back("view width: columns of the room shown, 256 the console");
 	lines.emplace_back("fit: whole picture to filling the window");
 	lines.emplace_back("HUD size, opacity: the overlay HUD");

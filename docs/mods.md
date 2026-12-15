@@ -238,9 +238,12 @@ everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`
 
 ## Wide rooms (`--wide-rooms`)
 
-An optional mod, off unless asked for and refused with `--faithful`. The options menu's Wide
-rooms row turns it on or off, saved as `wide_rooms` (`true` or `false`); `--wide-rooms on|off`
-(`SCHMIDT_WIDE_ROOMS`) sets it for a run. Only rooms with a hand-made design are widened, today
+Dropped as a player feature (2026-12-16: the user no longer wants wider rooms; the map is vanilla).
+The code and designs stay, hidden: no options row and no saved setting (an old `wide_rooms` key in
+`settings.json` is ignored), only `--wide-rooms on|off` (`SCHMIDT_WIDE_ROOMS`) for development, off
+where unset and refused with `--faithful`. Shown: replaying the Parlor test from a save whose
+settings still say `"wide_rooms": true`, the default run's frames equal `--wide-rooms off`'s byte
+for byte, and `--wide-rooms on` differs. Only rooms with a hand-made design are widened, today
 Parlor and Alcatraz and Climb; every other room is vanilla
 (`docs/plans/0003-wider-rooms.md`, `0012`, `0014-hand-crafted-wide-rooms.md`, `0015`).
 

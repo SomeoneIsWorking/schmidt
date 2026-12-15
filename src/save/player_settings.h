@@ -2,7 +2,6 @@
 #define SCHMIDT_SAVE_PLAYER_SETTINGS_H
 
 #include "mods/modern_controls.h"
-#include "mods/wide_rooms.h"
 #include "ui/hud_overlay.h"
 #include "widescreen/view_width.h"
 
@@ -17,8 +16,6 @@ class PlayerSettings final {
 	static constexpr const char *kFileName = "settings.json";
 
 	struct Choices final {
-		// takes effect from the next room the game loads
-		bool WideRooms = false;
 		ViewChoice View;
 		PadLayout Layout = PadLayout::Classic;
 		bool AlwaysDash = false;
