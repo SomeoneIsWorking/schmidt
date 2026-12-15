@@ -134,25 +134,42 @@ screen wide).
 ## Fast doors (`--fast-doors`)
 
 `--fast-doors` (`SCHMIDT_FAST_DOORS`, scope `fast-doors`, refused with `--faithful`), `FastDoors`
-(`src/mods/fast_doors.*`). Two native overrides; every step they take is the game's own, so the
+(`src/mods/fast_doors.*`). Three native overrides; every step they take is the game's own, so the
 transition ends in the same state:
 
 - **Fades.** `Advance_GradualColorChange_ofAllPalettes` (`$82:DA02`) in game state `$0B` runs
-  natively, two steps a call. It follows the guest's recurrence exactly (`$82:DA4A`/`$82:DAA6`:
+  natively, four steps a call. It follows the guest's recurrence exactly (`$82:DA4A`/`$82:DAA6`:
   8.8 fixed point, the hardware divide, DP `$12`/`$14` left as the guest leaves them) and keeps
   the reset call that ends a fade. In the guest each step recomputes 256 colours and takes about
-  three frames, so a fade drops from 40 frames to 8.
+  three frames, so a fade drops from 40 frames to 4.
 - **Scroll.** At `DoorTransitionScrolling`'s RTL (`$80:AE75`, run from the IRQ) the pass jumps
-  back to `$80:AE4E` once, so each frame scrolls two 4-pixel steps. The first pass, which draws
-  the new room's edge row on vertical doors, is never repeated, and neither is the finishing one.
-  The scroll then waits on the tile loads in `$82:E3C0` (38 frames).
+  back to `$80:AE4E`, up to four 4-pixel steps a frame. The first pass, which draws the new room's
+  edge row on vertical doors, is never repeated, and neither is the finishing one. A pass that
+  queued a tilemap row or column (`BG1Col`/`BG1Row`/`BG2Col`/`BG2Row_updateVRAMTilemapFlag`,
+  `$0962`-`$098C`) ends the frame's passes: each layer has one buffer, and a second pass's would
+  replace it before the NMI uploads it. Four passes without that stop lost the downward door's
+  row ahead (BG1 tilemap rows 30-31 left blank in Crocomire's Room), queued by the pass after the
+  edge-row pass and replaced by the first block crossing in the same frame.
+- **Decompression.** In game state `$0B`, `Decompression_VariableDestination` (`$80:B119`, also
+  entered through `$80:B0FF`) runs natively (`guest::Decompress`, `src/game/guest_decompression.*`),
+  a transliteration of the guest routine: the same reads and writes, direct-page variables, stack
+  pushes (the scratch left below the stack, and the return addresses of the bank-overflow JSRs) and
+  returned registers, in no guest time. The level data, tiles and palettes took 47 of the old fast
+  transition's 80 frames.
 
-Check: the debug warp into Brinstar Reserve Tank Room (a horizontal door) takes 164 frames from
-game state 9 to 8 without the mod and 82 with it, and into Crocomire's Room (a downward door) 225
-and 140, and into Spore Spawn Room (an upward door) 208 and 132. The first gameplay frame has the
-same palettes, Samus position and layer positions. Its picture is identical for the horizontal
-and upward doors; for the downward door only the animated lava differs, since fewer frames have
-passed.
+Check: the debug warp into First Missile Room (a horizontal door) takes 164 frames from game
+state 9 to 8 without the mod and 40 with it (80 with the two-step mod before 2026-12-16), into
+Spore Spawn Room (an upward door) 208 and 88 (132), and into Crocomire's Room (a downward door) 225
+and 92 (140). About 50 frames of each vertical door here are the new music's upload to the APU
+(`$82:E664` waits for the music queue), as long as without the mod; a door that keeps the music
+does not wait. VRAM and palettes at the first gameplay frame equal the vanilla run's byte for
+byte, except Crocomire's animated lava tiles (fewer frames have passed); WRAM differs only in the
+frame counters, the random seed, enemy and HDMA timers and the stack's scratch, all from the
+shorter transition.
+
+The wide rooms mod also overrides `$80:B119` (to hand the loader a widened room's level data);
+its scope is active only with `--wide-rooms on`, so it does not shadow the native decompression,
+and an autosave taken in a widened room resumes only in a run with it on.
 
 ## Fast elevators (`--fast-elevators`)
 

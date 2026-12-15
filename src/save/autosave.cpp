@@ -40,7 +40,7 @@ Autosave::Autosave(const std::filesystem::path &directory, std::span<const std::
 	: _path(directory / kFileName), _program(lucent::content::sha256(std::as_bytes(program))) {
 }
 
-std::optional<std::uint16_t> Autosave::Load(const snesport::Machine &machine) {
+std::optional<std::uint16_t> Autosave::Load(const snesport::Machine &machine, bool wideRooms) {
 	std::ifstream file(_path, std::ios::binary);
 	if (!file) {
 		lucent::info("autosave", "no snapshot at {}", _path.string());
@@ -55,6 +55,10 @@ std::optional<std::uint16_t> Autosave::Load(const snesport::Machine &machine) {
 	}
 	if (!std::ranges::equal(std::span(bytes).subspan(kDigestOffset, _program.size()), _program)) {
 		lucent::info("autosave", "{} was taken with a different ROM; starting fresh", _path.string());
+		return std::nullopt;
+	}
+	if (WideRoomsOf(bytes).value_or(false) && !wideRooms) {
+		lucent::info("autosave", "{} was taken with wide rooms, which this run has off; starting fresh", _path.string());
 		return std::nullopt;
 	}
 	std::uint16_t room = RoomAt(bytes);

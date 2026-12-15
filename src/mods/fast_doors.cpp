@@ -1,13 +1,21 @@
 #include "mods/fast_doors.h"
 
+#include "game/guest_decompression.h"
 #include "game/guest_ram.h"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 
 namespace schmidt {
 namespace {
-inline constexpr int kStepsPerFrame = 2;
+// palette steps per fade call, and at most this many scroll passes per interrupt
+inline constexpr int kStepsPerFrame = 4;
+inline constexpr int kScrollPasses = 4;
+// the flags a scroll pass sets when it has queued a tilemap row or column for the NMI to upload
+inline constexpr std::array kTilemapUpdateFlags{guest::label::BG1Col_updateVRAMTilemapFlag, guest::label::BG1Row_updateVRAMTilemapFlag,
+												guest::label::BG2Col_updateVRAMTilemapFlag, guest::label::BG2Row_updateVRAMTilemapFlag};
 
 inline constexpr std::uint16_t kPaletteBytes = 0x200;
 inline constexpr std::uint16_t kFinishScrolling = 0x8000;
@@ -131,6 +139,20 @@ void FastDoors::Register(snesport::NativeOverrideRegistry &registry) {
 				return OnScrollReturn(call);
 			},
 	});
+	registry.Register(snesport::NativeOverride{
+		.GuestAddress = guest::label::Decompression_VariableDestination,
+		.Name = "fast-doors-decompression",
+		.Scope = std::string(kScope),
+		.Handler =
+			[](snesport::NativeCall &call) {
+				// the new room's level data and tiles, which the guest takes about 40 frames over
+				if (call.Peek(guest::label::GameState) != guest::kStateDoorTransition) {
+					return snesport::NativeOverrideAction::RunOriginal;
+				}
+				guest::Decompress(call);
+				return snesport::NativeOverrideAction::Handled;
+			},
+	});
 }
 
 // During a door's fades, the step runs natively and twice per call; the second step is skipped
@@ -168,18 +190,19 @@ snesport::NativeOverrideAction FastDoors::OnPaletteStep(snesport::NativeCall &ca
 	return snesport::NativeOverrideAction::Handled;
 }
 
-// The scroll runs its pass again before returning, so each interrupt moves two steps. The first
+// The scroll runs its pass again before returning, up to kScrollPasses steps an interrupt. The first
 // pass of a transition is never repeated: vertical doors draw the new room's edge row in it.
 snesport::NativeOverrideAction FastDoors::OnScrollReturn(snesport::NativeCall &call) {
-	if (_repeating) {
-		_repeating = false;
-		return snesport::NativeOverrideAction::RunOriginal;
-	}
 	bool finished = (call.PeekWord(guest::label::DoorTransitionFinishScrolling) & kFinishScrolling) != 0;
-	if (finished || call.PeekWord(guest::label::DoorTransitionFrameCounter) < 2) {
+	// one row or column buffer per layer: a pass that queued one ends the frame's passes, or the next
+	// pass's would replace it before the NMI uploads it
+	bool queued = std::ranges::any_of(kTilemapUpdateFlags, [&call](std::uint32_t flag) {
+		return call.PeekWord(flag) != 0;
+	});
+	if (finished || queued || call.PeekWord(guest::label::DoorTransitionFrameCounter) < 2 || ++_passes >= kScrollPasses) {
+		_passes = 0;
 		return snesport::NativeOverrideAction::RunOriginal;
 	}
-	_repeating = true;
 	snesport::CpuRegisters registers = call.Registers();
 	registers.PC = AddressOf(guest::label::DoorTransitionScrolling);
 	call.SetRegisters(registers);

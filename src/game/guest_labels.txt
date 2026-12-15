@@ -236,3 +236,7 @@ DoorHeaders_doorcapYBlocks
 DoorHeaders_YScreen
 TorizoInitial_YPosition
 InitAI_EtecoonEscape_YPosition
+BG1Col_updateVRAMTilemapFlag
+BG1Row_updateVRAMTilemapFlag
+BG2Col_updateVRAMTilemapFlag
+BG2Row_updateVRAMTilemapFlag

@@ -24,8 +24,8 @@ class Autosave final {
 	Autosave(const std::filesystem::path &directory, std::span<const std::uint8_t> program);
 
 	// reads the snapshot on disk; returns the room it resumes in when it fits this program and
-	// machine, and logs why when it does not
-	std::optional<std::uint16_t> Load(const snesport::Machine &machine);
+	// machine, and logs why when it does not; a snapshot of a widened room needs wideRooms
+	std::optional<std::uint16_t> Load(const snesport::Machine &machine, bool wideRooms);
 	// puts the machine in the loaded snapshot's state; returns whether its room has wide rooms
 	bool Resume(snesport::Machine &machine);
 	// takes a snapshot when this frame ended a door transition

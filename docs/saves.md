@@ -25,7 +25,8 @@ mod. After each emulated frame in which the game state goes from `$0B` (door tra
 in the save directory, atomically like the battery save. The file is `schmidt-autosave-3`, the
 SHA-256 of the player's ROM, the room header, wide rooms off (0) or on (1), then the state. On
 resume the snapshot's room keeps the wide rooms it was taken with; the run's `--wide-rooms` (off
-unless given) takes force at the next room.
+unless given) takes force at the next room. A snapshot taken with wide rooms on is not offered to a
+run without them (its overrides are off there), which starts fresh from the battery save.
 
 - Boot: with `--autosave` and a snapshot that has this program's digest and this build's state
   size, `ContinuePrompt` (`src/ui/continue_prompt.*`) pauses the machine and names the room.

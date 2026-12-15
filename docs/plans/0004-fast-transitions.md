@@ -1,7 +1,7 @@
 ---
 id: 0004
 title: Faster room transitions and elevators
-status: building
+status: built
 created: 2026-11-12
 ---
 
@@ -50,3 +50,9 @@ frames.
 Phase 4 (requested 2026-12-16): the user, playing with `--fast-doors` on, asked for "faster door
 transitions". Next: more scroll steps a frame and the fades shorter still, and cutting the wait on
 `$82:E3C0`'s tile loads where the loads can run natively.
+
+Phase 4 built (2026-12-16): the decompression of the new room's data runs natively, the fades take
+four steps a call and the scroll up to four passes a frame, a pass that queued a tilemap update
+ending the frame's passes. A horizontal door goes from 80 frames to 40, vertical ones from 132 and
+140 to 88 and 92, about 50 of which are the new music's upload when the music changes
+(`docs/mods.md`).

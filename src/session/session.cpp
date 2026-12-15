@@ -59,14 +59,22 @@ snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomW
 	return registry;
 }
 
+// off unless the command line asks: no longer a player's option
+bool WideRoomsOn(const Config &config) {
+	return !config.Faithful && config.WideRooms.value_or(false);
+}
+
 snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 	snesport::RuntimeConfig runtime;
-	if (!config.Faithful) {
-		// the plan in force decides which rooms are widened, none when wide rooms is off
+	if (WideRoomsOn(config)) {
+		// the plan in force decides which rooms are widened; without the flag the overrides are out
+		// of the way, leaving the level loader's decompression to fast doors
 		runtime.ActiveOverrideScopes.emplace_back(WideRoomPlans::kScope);
 		static_assert(WideRoomMap::kScope == WideRoomPlans::kScope);
 		static_assert(WideRoomBounds::kScope == WideRoomPlans::kScope);
 		static_assert(WideRoomLoader::kScope == WideRoomPlans::kScope);
+	}
+	if (!config.Faithful) {
 		runtime.ActiveOverrideScopes.emplace_back(CutsceneSkip::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(DoorView::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(RoomWarp::kScope);
@@ -128,11 +136,6 @@ ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
 	return view;
 }
 
-// off unless the command line asks: no longer a player's option
-bool WideRoomsOn(const Config &config) {
-	return !config.Faithful && config.WideRooms.value_or(false);
-}
-
 WideRoomPlan PlanFor(bool wideRooms, const RomImage &rom, const RoomCatalog &rooms) {
 	return wideRooms ? WideRooms::Widen(rom.Bytes(), rooms) : WideRoomPlan{};
 }
@@ -164,7 +167,7 @@ Session::Session(const Config &config, const RomImage &rom)
 	if (_script && _script->UsesPad()) {
 		_scriptedPad = std::make_unique<ScriptedPad>();
 	}
-	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine) : std::nullopt) {
+	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine, WideRoomsOn(config)) : std::nullopt) {
 		_prompt.emplace(RoomName(*room));
 	}
 }
