@@ -11,6 +11,10 @@ created: 2026-12-29
 
 The user, 2026-12-29: "And let's add a proper options menu in the game's style so it looks like Nintendo made it".
 
+And to make that plain, 2026-12-30: "I didn't mean Nintendo style, I meant the games style if the developers added it, same thing but
+can be interpreted differently". So the measure is Super Metroid's own menus, as if its developers had added this one, not a
+general Nintendo look.
+
 ## Design
 
 - The F2 menu's text list gives way to a menu that looks like the game's own option mode and pause screen: the game's font, frames,
