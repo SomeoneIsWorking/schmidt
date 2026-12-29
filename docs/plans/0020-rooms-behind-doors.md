@@ -10,7 +10,8 @@ created: 2026-12-29
 ## Request
 
 The user, 2026-12-29, on the pictures of the filled hidden places: "also I think we can also show the rooms behind the doors on
-some since the door leads to a reverse door which leads to a room".
+some since the door leads to a reverse door which leads to a room". And after that: "The other rooms can be unloaded and covered
+with a darker overlay like fog of war".
 
 ## Design
 
@@ -20,7 +21,8 @@ some since the door leads to a reverse door which leads to a room".
   when walked through.
 - Secrets never show, in the next room either: only what its scroll table and Samus's reach from that door would show (plan 0017).
 - The next room has its own tiles and colours, which are not in video memory: its picture is made from the ROM and laid into the
-  frame by the host. It shows no enemies and no items.
+  frame by the host, at rest, under a darker overlay, so it reads as a place Samus is not in. It is not running: no enemies, no
+  items, nothing moves. Going through the door lifts the overlay as the room loads.
 
 ## Open
 
