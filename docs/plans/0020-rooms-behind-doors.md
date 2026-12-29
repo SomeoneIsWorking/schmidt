@@ -24,10 +24,26 @@ with a darker overlay like fog of war".
   frame by the host, at rest, under a darker overlay, so it reads as a place Samus is not in. It is not running: no enemies, no
   items, nothing moves. Going through the door lifts the overlay as the room loads.
 
+## How
+
+- **Which doors.** `RoomCatalog` already walks every room's door list. A pair fits when the door entry (`$83`: room, direction,
+  screen x and y) leads to a screen of the next room, and that room's list has an entry back to the screen this door is on, in the
+  opposite direction. Elevators are left out. Rooms whose entry differs by state (events) use the state the game would choose.
+- **Where.** The next room's screen lies directly against this door's screen: for a door to the right its left edge at the end of
+  this screen, on the same row of screens; for one up or down, on the same column.
+- **The picture.** `rom/lz.*` unpacks the room's level data, tile table, tiles and palette; snesport's `DrawTile4bpp` draws them into a host
+  picture, once, when Samus enters this room. Layer 1 over a flat dark ground at first; a background that is level data can follow.
+- **What of it shows.** The same tests as here: the next room's own scroll table, and a flood of its passable blocks from the door.
+  The rest of the hidden place stays made-up wall (`HiddenFill`), grown from this room.
+- **On screen.** Laid over the finished frame where the hidden place is, under the overlay HUD, darkened by one fixed factor and
+  by the screen's own brightness, so fades take it along. In the door transition the darkness lifts from the next room as it
+  scrolls in, and settles on the one left.
+- **Two neighbours in one place** (doors near each other): the nearer door's room wins, by whole blocks.
+
 ## Open
 
 - What a room never visited shows, and a door still locked (coloured, or grey): the wall until it has been entered or opened is the
-  careful choice.
+  careful choice. The game knows both: explored map tiles (`$7E:CD52`, and `$07F7` for the area) and opened doors (`$7E:D8B0`).
 
 ## Phases
 
