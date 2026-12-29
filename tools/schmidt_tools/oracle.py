@@ -1,4 +1,4 @@
-"""Differential run against the Mesen oracle: same ROM, frames, WRAM and DSP voices compared.
+"""Differential run against the Mesen oracle: same ROM, same input script, frames, WRAM and DSP voices compared.
 
 The oracle is the `snes_oracle` tool on SomeoneIsWorking/MesenCE branch `snes-oracle`, GPL, run as a
 separate process and never linked into the product.
@@ -79,12 +79,15 @@ def main() -> int:
     parser.add_argument("--frames", type=int, required=True)
     parser.add_argument("--every", type=int, required=True)
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
+    parser.add_argument("--input", type=Path)
     args = parser.parse_args()
     frames = list(range(0, args.frames, args.every))
-    ours = capture.run(f"{args.name}-ours", args.frames, frames, args.rom, faithful=True)
+    ours = capture.run(f"{args.name}-ours", args.frames, frames, args.rom, args.input, faithful=True)
     theirs = paths.SCRATCH / f"{args.name}-oracle"
     command = [str(ensure_oracle()), "--rom", str(args.rom), "--out", str(theirs), "--frames", str(args.frames),
                "--capture", ",".join(str(frame) for frame in frames)]
+    if args.input:
+        command += ["--input", str(args.input)]
     subprocess.run(command, check=True)
     for frame in frames:
         diff = compare(ours, theirs, frame)

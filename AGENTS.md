@@ -33,7 +33,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   mods off (`docs/mods.md`). Captures also write `screen_<n>.png`, the window as shown,
   overlays included. Each run saves to `scratch/<name>/save`, emptied first unless
   `--save-dir` is given (`docs/saves.md`). The run is a hidden window on the
-  user's session. No run is given button presses; `--warp-scan` reaches rooms and `--autosave --resume` a saved place.
+  user's session. `--warp-scan` reaches rooms and `--autosave --resume` a saved place. `--input FILE` replays
+  controller buttons by frame inside the emulated console (`src/session/input_script.h`), for the oracle comparison and a check of one control; no run makes a virtual pad or host events.
 - Wide rooms (dropped for players, kept for development): `--wide-rooms on|off`
   (`SCHMIDT_WIDE_ROOMS`), off where unset; check in `docs/mods.md`.
 - Fast doors: `--fast-doors` (`SCHMIDT_FAST_DOORS`); check in `docs/mods.md`.
@@ -45,7 +46,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   `--aspect screen|4:3|16:9|21:9` and `--hud strip|overlay` (`SCHMIDT_ZOOM`, `SCHMIDT_ASPECT`, `SCHMIDT_HUD`) override it for a run and `--window WxH` sizes the window; how to check it is in
   `docs/widescreen.md`.
 - Bug reports: the player's, filed with B in the game, are folders in `~/.config/schmidt/bug-reports/`
-  (the Ally's own `~/.config/schmidt`); how to read and replay one is in `docs/bug-reports.md`.
+  (the Ally's own `~/.config/schmidt`); how to read and replay one is in `docs/bug-reports.md`. `--report-at N` files one from an unattended run.
 - Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K`
   runs the product and Mesen's `snes_oracle` (MesenCE fork, branch
   `snes-oracle`, checkout `../../shared/mesence-oracle`, GPL, a separate process) from

@@ -25,6 +25,8 @@
 #include "save/player_settings.h"
 #include "session/bug_report.h"
 #include "session/frame_pacer.h"
+#include "session/input_script.h"
+#include "session/last_seconds.h"
 #include "session/options_screen.h"
 #include "session/warp_scan.h"
 #include "ui/bug_report_form.h"
@@ -89,12 +91,15 @@ class Session final {
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;
 	Input _input;
+	// the run's buttons, in place of the player's
+	std::optional<InputScript> _script;
 	DebugMenu _menu;
 	OptionsScreen _options;
 	FramePacer _pacer;
 	BatterySave _save;
 	BugReport _reports;
 	BugReportForm _reportForm;
+	std::unique_ptr<LastSeconds> _lastSeconds;
 	// B was pressed: the next present captures the report
 	bool _reportRequested = false;
 	std::optional<Autosave> _autosave;
@@ -106,6 +111,8 @@ class Session final {
 	std::vector<std::uint8_t> _frame;
 	WidePicture _picture;
 	std::vector<std::int16_t> _samples;
+	// this frame's sound was played
+	bool _heard = false;
 	std::uint16_t _heldButtons = 0;
 	std::uint64_t _frameIndex = 0;
 
@@ -126,6 +133,9 @@ class Session final {
 	// opens the report on the frame just drawn, before the form covers it
 	void TakeReport();
 	BugReport::Run ReportRun() const;
+	bool SaveReport(const lucent::bug_report::PlayerText &text, std::string &error);
+	// the frame about to be shown goes to the recording, with its sound or as long a silence
+	void Record(const VideoOutput::Scene &scene);
 	bool Paused() const;
 	bool FramesRemain() const;
 	void StepFrame(bool audible);

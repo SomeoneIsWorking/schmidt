@@ -48,6 +48,8 @@ add_executable(schmidt
 	src/save/player_settings.cpp
 	src/session/background_scan.cpp
 	src/session/bug_report.cpp
+	src/session/input_script.cpp
+	src/session/last_seconds.cpp
 	src/session/frame_pacer.cpp
 	src/session/options_screen.cpp
 	src/session/session.cpp

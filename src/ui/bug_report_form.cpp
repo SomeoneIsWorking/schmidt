@@ -22,13 +22,15 @@ void Wrap(std::string_view text, std::vector<std::string> &lines) {
 }
 } // namespace
 
-void BugReportForm::Open(std::string reports) {
+void BugReportForm::Open(std::string reports, bool recording) {
 	_open = true;
 	_field = Field::Summary;
 	_summary.clear();
 	_description.clear();
 	_status.clear();
 	_folder = std::move(reports);
+	_recording = recording;
+	_recordingWanted = true;
 }
 
 std::optional<BugReportForm::Outcome> BugReportForm::Handle(const SDL_Event &event) {
@@ -50,6 +52,9 @@ std::optional<BugReportForm::Outcome> BugReportForm::Handle(const SDL_Event &eve
 		return Outcome::Cancel;
 	case SDLK_TAB:
 		_field = _field == Field::Summary ? Field::Description : Field::Summary;
+		return std::nullopt;
+	case SDLK_F3:
+		_recordingWanted = !_recordingWanted;
 		return std::nullopt;
 	case SDLK_BACKSPACE:
 		if (!Edited().empty()) {
@@ -89,6 +94,11 @@ std::vector<std::string> BugReportForm::Lines() const {
 	lines.emplace_back("");
 	lines.emplace_back("saved with the picture and a snapshot under");
 	Wrap(_folder, lines);
+	if (_recording) {
+		lines.emplace_back("");
+		lines.emplace_back(_recordingWanted ? "the last seconds go along, f3 leaves them out"
+											: "the last seconds stay out, f3 puts them back");
+	}
 	return lines;
 }
 } // namespace schmidt

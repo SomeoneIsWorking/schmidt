@@ -26,10 +26,13 @@ struct Config final {
 	bool WarpScanEveryDoor = false;
 	// 0 runs until the window closes
 	std::uint64_t FrameLimit = 0;
+	std::optional<std::filesystem::path> InputScript;
 	// the autosave is resumed at boot without asking
 	bool Resume = false;
 	// the frame the options open at, as F2 opens them, for a picture of them
 	std::optional<std::uint64_t> OptionsAt;
+	// a bug report opens at this frame and is saved as the run ends
+	std::optional<std::uint64_t> ReportAt;
 	std::optional<std::filesystem::path> CaptureDirectory;
 	// where the battery save lives; the per-user data directory when unset
 	std::optional<std::filesystem::path> SaveDirectory;

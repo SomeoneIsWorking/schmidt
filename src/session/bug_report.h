@@ -2,6 +2,7 @@
 #define SCHMIDT_SESSION_BUG_REPORT_H
 
 #include "save/player_settings.h"
+#include "session/last_seconds.h"
 
 #include <SDL3/SDL.h>
 #include <lucent/bug_report.h>
@@ -38,13 +39,17 @@ class BugReport final {
 	// written, with the reason logged
 	std::optional<std::filesystem::path> Begin(std::uint64_t frame, std::span<const std::uint8_t> xrgb, const FrameGeometry &geometry,
 											   const snesport::Machine &machine, SDL_Surface &screen, const Run &run);
-	// the committed report's folder, or the reason it was refused; the draft stays open on refusal
-	std::optional<std::filesystem::path> Commit(const lucent::bug_report::PlayerText &text, std::string &error);
+	// the committed report's folder, or the reason it was refused; the draft stays open on refusal.
+	// recording: the last seconds, when they go along
+	std::optional<std::filesystem::path> Commit(const lucent::bug_report::PlayerText &text, const LastSeconds *recording,
+												std::string &error);
 	void Discard();
 
   private:
 	std::filesystem::path _root;
 	std::optional<lucent::bug_report::Draft> _draft;
+	// a refused commit keeps what it attached
+	bool _recordingAttached = false;
 
 	static void Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, std::span<const std::uint8_t> xrgb,
 						const FrameGeometry &geometry, const snesport::Machine &machine, SDL_Surface &screen, const Run &run);

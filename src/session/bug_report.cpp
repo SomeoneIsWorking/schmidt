@@ -47,12 +47,21 @@ std::optional<std::filesystem::path> BugReport::Begin(std::uint64_t frame, std::
 	}
 	std::filesystem::path folder = draft->directory();
 	_draft = std::move(draft);
+	_recordingAttached = false;
 	return folder;
 }
 
-std::optional<std::filesystem::path> BugReport::Commit(const lucent::bug_report::PlayerText &text, std::string &error) {
+std::optional<std::filesystem::path> BugReport::Commit(const lucent::bug_report::PlayerText &text, const LastSeconds *recording,
+													   std::string &error) {
 	if (!_draft) {
 		throw std::logic_error("no bug report is open");
+	}
+	if (recording != nullptr && !_recordingAttached) {
+		if (!recording->Write(_draft->directory() / LastSeconds::kFileName, error) ||
+			!_draft->attach(LastSeconds::kFileName, AttachmentRole::Recording, "the last seconds, picture and sound", error)) {
+			return std::nullopt;
+		}
+		_recordingAttached = true;
 	}
 	std::optional<std::filesystem::path> folder = _draft->commit(text, error);
 	if (folder) {

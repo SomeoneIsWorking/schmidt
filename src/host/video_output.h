@@ -6,6 +6,7 @@
 #include "widescreen/view_width.h"
 
 #include <SDL3/SDL.h>
+#include <lucent/jpeg.h>
 
 #include <cstdint>
 #include <memory>
@@ -53,22 +54,40 @@ class VideoOutput final {
 		// a menu: the console's own columns whole, however wide or tall the view is
 		Menu,
 	};
-	// draws the shown lines of the frame, framed as asked, over them the game's HUD pieces
-	// when given, and over that the overlay's lines of text; Show() presents it. stripShift: the
-	// margin shift of a frame whose HUD strip is shown, drawn back at the centre
-	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, Framing framing, int stripShift, const std::optional<HudLayout> &hud,
-			  std::span<const std::string> overlay);
+	// one frame to draw: its shown lines, framed as asked, over them the game's HUD pieces when
+	// given, and over that the overlay's lines of text
+	struct Scene final {
+		std::span<const std::uint8_t> Xrgb;
+		PictureLines Shown;
+		Framing Frame = Framing::View;
+		// the margin shift of a frame whose HUD strip is shown, drawn back at the centre
+		int StripShift = 0;
+		std::optional<HudLayout> Hud;
+		std::vector<std::string> Overlay;
+		// a recording's picture, under the overlay's text
+		const lucent::jpeg::Picture *Film = nullptr;
+	};
+	// Show() presents it
+	void Draw(const Scene &scene);
+	// the same into a small picture of the window's shape, not shown
+	void DrawSmall(const Scene &scene);
+	// what DrawSmall() rendered last: RGBA bytes, rows without gaps
+	Surface ReadSmall() const;
 	// what Draw() rendered, as the player will see it
 	Surface ReadScreen() const;
 	void Show();
 
   private:
+	void DrawOverlay(const Scene &scene, SDL_Point window);
+	void DrawFilm(const lucent::jpeg::Picture &film, SDL_Point window);
 	void DrawStripCentred(PictureLines shown, int stripShift, const SDL_FRect &target);
 
 	bool _hidden = false;
 	SDL_Window *_window = nullptr;
 	SDL_Renderer *_renderer = nullptr;
 	SDL_Texture *_texture = nullptr;
+	SDL_Texture *_small = nullptr;
+	SDL_Texture *_film = nullptr;
 	int _frameWidth = 0;
 	int _margin = 0;
 	FrameGeometry _geometry;

@@ -29,12 +29,13 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S016 | The room behind a door shown darker beside it | verified | S002 | G001 |
 | S017 | Doors on the minimap and the pause map, in their colours | verified | S001 | G002 |
 | S018 | Options menu in the game's own look: a pause page in play, a screen of its own elsewhere | partial | S002 | G002 |
+| S019 | Bug reports (B) carry the last seconds, picture and sound | verified | S001 | G002 |
 
 ## Current focus
 
 The rooms behind doors, the doors on the maps and the options menu in the game's own look (plans 0020, 0021, 0022) are built.
-The menu's controls and sounds are for the user to try. Next are bug reports with a short recording (plan 0019). The real-time
-walks of S001, S002, S014 and S015 are with the player.
+Bug reports carry the last seconds (plan 0019). The menu's sounds are for the user to hear. The real-time walks of S001, S002, S014 and
+S015 are with the player.
 
 ## Capability details
 
@@ -153,5 +154,10 @@ Wrecked Ship and Maridia scan (2026-12-30). The user's look at the pause map is 
 
 ### S018
 
-Partial (plan 0022, `docs/widescreen.md`): both forms are drawn as designed at 1920x1080, frames looked at (2026-12-30). Not yet: the
-cursor, changing values, L and R between the pages, leaving, and the sounds, which are for the user to try.
+Partial (plan 0022, `docs/widescreen.md`): both forms are drawn as designed at 1920x1080, frames looked at (2026-12-30). Seen in a run
+with controller buttons replayed (2026-12-30): the cursor, a changed aspect ratio applied and saved, L and R between the three pages, and B back
+to the room. Not yet: the sounds, which are for the user to hear.
+
+### S019
+
+Verified (`docs/bug-reports.md`): a report from a hidden run holds 12 seconds with sound that end at the reported frame, and the form plays them (2026-12-30).

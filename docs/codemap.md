@@ -13,6 +13,8 @@ modules never see each other; `session` wires them.
   audio, fast-forward (emulated frames per presented frame).
 - `src/session/frame_pacer.*` — console frame rate (PAL/NTSC master clock), per-frame audio sample
   count.
+- `src/session/last_seconds.*` — the last 12 seconds of picture and sound for a bug report: kept, played in the form, written (`docs/bug-reports.md`).
+- `src/session/input_script.*` — `--input`: controller buttons by frame, replayed inside the emulated console.
 - `src/session/bug_report.*` — the B key's bug report: the draft, its captures, facts and replay folder (`docs/bug-reports.md`).
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
 - `src/session/background_scan.*` — a warp scan's look for places where a room's background ends inside the wide view (`docs/widescreen.md`).

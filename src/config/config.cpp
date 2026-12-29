@@ -134,10 +134,14 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.Faithful = true;
 		} else if (argument == "--frames") {
 			config.FrameLimit = ParseCount(value(), "--frames");
+		} else if (argument == "--input") {
+			config.InputScript = std::filesystem::path(value());
 		} else if (argument == "--resume") {
 			config.Resume = true;
 		} else if (argument == "--options-at") {
 			config.OptionsAt = ParseCount(value(), "--options-at");
+		} else if (argument == "--report-at") {
+			config.ReportAt = ParseCount(value(), "--report-at");
 		} else if (argument == "--capture-dir") {
 			config.CaptureDirectory = std::filesystem::path(value());
 		} else if (argument == "--save-dir") {

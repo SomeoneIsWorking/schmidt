@@ -5,6 +5,7 @@
 #include <snesport/machine.h>
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -22,6 +23,11 @@ inline constexpr Uint8 kOverlayShade = 210;
 inline constexpr float kSameShape = 1.01F;
 inline constexpr int kCoreColumnsPerColumn = 2;
 inline constexpr int kBytesPerPixel = 4;
+// a recording's pictures
+inline constexpr int kSmallHeight = 288;
+// the recording in the form, in window heights
+inline constexpr float kFilmHeight = 0.42F;
+inline constexpr float kFilmGap = 0.03F;
 
 int LogicalWidth(int margin) {
 	return kNativeLogicalWidth * snesport::WideFrameWidth(margin) / snesport::kFrameWidth;
@@ -98,14 +104,16 @@ void VideoOutput::SetFullscreen(bool fullscreen) {
 }
 
 VideoOutput::~VideoOutput() {
+	SDL_DestroyTexture(_film);
+	SDL_DestroyTexture(_small);
 	SDL_DestroyTexture(_texture);
 	SDL_DestroyRenderer(_renderer);
 	SDL_DestroyWindow(_window);
 }
 
-void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, Framing framing, int stripShift,
-					   const std::optional<HudLayout> &hud, std::span<const std::string> overlay) {
-	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * kBytesPerPixel)) {
+void VideoOutput::Draw(const Scene &scene) {
+	const PictureLines shown = scene.Shown;
+	if (!SDL_UpdateTexture(_texture, nullptr, scene.Xrgb.data(), _frameWidth * kBytesPerPixel)) {
 		ThrowSdl("cannot upload the frame");
 	}
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
@@ -119,7 +127,7 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, F
 	FitScales shaped = ScalesFor(SDL_FPoint{.x = width, .y = static_cast<float>(LogicalHeight(_shaped))}, window);
 	float scale = shaped.Fill / shaped.Fit < kSameShape ? shaped.Fill : shaped.Fit;
 	auto height = static_cast<float>(LogicalHeight(shown));
-	if (framing == Framing::Menu) {
+	if (scene.Frame == Framing::Menu) {
 		scale = ScalesFor(SDL_FPoint{.x = kNativeLogicalWidth, .y = height}, window).Fit;
 	} else if (shown.Count != _shaped.Count) {
 		scale = std::min(scale, ScalesFor(SDL_FPoint{.x = width, .y = height}, window).Fit);
@@ -127,32 +135,83 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, F
 	SDL_FRect target{(static_cast<float>(window.x) - (width * scale)) / 2.0F, (static_cast<float>(window.y) - (height * scale)) / 2.0F,
 					 width * scale, height * scale};
 	SDL_RenderTexture(_renderer, _texture, &source, &target);
-	if (stripShift != 0 && shown.First < guest::kHudLines) {
-		DrawStripCentred(shown, stripShift, target);
+	if (scene.StripShift != 0 && shown.First < guest::kHudLines) {
+		DrawStripCentred(shown, scene.StripShift, target);
 	}
-	if (hud) {
+	if (scene.Hud) {
 		SDL_FPoint unit{target.w * kCoreColumnsPerColumn / static_cast<float>(_frameWidth), target.h / static_cast<float>(shown.Count)};
 		// the HUD keeps to the part of the window the picture covers
 		SDL_FRect bounds{0.0F, 0.0F, static_cast<float>(window.x), static_cast<float>(window.y)};
 		SDL_FRect visible{};
 		SDL_GetRectIntersectionFloat(&target, &bounds, &visible);
-		_hud->Draw(*hud, visible, unit, _hudStyle);
+		_hud->Draw(*scene.Hud, visible, unit, _hudStyle);
 	}
-	if (overlay.empty()) {
+	DrawOverlay(scene, window);
+}
+
+void VideoOutput::DrawOverlay(const Scene &scene, SDL_Point window) {
+	if (scene.Overlay.empty()) {
 		return;
 	}
 	SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(_renderer, 0, 0, 0, kOverlayShade);
 	SDL_RenderFillRect(_renderer, nullptr);
+	if (scene.Film != nullptr) {
+		DrawFilm(*scene.Film, window);
+	}
 	float textScale = kTextScale * static_cast<float>(window.y) / static_cast<float>(kNativeLogicalHeight);
 	SDL_SetRenderScale(_renderer, textScale, textScale);
 	SDL_SetRenderDrawColor(_renderer, 255, 255, 255, SDL_ALPHA_OPAQUE);
 	float y = kTextMargin;
-	for (const std::string &line : overlay) {
+	for (const std::string &line : scene.Overlay) {
 		SDL_RenderDebugText(_renderer, kTextMargin, y, line.c_str());
 		y += SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE + kLineGap;
 	}
 	SDL_SetRenderScale(_renderer, 1.0F, 1.0F);
+}
+
+// centred at the bottom, clear of the form's text
+void VideoOutput::DrawFilm(const lucent::jpeg::Picture &film, SDL_Point window) {
+	if (_film == nullptr || _film->w != film.width || _film->h != film.height) {
+		SDL_DestroyTexture(_film);
+		_film = SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, film.width, film.height);
+		if (_film == nullptr) {
+			ThrowSdl("cannot create the recording's texture");
+		}
+	}
+	SDL_UpdateTexture(_film, nullptr, film.rgba.data(), film.width * kBytesPerPixel);
+	float height = static_cast<float>(window.y) * kFilmHeight;
+	float width = height * static_cast<float>(film.width) / static_cast<float>(film.height);
+	float gap = static_cast<float>(window.y) * kFilmGap;
+	SDL_FRect target{(static_cast<float>(window.x) - width) / 2.0F, static_cast<float>(window.y) - height - gap, width, height};
+	SDL_RenderTexture(_renderer, _film, nullptr, &target);
+}
+
+void VideoOutput::DrawSmall(const Scene &scene) {
+	int width = std::max(2, static_cast<int>(std::lround(kSmallHeight * WindowAspect() / 2.0)) * 2);
+	if (_small == nullptr || _small->w != width) {
+		SDL_DestroyTexture(_small);
+		_small = SDL_CreateTexture(_renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_TARGET, width, kSmallHeight);
+		if (_small == nullptr) {
+			ThrowSdl("cannot create the small picture");
+		}
+	}
+	SDL_SetRenderTarget(_renderer, _small);
+	SDL_SetTextureScaleMode(_texture, SDL_SCALEMODE_LINEAR);
+	Draw(scene);
+	SDL_SetTextureScaleMode(_texture, SDL_SCALEMODE_NEAREST);
+	SDL_SetRenderTarget(_renderer, nullptr);
+}
+
+VideoOutput::Surface VideoOutput::ReadSmall() const {
+	SDL_SetRenderTarget(_renderer, _small);
+	Surface read(SDL_RenderReadPixels(_renderer, nullptr));
+	SDL_SetRenderTarget(_renderer, nullptr);
+	Surface small(read ? SDL_ConvertSurface(read.get(), SDL_PIXELFORMAT_RGBA32) : nullptr);
+	if (!small || small->pitch != small->w * kBytesPerPixel) {
+		ThrowSdl("cannot read the small picture");
+	}
+	return small;
 }
 
 VideoOutput::Surface VideoOutput::ReadScreen() const {

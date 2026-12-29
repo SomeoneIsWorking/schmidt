@@ -181,6 +181,12 @@ Session::Session(const Config &config, const RomImage &rom)
 	if (!config.Faithful) {
 		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
 	}
+	if (config.InputScript) {
+		_script = InputScript::Load(*config.InputScript);
+	}
+	if (!config.Hidden || config.ReportAt) {
+		_lastSeconds = std::make_unique<LastSeconds>(AudioOutput::kSampleRate);
+	}
 	_save.Restore(_machine);
 	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine, WideRoomsOn(config)) : std::nullopt) {
 		if (config.Resume) {
@@ -200,6 +206,10 @@ void Session::Run() {
 		if (_config.OptionsAt == _frameIndex) {
 			_options.Toggle(_machine);
 		}
+		if (_config.ReportAt == _frameIndex) {
+			_reportRequested = true;
+		}
+		_heard = false;
 		if (_options.StopsGame()) {
 			TakeButtons();
 		} else if (!Paused()) {
@@ -224,6 +234,12 @@ void Session::Run() {
 			_pacer.WaitForNextFrame();
 		}
 		_frameIndex++;
+	}
+	if (_config.ReportAt && _reportForm.IsOpen()) {
+		std::string error;
+		if (!SaveReport({.summary = "asked for with --report-at", .description = {}, .marks = {}}, error)) {
+			lucent::error("bug-report", "cannot save the report: {}", error);
+		}
 	}
 	_save.Persist(_machine);
 	if (_scan) {
@@ -352,7 +368,7 @@ void Session::HandleReportForm(const SDL_Event &event) {
 	}
 	if (*outcome == BugReportForm::Outcome::Save) {
 		std::string error;
-		if (!_reports.Commit(_reportForm.Text(), error)) {
+		if (!SaveReport(_reportForm.Text(), error)) {
 			_reportForm.Refuse(error);
 			return;
 		}
@@ -364,12 +380,30 @@ void Session::HandleReportForm(const SDL_Event &event) {
 	_input.SuppressHeld();
 }
 
+bool Session::SaveReport(const lucent::bug_report::PlayerText &text, std::string &error) {
+	return _reports.Commit(text, _reportForm.TakesRecording() ? _lastSeconds.get() : nullptr, error).has_value();
+}
+
+void Session::Record(const VideoOutput::Scene &scene) {
+	if (!_lastSeconds || _reportForm.IsOpen()) {
+		return;
+	}
+	if (!_heard) {
+		_samples.assign(static_cast<std::size_t>(_pacer.SamplesThisFrame()) * 2, 0);
+	}
+	_lastSeconds->Hear(_samples);
+	_lastSeconds->See(_video, scene, _reportRequested);
+}
+
 void Session::TakeReport() {
 	_reportRequested = false;
 	VideoOutput::Surface screen = _video.ReadScreen();
 	std::optional<std::filesystem::path> draft = _reports.Begin(_frameIndex, _frame, _geometry, _machine, *screen, ReportRun());
 	if (draft) {
-		_reportForm.Open(draft->parent_path().string());
+		if (_lastSeconds) {
+			_lastSeconds->Take(_video);
+		}
+		_reportForm.Open(draft->parent_path().string(), _lastSeconds != nullptr && _lastSeconds->HasTaken());
 		_video.SetTextInput(true);
 	}
 }
@@ -409,7 +443,7 @@ std::uint16_t Session::TakeButtons() {
 	} else {
 		pad = held ? ModernControls::MenuButtons(_input.Pad()) : _controls.Buttons(_input.Pad(), _machine);
 	}
-	std::uint16_t buttons = _input.Buttons(pad);
+	std::uint16_t buttons = _script ? _script->ButtonsAt(_frameIndex) : _input.Buttons(pad);
 	if (_config.Faithful) {
 		return buttons;
 	}
@@ -448,6 +482,7 @@ void Session::StepFrame(bool audible) {
 	// the DSP is drained every emulated frame so a fast-forward leaves no backlog behind
 	_samples.resize(static_cast<std::size_t>(_pacer.SamplesThisFrame()) * 2);
 	_machine.ReadAudio(_samples);
+	_heard = audible;
 	if (_audio && audible) {
 		_audio->Queue(_samples);
 	}
@@ -472,24 +507,29 @@ void Session::Present(bool capture) {
 		_mapMarks.MarkFrame(_frame, _machine, _geometry, split && !overlaid && !menu);
 		_options.Draw(_frame, _machine, _geometry);
 	}
-	std::vector<std::string> overlay;
+	VideoOutput::Scene scene{.Xrgb = _frame,
+							 .Shown = shown,
+							 .Frame = menu ? VideoOutput::Framing::Menu : VideoOutput::Framing::View,
+							 .StripShift = split && !menu && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0,
+							 .Hud = std::nullopt,
+							 .Overlay = {}};
 	if (_reportForm.IsOpen()) {
-		overlay = _reportForm.Lines();
+		scene.Overlay = _reportForm.Lines();
+		scene.Film = _reportForm.TakesRecording() ? _lastSeconds->Play() : nullptr;
 	} else if (_prompt) {
-		overlay = _prompt->Lines();
+		scene.Overlay = _prompt->Lines();
 	} else if (_menu.IsOpen()) {
-		overlay = _menu.Lines(guest::InMainGameplay(_machine));
+		scene.Overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
-	std::optional<HudLayout> hud;
 	if (overlaid) {
-		hud = HudLayout::Read(_machine);
-		hud->Buttons = _controls.ItemButtons();
+		scene.Hud = HudLayout::Read(_machine);
+		scene.Hud->Buttons = _controls.ItemButtons();
 		if (!_config.Faithful) {
-			_mapMarks.MarkOverlay(*hud);
+			_mapMarks.MarkOverlay(*scene.Hud);
 		}
 	}
-	int stripShift = split && !menu && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0;
-	_video.Draw(_frame, shown, menu ? VideoOutput::Framing::Menu : VideoOutput::Framing::View, stripShift, hud, overlay);
+	Record(scene);
+	_video.Draw(scene);
 	if (_reportRequested) {
 		TakeReport();
 	}
