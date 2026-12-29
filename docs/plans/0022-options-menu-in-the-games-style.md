@@ -15,11 +15,16 @@ And to make that plain, 2026-12-30: "I didn't mean Nintendo style, I meant the g
 can be interpreted differently". So the measure is Super Metroid's own menus, as if its developers had added this one, not a
 general Nintendo look.
 
+On the sketch in the look of the option mode screen, the same day: "I guess but the problem is this is a main menu menu, we also need
+in-game menu". So there are two: the option mode page on the main menu, and one for during play.
+
 ## Design
 
 - The F2 menu's text list gives way to a menu that looks like the game's own option mode and pause screen: the game's font, frames,
   missile cursor, colours and sounds, taken from the player's ROM when it runs, never shipped.
-- Reached where a player looks for it: in the game's option mode screen on the file select path, and from the pause screen. F2 stays.
+- Two places, one list of settings. On the main menu: pages of the game's option mode screen (planet, title frame, missile cursor). In
+  play: a page of the pause screen beside MAP and SAMUS, reached with L and R like those, in the look of the SAMUS page (framed
+  boxes with a heading, rows with a lit or dim light). F2 opens the one that fits where the game is.
 - It works with the gamepad and the keyboard alike, and fits every view width.
 - Every setting there is keeps its place: view width and height, HUD, fit, HUD size and opacity, controls, always dash, fullscreen.
 - No line in it says "your"; a setting is named by the thing.
