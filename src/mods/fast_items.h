@@ -10,7 +10,8 @@ namespace schmidt {
 // Faster item pickups (docs/plans/0018-fast-item-pickup.md): an item's message box closes by itself
 // after kItemFrames instead of holding the game for 360 frames and then waiting for a button, and
 // the confirm button (the pad's A, the keyboard's Z) closes it at once. The box's opening, closing
-// and the fanfare are the game's own; the fanfare plays on into the room as the game queued it.
+// and the fanfare are the game's own; the fanfare plays on into the room as the game queued it,
+// and through a door into the next room (issue 0022).
 class FastItems final {
   public:
 	static constexpr std::string_view kScope = "fast-items";
@@ -31,6 +32,7 @@ class FastItems final {
 
 	snesport::NativeOverrideAction OnWaitFrame(snesport::NativeCall &call);
 	snesport::NativeOverrideAction OnWaitInput(snesport::NativeCall &call);
+	static snesport::NativeOverrideAction OnDoorWaitsForMusic(snesport::NativeCall &call);
 };
 } // namespace schmidt
 

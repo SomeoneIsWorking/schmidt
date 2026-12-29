@@ -85,7 +85,11 @@ the grapple and x-ray icons, without a message box.
 `RoomWarp` (`src/mods/room_warp.*`) does what a door block collision does (`$94:938B`), on the next
 frame in game state 8 (`$82:8B44`): `DoorPointer` = the entry door, `DoorTransitionFunction` =
 `$E17D`, game state 9. When that function first runs, Samus's low position bytes are set to where
-touching that door leaves her (the transition keeps them). Setting them in game state 8 is too
+touching that door leaves her (the transition keeps them), and the camera goes to where a real door has it:
+on a screen boundary along the way of travel, 31 lines past one at a door in the floor. The transition takes
+the backgrounds' scroll offsets from there (`$80:AE29`); from any other place they were no longer whole tiles,
+and the margins of that room and every later one showed garbled rows (check: `BG1XOffset` and `BG1YOffset` are
+multiples of 16 in every room of a warp scan). Setting them in game state 8 is too
 early: the rest of that frame still moves her, and the Elevatube's main code (`$8F:E2B6`) puts
 her back at x `$80` (check: `tools/warp_scan.py <name> --rooms 204-205`, Toilet Bowl then
 Yoink Room, puts Samus inside Yoink Room's left door). Samus's frame handlers (`$0A42/$0A44`)
@@ -201,7 +205,10 @@ An item's message box holds the game for 360 frames in `Handle_MessageBox_Intera
 confirm button is pressed (the pad's A, the keyboard's Z; a button held into the pickup counts only
 once let go); the one at the input loop returns at once for an item's box. The box opens and closes
 as the game draws it, and the fanfare plays on into the room until the room's music returns as the
-pickup queued it (`Play_Room_Music_Track_After_A_Frames`, 360 frames).
+pickup queued it (`Play_Room_Music_Track_After_A_Frames`, 360 frames). Leaving the room does not wait for it: a door
+holds until the music queue is empty (`$82:E664`), so `FastItems` lets it go on, the new room's track
+queued behind the fanfare; where the new room needs other music data, whose upload has to happen
+inside the door, the fanfare ends there instead (issue 0022).
 
 Check: First Missile Room (`$A107`), shooting the Chozo orb and jumping into the missile (frame
 about 4565): vanilla holds the box until a button after frame 5340 (closed at 5410 by a press at
@@ -402,8 +409,7 @@ unless `--faithful`): `DoorTransitionFunction_PlaceSamus_LoadTiles` (`$82:E3C5`)
 `x & $FF` past the new camera, her x within the old screen, which is her place in the view only
 while the camera sits on a screen boundary, as at every original door. On entry to
 `DoorTransitionScrollingSetup` (`$80:AD30`, before the camera moves) her x loses the camera's
-offset (`Layer1XPosition & $FF`), nothing on a boundary. The debug warp puts her that far into the
-camera's view too, so a warp taken with the camera mid-scroll lands her at the door. Floor, ceiling
+offset (`Layer1XPosition & $FF`), nothing on a boundary. Floor, ceiling
 and elevator doors keep the game's rule, their x carried within the screen column.
 
 Vanilla check: before any design shipped, a warp scan with `--wide-rooms` equaled one without it,

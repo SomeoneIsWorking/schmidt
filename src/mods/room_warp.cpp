@@ -27,11 +27,26 @@ inline constexpr std::uint8_t kTopDoorContact = 0x28;
 inline constexpr std::uint8_t kStandingInDoor = 0x40 - 0x15;
 // across the middle of a 4-block-wide door cap
 inline constexpr std::uint8_t kCentredInDoor = 0x20;
+inline constexpr std::uint16_t kScreenBoundary = 0xFF00;
+// how far past a screen boundary the camera stands at a door in the floor
+inline constexpr std::uint16_t kCameraAtBottomDoor = 0x1F;
+
+// The door transition takes its background offsets from where the camera stands along the way of
+// travel, and a real door is only touched with the camera at the room's edge. From anywhere else the
+// offsets lose their whole tiles, in every room after it too. Across the way of travel the
+// transition straightens the camera itself (`$82:E310`).
+void PlaceCameraAtDoor(snesport::NativeCall &call, std::uint8_t direction) {
+	bool sideways = direction == kTravelRight || direction == kTravelLeft;
+	std::uint32_t position = sideways ? guest::label::Layer1XPosition : guest::label::Layer1YPosition;
+	auto camera = static_cast<std::uint16_t>(call.PeekWord(position) & kScreenBoundary);
+	call.WriteWord(position, direction == kTravelDown ? static_cast<std::uint16_t>(camera + kCameraAtBottomDoor) : camera);
+}
 
 // The door transition keeps the low bytes of Samus's position (her place within the screen) and
 // slides her through, so she is put where touching the matching door would have left her: through a
-// horizontal door, that far into the camera's view, which wide rooms may leave off a screen boundary.
+// horizontal door, that far into the camera's view.
 void PlaceAtDoor(snesport::NativeCall &call, const Room &room) {
+	PlaceCameraAtDoor(call, room.EntryDirection);
 	std::uint16_t x = 0;
 	std::uint8_t y = 0;
 	if (room.EntryDirection == kTravelRight || room.EntryDirection == kTravelLeft) {
