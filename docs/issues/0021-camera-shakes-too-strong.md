@@ -9,7 +9,8 @@ updated: 2026-12-29
 ---
 
 The user, 2026-12-29: the last time they played, the camera shook much harder than in the original.
-No room or view was named. The build they played is the player build of 2026-12-16 or an earlier one.
+No room or view was named. Their last save on Fedora is of 2026-12-05, so the build they
+played there is an earlier one than 2026-12-16.
 
 Cause: `Handle_Room_Shaking` (`$A0:8687`) adds the shake to the BG scroll, and `widescreen/view_shift.cpp:ViewShift::Next` took the
 camera from that scroll. At a screen boundary three pixels of shake looked like another screen, so the view moved too. A small

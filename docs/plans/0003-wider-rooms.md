@@ -1,9 +1,11 @@
 ---
 id: 0003
 title: Wider rooms
-status: dropped 2026-12-16 (the user wants the vanilla map; wide rooms are removed)
+status: dropped
 created: 2026-11-12
 ---
+
+Dropped on 2026-12-16: the user wants the vanilla map.
 
 # Wider rooms
 

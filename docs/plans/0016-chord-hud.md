@@ -1,7 +1,7 @@
 ---
 id: 0016
 title: The modern layout's chords on the HUD
-status: built
+status: done
 created: 2026-12-09
 ---
 

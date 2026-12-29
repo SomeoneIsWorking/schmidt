@@ -1,7 +1,7 @@
 ---
 id: 0001
 title: Widescreen Super Metroid
-status: active (phase 3)
+status: in-progress
 created: 2026-11-12
 ---
 
