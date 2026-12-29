@@ -1,7 +1,7 @@
 ---
 id: 0015
 title: The autosave prompt ignores the gamepad
-status: fixed
+status: resolved
 symptom: At boot the AUTOSAVE prompt waits, and A or B on the pad does nothing
 tags: [input, autosave]
 created: 2026-12-08

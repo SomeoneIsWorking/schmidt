@@ -14,15 +14,17 @@ inline constexpr std::uint32_t kTileTableEntryBytes = 8;
 } // namespace
 
 std::uint16_t LevelTile(const snesport::Machine &machine, std::uint32_t layerData, RoomPoint point) {
-	int x = point.X;
-	int y = point.Y;
 	int widthBlocks = machine.PeekWord(label::RoomWidthBlocks);
-	int index = (y / kBlockPixels) * widthBlocks + x / kBlockPixels;
+	int index = (point.Y / kBlockPixels) * widthBlocks + point.X / kBlockPixels;
 	std::uint16_t block = machine.PeekWord(layerData + static_cast<std::uint32_t>(index) * 2);
+	return BlockTile(machine, block, {.X = point.X % kBlockPixels, .Y = point.Y % kBlockPixels});
+}
+
+std::uint16_t BlockTile(const snesport::Machine &machine, std::uint16_t block, RoomPoint inBlock) {
 	bool flipX = (block & kBlockFlipX) != 0;
 	bool flipY = (block & kBlockFlipY) != 0;
-	int column = ((x / 8) % 2 != 0) != flipX ? 1 : 0;
-	int row = ((y / 8) % 2 != 0) != flipY ? 1 : 0;
+	int column = (inBlock.X >= snesport::kTileSize) != flipX ? 1 : 0;
+	int row = (inBlock.Y >= snesport::kTileSize) != flipY ? 1 : 0;
 	std::uint32_t entry = label::TileTable + (static_cast<std::uint32_t>(block & kBlockNumber) * kTileTableEntryBytes) +
 						  static_cast<std::uint32_t>(row * 2 + column) * 2;
 	std::uint16_t tile = machine.PeekWord(entry);

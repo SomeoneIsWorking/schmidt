@@ -65,9 +65,9 @@ RoomPicture::RoomPicture(const snesport::Machine &machine, const RoomMatte &matt
 		for (int x = 0; x < _width; x++) {
 			std::size_t at = (static_cast<std::size_t>(y) * static_cast<std::size_t>(_width)) + static_cast<std::size_t>(x);
 			std::uint32_t pixel = layer1[at] != 0 ? layer1[at] : (layer2[at] != 0 ? layer2[at] : backdrop);
-			if (!matte.Inside(machine, x, y)) {
+			if (!matte.Inside(machine, {.X = x, .Y = y})) {
 				pixel = kOutside;
-			} else if (!matte.OnShownScreen(machine, x, y)) {
+			} else if (!matte.Shows(machine, {.X = x, .Y = y})) {
 				pixel = Darkened(pixel);
 			}
 			if (x % kScreenPixels == 0 || y % kScreenPixels == 0) {

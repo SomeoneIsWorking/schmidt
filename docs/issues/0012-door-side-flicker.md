@@ -1,7 +1,7 @@
 ---
 id: 0012
 title: Flicker at the door side when running towards a door
-status: fixed
+status: resolved
 symptom: the edge by the door flickers while running at it
 state_items: [S002, S009]
 tags: [widescreen, doors]

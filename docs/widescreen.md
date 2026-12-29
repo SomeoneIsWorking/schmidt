@@ -4,18 +4,22 @@ The F2 options menu (right stick button on a gamepad) holds the view; the rooms 
 wide rooms mod in `docs/mods.md` is dropped, kept only behind a development flag):
 
 - **View width**: the columns of the room shown, 256 (the console), 298, 348 and 456 (16:9 under the
-  overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). The view stops at the room's edge
-  (below, view shift); where the room is narrower than the view the rest is matte black.
+  overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). The game's camera
+  stays in the middle, except that the view ends where the shown part of the room does (below, the view's place); what must
+  stay hidden, or lies past the end of a room smaller than the view, is a hidden place (below).
 - **View height**: the playfield lines shown under the overlay HUD, 192 (the console), 240, 288 and
   336, so the picture zooms out (below, zoomed out). With the game's strip the playfield stays 192.
 - **HUD**: the game's strip above the playfield, or the overlay (below).
 - **Fit**: fit, 25%, 50%, 75%, fill. The scale moves geometrically from the largest that shows the
   whole picture to the smallest that leaves no border, centred; what passes the window's edge is cut.
   Screens without the HUD split (title, file select, cinematics) never pass fit.
+- **Hidden parts**: black (the default), or filled: a made-up wall in the rooms that have one (below,
+  hidden places).
 
 Each applies at once and is saved in `settings.json` beside the battery save
-(`src/save/player_settings.*`). `--view-width`, `--view-height`, `--hud strip|overlay` and `--fit`
-(`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override the saved choice
+(`src/save/player_settings.*`). `--view-width`, `--view-height`, `--hud strip|overlay`, `--fit` and
+`--hidden-places black|filled` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`,
+`SCHMIDT_HIDDEN_PLACES`) override the saved choice
 for one run; `--faithful` refuses a width other than 256, a height other than 192 or the overlay and
 ignores the saved choice. A new
 window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fullscreen. Plans:
@@ -37,32 +41,9 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
     the door transition (`$0B`) apart from the steps `$82:E2F7` to `$E3BF`, which load the next
     room under a faded-out screen. The fade-out draws the old room, the scroll and fade-in the
     new one; the margins fade with the shared palettes;
-  - the matte (`RoomMatte`, `src/widescreen/room_matte.*`): a column whose layer-1 position is
-    outside the room, or on a screen faded out of `Scrolls` (`$7E:CD20`, read live so a scroll PLM
-    opening a screen shows it), is empty on every layer; at 16:9 the Brinstar Reserve Tank Room
-    keeps its hidden right screen black; The column's
-    position is the camera the frame is drawn with, latched before the frame runs as
-    `DP_BG1XScroll - BG1XOffset` (and Y), which the NMI hands BG1; `Layer1XPosition` already holds
-    the next frame's camera on the lower lines. Check: Pit Room `$975C` at 6 edges, running right
-    into the last screen: the door side reaches the edge on every line of every frame;
-  - the fades (plan 0015): `RoomMatte::Advance`, before each frame, moves each screen's opacity one
-    of 12 steps toward the scroll table, so a screen the table shows or hides fades in or out over
-    12 frames instead of cutting; a new room (`RoomPointer`) or a screen showing no room settles at
-    once. `RoomMargins::Fade` then darkens the frame by `RoomMatte::Opacity` with the same latched
-    camera: each margin pixel by its screen's opacity times a 16-pixel ramp on the shown side of an
-    edge against a hidden screen or the room's end whose hidden side is in the view (hidden content
-    never shows; an edge the view's own edge stops on ramps nothing, so the picture there runs to
-    the frame's edge whether margin or game columns reach it,
-    [0017](issues/0017-view-overshoots-where-camera-stops.md)), and the game's own
-    columns only within 16 pixels of a view edge whose margin column beside it is matte, so the
-    picture fades into the matte instead of being cut. The HUD lines and door transitions are left
-    as they are. Check: Parlor and Alcatraz at 348, walking left along the corridor and dropping
-    into the shaft (frames 4880-5000 of the scripted walk): the corridor's right margin fades out over
-    12 frames as the scroll PLMs hide its screens, and beside the shaft both view edges ramp into
-    black;
-  - layer 1, and layer 2 when `Layer2ScrollX` bit 0 is clear, come from the room's level data
-    (`$7F:0002`, `$7F:9602`) through the tile table at `$7E:A000`, as the game streams them;
-  - a library background (bit 0 set) is whole in VRAM and is read from there;
+  - layer 1 comes from the room's level data (`$7F:0002`) through the tile table at `$7E:A000`, as the
+    game streams it;
+  - layer 2 is `RoomBackdrop`'s (below, background);
   - BG3's HUD rows (VRAM `$5800-$587F`, the 32 HUD lines) are left out, and all of BG3 while a
     message box is up (gameplay BG3SC `$5B` set to `$58` by `$85:8175`; its box would repeat
     into the margins); the rest of its map (liquid, fog, the morph ball eye's overlay) is read from
@@ -98,28 +79,65 @@ a translucent shade. So digits, counts, the selection box and the minimap are ex
 The options menu's HUD size (50-200% of the playfield's pixels) and HUD opacity (25-100%, the shade
 with it) apply to the overlay, saved as `hud_size` and `hud_opacity`.
 
-## View shift
+## The view's place
 
-`src/widescreen/view_shift.*` (`ViewShift::Next`) places the view around the game's 256 columns
-before each frame (`snesport::Machine::SetMarginShift`); the game's camera is untouched. The span
-the view may show is the run of screens in the camera's row of `Scrolls` (row from layer 1's y
-plus `$80`, as the scroll handlers at `$80:A641`/`$80:A6BB` probe it) that are not red, grown out
-from the camera's own screens and cut at the room's width (`WideRoomBounds`). The view slides by
-up to the margin each way so neither edge passes the span; a span narrower than the view is
-centred. The view follows the camera exactly within the same span, so running at a scroll stop
-its edge stops on the span's edge (issue 0017: an ease that also chased the camera let it overshoot
-11 columns and come back). When the span changes (a scroll PLM hides or opens screens, Samus drops
-into a hidden column) the view eases there 2 columns a frame instead of jumping. The camera is the
-one the frame is drawn with (`guest::DrawnCamera`, as the matte reads it). So at a door the view ends at the door and the margin on that side moves to the other.
-Outside `guest::ShowsRoom` the shift is 0. Through a door (`guest::DoorStepOf`) the old room's
-shift holds while the new room loads, then moves to the shift at the door's destination
-(`DoorDestinationXPosition`/`YPosition`) in step with the camera's scroll there, so the door tube
-crosses the view from edge to edge as it crosses the console's screen. Check: Crateria Save Room
-at 348 with wide rooms 6 at the edges, through the right door into Parlor and Alcatraz: the tube
-holds at the right edge while the room loads, slides to the left edge as the shift goes from 46 to
-0, and the room fades in with the door at the view's left edge. The strip HUD stays centred: `VideoOutput` redraws the
-HUD lines with the native columns from `margin + shift` at the centre. Captures record each frame's
-margin and shift in `view.txt` (`frame_capture`).
+`src/widescreen/view_place.*` (`ViewPlace`) places the view around the game's own screen before each frame
+(`snesport::Machine::SetMarginShift`, `SetExtraLines`); the game's camera is untouched. The view is centred on
+that screen, but ends where the shown part of the room ends: the room's end, or a screen the scroll table hides in
+the camera's row (for the lines, its column). So at a door there the view starts at the door, as at the left door
+of Green Brinstar Main Shaft (`$9AD9`), left of which lies a hidden screen. On a shown part smaller than the view it
+is centred. The place follows the camera exactly, so the view stops where the shown part does (issue 0017); only when
+the shown part itself changes (a scroll PLM, a drop into another row) does it slide there, 2 columns or lines a
+frame, instead of jumping.
+
+The camera is `Layer1XPosition`/`YPosition` as the game left it before the frame, not the scroll less its offset:
+`Handle_Room_Shaking` (`$A0:8687`) adds the shake to the scroll, and a place taken from that moves against the
+shake and makes it stronger (issue 0021).
+
+Through a door (`guest::DoorStepOf`) the old room's place holds while the new room loads, then goes to the place
+at `DoorDestinationXPosition`/`YPosition` in step with the camera's scroll there, so the door tube crosses the
+view as it crosses the console's screen (issue 0006). The strip HUD stays centred: `VideoOutput` redraws its lines
+with the native columns from `margin + shift` at the centre.
+
+## Hidden places
+
+The picture ends sharp (plan 0015 as the user changed it on 2026-12-29). After a frame is
+drawn, `RoomMargins::Cover` paints over every block beyond the game's own 256 columns and 192 lines that is
+a hidden place, sprites and all, so nothing that was drawn there is left:
+
+- past the room's edge, or on a screen the scroll table (`$7E:CD20`) hides (`RoomMatte`,
+  `src/widescreen/room_matte.h`), read live, so a scroll PLM opening a screen shows it at once;
+- on the extra lines, the bottom two block rows of a blue screen with nothing shown below it, where the
+  scroll handler (`$80:A731`) never lets the camera look;
+- out of Samus's reach (below, the reach).
+
+The camera is the one the frame is drawn with, latched before it runs as `DP_BG1XScroll - BG1XOffset` (and
+Y); `Layer1XPosition` already holds the next frame's on the lower lines.
+
+Hidden places are black. With `Hidden parts: filled`, the rooms listed in
+`src/widescreen/hidden_fill.cpp` show one of their own solid blocks (from `docs/tilesets/`), two by two,
+repeated on the block grid, instead. It is the same whatever lies under it, so it gives nothing away. It is not
+painted over but drawn by the core as layer 1 with the priority bit, so the room's fog, darkness and fades fall on
+it as on the room's own rock, and it covers the other layers and every sprite but those of the highest priority.
+A room whose deep rock is plain black needs none.
+
+## Background
+
+`src/widescreen/room_backdrop.*` (`RoomBackdrop`) says what layer 2 shows in the margins and extra lines.
+`Layer2ScrollX`/`Y` (`$091B`, `$091C`) give how far it moves for the camera: 0 with the room, 1 not at all,
+else the upper seven bits as a share of 256. X's bit 0 keeps it whole in VRAM (a library background);
+otherwise it is streamed from `$7F:9602`.
+
+A background that moves less than the room is only drawn as far as its own scroll goes: at the room's left end
+it starts at position 0 while the margin asks for positions below 0, and there is nothing there. That was the
+black in issue 0020. Past what the console's camera can show it goes on by its own pattern where its edge
+repeats, else mirrored, by columns and, on the extra lines, by rows. A game line's row is always the console's.
+A background in VRAM that already scrolls past its own map on the console wraps as there, and a line whose
+scroll HDMA drives (the scrolling sky and ocean) is read from VRAM as it is.
+
+`src/session/background_scan.*` looks for such ends in every room of a warp scan: with the camera at every
+32 pixels the room allows, the tiles of the widest and tallest view that layer 1 leaves open, how many lie
+past the background's end and how many of those come out black (`[scan] background $....` in `run.log`).
 
 ## Zoomed out
 
@@ -136,15 +154,10 @@ around them.
   is not shown (the game culls them vertically anyway and does not run them there).
 - `FrameGeometry` (`src/widescreen/view_width.*`): the presented frame is the core's wide frame
   with rows added above and below; `Session::ComposeFrame` lays the extra lines over it while the
-  game draws its HUD split, and `frame_<n>.png` and `view.txt` (`<n> <margin> <shift> <above>
-  <row>`) record it whole.
-- `src/widescreen/line_shift.*` (`LineShift::Next`), the vertical `ViewShift`: half the extra lines
-  above by default; fewer above or below so the view's top and bottom stop at the edge of the
-  camera's column of shown screens and the room, centred where the span is shorter than the view;
-  eased 2 lines a frame when the span changes; through a door the old place holds while the room
-  loads, then moves to the destination's with the camera.
-- The matte covers the extra lines as it does the margins (`RoomMargins::Fade`), the fades and
-  edge ramps included.
+  game draws its HUD split, and `frame_<n>.png` and `view.txt` (`<n> <margin> <shift>
+  <above> <row>`) record it whole.
+- Half the extra lines are above the playfield and half below, but for the ends of the shown part (the view's place).
+  Hidden places are covered on them as in the margins.
 
 ### Secrets: the reach
 
@@ -152,12 +165,14 @@ around them.
 margins and the extra lines alike, the view shows only what the camera could show from somewhere
 Samus can now get to. From Samus's block it floods the room's passable blocks (air, slopes and
 the air kinds, extensions followed); solid blocks, doors, spikes and every breakable block (shot,
-bomb, crumble and speed, grapple) bound it. A block within 10 columns or 8 rows of the reach shows
-(the camera keeps Samus near its middle); the rest fades to black over a block. It floods again
+bomb, crumble and speed, grapple) bound it. A closed gate (shot blocks with BTS `$10`)
+does not: one can see past it, so the room behind it is no secret. A block within 10 columns or 8 rows of the reach shows
+(the camera keeps Samus near its middle); the rest is a hidden place. It floods again
 when the room changes, a block's type changes (a wall broken, a gate opened), or Samus leaves the
-reach (a fall through crumble blocks); it is unknown, so not applied, through a door. Check:
+reach (a fall through crumble blocks). While she stands in a door, whose blocks are solid, it starts from the
+nearest passable block. Check:
 Crocomire's room `$A98D` at 456 by 336 with the allowance cut to 2 blocks: the lava below the
-solid floor and the rock above the ceiling fade out beyond the game's columns.
+solid floor and the rock above the ceiling are hidden beyond the game's columns.
 
 Cost: the extra lines and margins together raise a run's CPU time by about a third at 456 by 336
 (5000 frames to Crocomire's room, 40 s user against 29 s at 192 lines, with other agents' load).
@@ -170,9 +185,9 @@ culls them horizontally in two places, both testing `Layer1XPosition` to `+$100`
 enemy's x radius: which enemies to process (`Determine_Which_Enemies_to_Process`, `$A0:8EB6`, the
 check after `..notDeleted`) and whether an enemy is on screen (`CheckIfEnemyIsOnScreen`, `$A0:ADE7`,
 which gates drawing and many AIs). The overrides make the same test against the view's columns
-(the margins and shift the frame runs with) and continue at the game's own branch targets; the
-vertical tests are unchanged. Past the game's own 256 columns an enemy counts only where the matte
-(`RoomMatte`, `src/widescreen/room_matte.h`, the one test `RoomMargins` also uses) shows the room at
+(the margins the frame runs with) and continue at the game's own branch targets; the
+vertical tests are unchanged. Past the game's own 256 columns an enemy counts only where
+`RoomMatte` (`src/widescreen/room_matte.h`, the one test `RoomMargins` also uses) shows the room at
 either end of its span in the view, so nothing is drawn or run over black. Check: Parlor and
 Alcatraz `$92FD` at 8 middle, Samus at x 374 y 795: no wall crawlers in the black left margin. OAM x is 9 bits and the spritemap writers do not cull x, so the
 margins' sprites reach the PPU as they are. At 256 columns the result is the game's. Since
@@ -203,3 +218,6 @@ columns (placed by `view.txt`) differ from the native scan's frame of the same r
 inside a room through both fades). The overlay HUD is checked against the game's on the same frames:
 the same script with "equip everything" at frame 4026, captured with the strip and with the overlay. Fit is checked with `--window 1920x1080` at
 `--fit 0`, `50` and `100`, on gameplay and on the file select screen.
+
+The same scan logs where a background ends (above); `--hidden-places filled` scans with the made-up walls, to lay
+beside a black one.

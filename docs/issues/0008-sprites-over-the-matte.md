@@ -1,7 +1,7 @@
 ---
 id: 0008
 title: Wall crawlers and enemies are drawn over the black matte
-status: fixed
+status: resolved
 symptom: enemies show in the black margin past a hidden screen or the room edge
 state_items: [S002]
 tags: [widescreen, sprites]

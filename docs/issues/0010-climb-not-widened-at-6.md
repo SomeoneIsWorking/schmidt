@@ -1,7 +1,7 @@
 ---
 id: 0010
 title: Climb is only widened at 8 blocks a side
-status: fixed
+status: resolved
 symptom: at 6 blocks a side the Climb keeps its native width
 state_items: [S009]
 tags: [wide-rooms]

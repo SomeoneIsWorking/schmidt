@@ -1,7 +1,7 @@
 ---
 id: 0018
 title: Faster item pickups, skippable with A
-status: built
+status: done
 created: 2026-12-16
 ---
 

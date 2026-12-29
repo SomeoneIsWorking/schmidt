@@ -41,6 +41,14 @@ HudPlacement ParseHud(std::string_view text) {
 	return *hud;
 }
 
+HiddenPlaces ParseHiddenPlaces(std::string_view text) {
+	std::optional<HiddenPlaces> hidden = HiddenPlacesNamed(text);
+	if (!hidden) {
+		throw std::invalid_argument("--hidden-places takes black or filled, not " + std::string(text));
+	}
+	return *hidden;
+}
+
 bool ParseOnOff(std::string_view text, std::string_view name) {
 	if (text != "on" && text != "off") {
 		throw std::invalid_argument(std::string(name) + " takes on or off, not " + std::string(text));
@@ -89,6 +97,9 @@ void ApplyEnvironment(Config &config) {
 	}
 	if (lucent::config::present("FIT")) {
 		config.Fit = ParseStep(lucent::config::text("FIT"), "SCHMIDT_FIT", kFitSteps);
+	}
+	if (lucent::config::present("HIDDEN_PLACES")) {
+		config.HiddenPlacesLook = ParseHiddenPlaces(lucent::config::text("HIDDEN_PLACES"));
 	}
 	if (lucent::config::present("WIDE_ROOMS")) {
 		config.WideRooms = ParseOnOff(lucent::config::text("WIDE_ROOMS"), "SCHMIDT_WIDE_ROOMS");
@@ -143,6 +154,8 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.Hud = ParseHud(value());
 		} else if (argument == "--fit") {
 			config.Fit = ParseStep(value(), "--fit", kFitSteps);
+		} else if (argument == "--hidden-places") {
+			config.HiddenPlacesLook = ParseHiddenPlaces(value());
 		} else if (argument == "--window") {
 			config.WindowSize = ParseWindowSize(value());
 		} else if (argument == "--wide-rooms") {

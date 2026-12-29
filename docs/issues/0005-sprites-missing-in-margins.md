@@ -1,7 +1,7 @@
 ---
 id: 0005
 title: Wall crawlers and other sprites are not drawn in the widescreen margins
-status: fixed
+status: resolved
 symptom: the small bugs crawling on walls vanish past the 256-pixel screen
 state_items: [S001]
 tags: [widescreen, sprites]

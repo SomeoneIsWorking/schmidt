@@ -8,6 +8,7 @@
 #include "mods/fast_elevators.h"
 #include "mods/fast_save.h"
 #include "mods/wide_rooms.h"
+#include "session/background_scan.h"
 #include "widescreen/room_picture.h"
 #include "widescreen/view_width.h"
 
@@ -135,6 +136,7 @@ ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
 	view.Height = config.ViewHeight.value_or(view.Height);
 	view.Hud = config.Hud.value_or(view.Hud);
 	view.Fit = config.Fit.value_or(view.Fit);
+	view.Hidden = config.HiddenPlacesLook.value_or(view.Hidden);
 	return view;
 }
 
@@ -154,7 +156,7 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach), _viewShift(_wideRoomBounds),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach), _place(_wideRoomBounds),
 	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
 	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate),
@@ -192,6 +194,7 @@ void Session::Run() {
 		if (scanCapture && _capture) {
 			RoomPicture room(_machine, _matte);
 			_capture->WriteRoom(_frameIndex, room.Pixels(), room.Width());
+			lucent::info("scan", "{}", BackgroundScan(_machine, _matte, _margins.Backdrop()).Report());
 		}
 		if (_scan && _scan->Finished()) {
 			_frameIndex++;
@@ -390,13 +393,12 @@ void Session::StepFrame(bool audible) {
 	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
 											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
 	_fastItems.SetConfirm(_input.Confirm());
-	_machine.SetMarginShift(_viewShift.Next(_machine, _machine.MarginWidth()));
-	int above = _lineShift.Next(_machine, _geometry.Extra);
-	_machine.SetExtraLines(above, _geometry.Extra - above, guest::kHudLines);
-	_matte.Advance(_machine);
+	ViewPlace::Place place = _place.Next(_machine, _geometry);
+	_machine.SetMarginShift(place.Shift);
+	_machine.SetExtraLines(place.Above, _geometry.Extra - place.Above, guest::kHudLines);
 	_reach.Advance(_machine);
 	_marginEnemies.Follow(_machine);
-	_margins.Follow();
+	_margins.Follow(_view.Hidden);
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {
@@ -444,7 +446,7 @@ void Session::Present(bool capture) {
 	bool split = guest::DrawsHudSplit(_machine);
 	ComposeFrame(split);
 	PictureLines shown = LinesShown(_view, split, _machine.ExtraLinesAbove());
-	_margins.Fade(_frame, _geometry, shown);
+	_margins.Cover(_frame, _geometry, shown);
 	std::vector<std::string> overlay;
 	if (_reportForm.IsOpen()) {
 		overlay = _reportForm.Lines();

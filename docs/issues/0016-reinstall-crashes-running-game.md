@@ -1,7 +1,7 @@
 ---
 id: 0016
 title: Reinstalling on the Ally crashes the running game
-status: fixed
+status: resolved
 symptom: The game crashes while the user plays, at the moment a new build is installed
 tags: [tools, install, ally]
 created: 2026-12-09

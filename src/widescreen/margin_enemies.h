@@ -21,7 +21,7 @@ class MarginEnemies final {
 	}
 
 	void Register(snesport::NativeOverrideRegistry &registry);
-	// takes the view's margins and shift for the frame about to run
+	// takes the view's margins for the frame about to run
 	void Follow(const snesport::Machine &machine);
 
   private:

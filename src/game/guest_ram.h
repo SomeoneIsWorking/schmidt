@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 // Super Metroid's data banks and state values; addresses come from the decomp's labels (guest_labels.h).
@@ -23,8 +24,18 @@ inline constexpr int kScreenPixels = kScreenBlocks * kBlockPixels;
 inline constexpr std::uint16_t kAllEnergyTanks = 1499;
 // a Scrolls byte the camera never shows
 inline constexpr std::uint8_t kScrollRed = 0x00;
+// a Scrolls byte the camera shows but for the screen's bottom two block rows
+inline constexpr std::uint8_t kScrollBlue = 0x01;
 // a Scrolls byte the camera shows to the screen's bottom
 inline constexpr std::uint8_t kScrollGreen = 0x02;
+
+// the hardware tilemap repeats every 1024 pixels at most
+inline constexpr int kScrollPeriod = 1024;
+
+// the value congruent to scrolled modulo the scroll period that lies nearest the guess
+inline int UnwrapScroll(int scrolled, int guess) {
+	return scrolled + (kScrollPeriod * static_cast<int>(std::lround(static_cast<double>(guess - scrolled) / kScrollPeriod)));
+}
 
 inline constexpr std::uint8_t kStateMainGameplay = 0x08;
 inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;

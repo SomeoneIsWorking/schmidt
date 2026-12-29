@@ -1,7 +1,7 @@
 ---
 id: 0007
 title: The view narrows to the 4:3 picture after dropping into part of a room
-status: fixed
+status: resolved
 symptom: after dropping down, black bars cover the margins: "the screen gets squeezed"
 state_items: [S002]
 tags: [widescreen, margins]

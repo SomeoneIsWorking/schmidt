@@ -19,15 +19,15 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Launch: `./run.sh` (players; builds `build/player`, passes the drop-in ROM). Agents never run
   it. `--prebuilt` reuses the existing player build; the desktop shortcut uses it with every opt-in mod that has no menu row on (`--fast-doors --fast-elevators --fast-save --autosave`; the view is the player's saved choice), installed per
   machine by `uv run --frozen python tools/shortcut.py` (re-run when launcher, name or icon change).
-  The same tool installs on the second machine (`ssh ally`) when it answers: it mirrors the tracked
-  files of this checkout, snesport and Lucent to `~/agents/schmidt/src/` there (rsync `--delete`,
-  what git does not track left alone), builds the player there in its one container
-  (`my-distrobox`, 6 jobs) and installs that build in `~/Games/schmidt/` with its SDL3 fork in
-  `lib/` (`LD_LIBRARY_PATH` in the entry), the ROM from `~/ROM/SNES/` under its name here, the
+  The same tool installs on the second machine (`ssh ally`) when it answers: it copies this
+  machine's player build to `~/Games/schmidt/` there with its SDL3 fork in `lib/` (`LD_LIBRARY_PATH` in the
+  entry), the ROM from `~/ROM/SNES/` under its name here, the
   same flags, saves in its own `~/.config/schmidt`. `tools/build.py --purpose player` refreshes it
   too; `--here` builds only this machine's.
 - Build: `uv run --frozen python tools/build.py` (tree `build/agent`, Clang, Ninja; the LakeSnes
   and SDL3 fork prefixes come from snesport's `tools/deps.py`, the fork for InputPlumber pads).
+  `--on-ally` compiles on the second machine and brings the executable back; `capture.py` and
+  `warp_scan.py` then run it with `--prebuilt`.
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
   [--input script.txt] [--faithful]` writes PNGs to `scratch/<name>/`; `--faithful` turns the
   mods off (`docs/mods.md`). Captures also write `screen_<n>.png`, the window as shown,
@@ -43,7 +43,8 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
 - Widescreen and controls: the F2 options menu (view width and height, HUD, fit, HUD size and
   opacity, controls, always dash), saved in `settings.json`; `--view-width 256|298|348|456`,
   `--view-height 192|240|288|336`, `--hud strip|overlay`, `--fit 0|25|50|75|100`
-  (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override it for a run and `--window WxH` sizes the window; how to check it is in
+  `--hidden-places black|filled` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`,
+  `SCHMIDT_HIDDEN_PLACES`) override it for a run and `--window WxH` sizes the window; how to check it is in
   `docs/widescreen.md`.
 - Bug reports: the player's, filed with B in the game, are folders in `~/.config/schmidt/bug-reports/`
   (the Ally's own `~/.config/schmidt`); how to read and replay one is in `docs/bug-reports.md`.

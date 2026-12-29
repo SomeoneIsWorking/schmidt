@@ -1,7 +1,7 @@
 ---
 id: 0006
 title: A door is drawn offset from the room during door transitions
-status: fixed
+status: resolved
 symptom: during the transition the door cap or shell shows away from where the door is
 state_items: [S002, S009]
 tags: [widescreen, doors]

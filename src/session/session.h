@@ -31,12 +31,11 @@
 #include "ui/continue_prompt.h"
 #include "ui/debug_menu.h"
 #include "ui/options_menu.h"
-#include "widescreen/line_shift.h"
 #include "widescreen/margin_enemies.h"
 #include "widescreen/room_margins.h"
 #include "widescreen/room_matte.h"
 #include "widescreen/room_reach.h"
-#include "widescreen/view_shift.h"
+#include "widescreen/view_place.h"
 
 #include <snesport/machine.h>
 
@@ -80,8 +79,7 @@ class Session final {
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;
-	ViewShift _viewShift;
-	LineShift _lineShift;
+	ViewPlace _place;
 	ViewChoice _view;
 	VideoOutput _video;
 	std::unique_ptr<AudioOutput> _audio;

@@ -19,6 +19,7 @@ inline constexpr std::string_view kViewWidthKey = "view_width";
 inline constexpr std::string_view kViewHeightKey = "view_height";
 inline constexpr std::string_view kHudKey = "hud";
 inline constexpr std::string_view kFitKey = "fit";
+inline constexpr std::string_view kHiddenPlacesKey = "hidden_places";
 inline constexpr std::string_view kControlsKey = "controls";
 inline constexpr std::string_view kAlwaysDashKey = "always_dash";
 inline constexpr std::string_view kHudSizeKey = "hud_size";
@@ -77,6 +78,13 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 		choices.View.Hud = *placement;
 	}
 	choices.View.Fit = ReadStep(*settings, kFitKey, kFitSteps, path).value_or(choices.View.Fit);
+	if (const lucent::json::Value *hidden = settings->find(kHiddenPlacesKey)) {
+		std::optional<HiddenPlaces> look = hidden->string() != nullptr ? HiddenPlacesNamed(*hidden->string()) : std::nullopt;
+		if (!look) {
+			throw std::runtime_error(path.string() + ": hidden_places must be black or filled");
+		}
+		choices.View.Hidden = *look;
+	}
 	if (const lucent::json::Value *controls = settings->find(kControlsKey)) {
 		std::optional<PadLayout> layout = controls->string() != nullptr ? LayoutNamed(*controls->string()) : std::nullopt;
 		if (!layout) {
@@ -104,6 +112,7 @@ void PlayerSettings::Save(const Choices &choices) {
 	text += lucent::text::json_quote(kViewHeightKey) + ": " + std::to_string(choices.View.Height) + ", ";
 	text += lucent::text::json_quote(kHudKey) + ": " + lucent::text::json_quote(HudPlacementName(choices.View.Hud)) + ", ";
 	text += lucent::text::json_quote(kFitKey) + ": " + std::to_string(choices.View.Fit) + ", ";
+	text += lucent::text::json_quote(kHiddenPlacesKey) + ": " + lucent::text::json_quote(HiddenPlacesName(choices.View.Hidden)) + ", ";
 	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";
 	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + flag(choices.AlwaysDash) + ", ";
 	text += lucent::text::json_quote(kHudSizeKey) + ": " + std::to_string(choices.Hud.Size) + ", ";

@@ -107,6 +107,7 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	draft.add_fact("view width", std::to_string(choices.View.Width));
 	draft.add_fact("view height", std::to_string(choices.View.Height));
 	draft.add_fact("hud", HudPlacementName(choices.View.Hud));
+	draft.add_fact("hidden places", HiddenPlacesName(choices.View.Hidden));
 	draft.add_fact("fit", std::to_string(choices.View.Fit));
 	draft.add_fact("wide rooms", run.WideRoomsInForce ? "on" : "off");
 	draft.add_fact("controls", LayoutName(choices.Layout));

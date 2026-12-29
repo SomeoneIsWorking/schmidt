@@ -1,7 +1,7 @@
 ---
 id: 0009
 title: Climb widened at 8 repeats a row of platforms across the seam
-status: fixed
+status: resolved
 symptom: the widened Climb shows a long run of identical platforms and pillar pieces
 state_items: [S009]
 tags: [wide-rooms]

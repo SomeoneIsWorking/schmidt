@@ -1,7 +1,7 @@
 ---
 id: 0014
 title: A door reads open but is drawn shut
-status: fixed
+status: resolved
 symptom: Samus has passed a door that still shows its closed cap
 state_items: [S009]
 tags: [wide-rooms, doors]

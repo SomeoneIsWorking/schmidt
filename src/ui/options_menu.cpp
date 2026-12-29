@@ -117,6 +117,9 @@ void OptionsMenu::Change(bool forward) {
 	case Row::Fit:
 		_chosen.View.Fit = Step(kFitSteps, _chosen.View.Fit, forward);
 		return;
+	case Row::HiddenPlaces:
+		_chosen.View.Hidden = Step(kHiddenPlaces, _chosen.View.Hidden, forward);
+		return;
 	case Row::HudSize:
 		_chosen.Hud.Size = Step(kHudSizes, _chosen.Hud.Size, forward);
 		return;
@@ -152,6 +155,7 @@ std::vector<std::string> OptionsMenu::Lines() const {
 						_chosen.View.Hud == HudPlacement::Overlay ? std::to_string(_chosen.View.Height) : "overlay only"));
 	lines.push_back(row(Row::Hud, "HUD", HudPlacementName(_chosen.View.Hud)));
 	lines.push_back(row(Row::Fit, "Fit", fitName));
+	lines.push_back(row(Row::HiddenPlaces, "Hidden parts", HiddenPlacesName(_chosen.View.Hidden)));
 	lines.push_back(row(Row::HudSize, "HUD size", std::format("{}%", _chosen.Hud.Size)));
 	lines.push_back(row(Row::HudOpacity, "HUD opacity", std::format("{}%", _chosen.Hud.Opacity)));
 	lines.push_back(row(Row::Controls, "Controls", LayoutName(_chosen.Layout)));
@@ -162,6 +166,7 @@ std::vector<std::string> OptionsMenu::Lines() const {
 	lines.emplace_back("view height: lines under the overlay HUD, 192 the");
 	lines.emplace_back("console; more zooms out, hiding what Samus can't reach");
 	lines.emplace_back("fit: whole picture to filling the window");
+	lines.emplace_back("hidden parts: black, or a made-up wall in some rooms");
 	lines.emplace_back("HUD size, opacity: the overlay HUD");
 	lines.emplace_back("fullscreen: also F11 or Alt+Enter");
 	lines.emplace_back("modern pad: A jump, B dash, X fire, Y x-ray,");

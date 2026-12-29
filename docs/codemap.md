@@ -15,6 +15,7 @@ modules never see each other; `session` wires them.
   count.
 - `src/session/bug_report.*` — the B key's bug report: the draft, its captures, facts and replay folder (`docs/bug-reports.md`).
 - `src/session/warp_scan.*` — `--warp-scan`: every room through the debug warp, defects reported at run end.
+- `src/session/background_scan.*` — a warp scan's look for places where a room's background ends inside the wide view (`docs/widescreen.md`).
 - `src/session/input_script.*` — scripted controller-1 buttons by frame for unattended runs.
 - `src/session/scripted_pad.*` — the SDL virtual gamepad an input script's `pad` lines play, opened by the game like a real pad.
 - `src/save/autosave.*` — machine snapshot at each room entry, resumed from the boot prompt (`docs/saves.md`).
@@ -40,7 +41,7 @@ modules never see each other; `session` wires them.
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).
 - `src/ui/pad_glyphs.*` — gamepad button glyphs (A B X Y RT), pixel art in the Xbox colours, for HUD labels.
-- `src/ui/options_menu.*` — the F2 options menu: view width, HUD, fit, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
+- `src/ui/options_menu.*` — the F2 options menu: view width, HUD, fit, hidden parts, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp and the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_layout.h` — where a room's screen columns, blocks, pixels and scroll indices go when some screens are widened.
@@ -52,13 +53,14 @@ modules never see each other; `session` wires them.
 - `src/mods/wide_rooms.*` — plans the rooms that have a hand-made design; every other room is vanilla (`docs/mods.md`).
 - `src/mods/cutscene_skip.*` — Start ends the intro and Ceres cinematics (`docs/mods.md`).
 - `src/widescreen/view_width.*` — the view widths and heights, HUD placement and fit steps, the margin and lines each shows, and the presented frame's layout (`FrameGeometry`) (`docs/widescreen.md`).
-- `src/widescreen/line_shift.*` — how many of the view height's extra lines go above the playfield, stopping the view at the room's top and bottom (`docs/widescreen.md`).
 - `src/widescreen/room_reach.*` — the blocks Samus can get to and those the camera could show from them; the view beyond the game's screen hides the rest (`docs/widescreen.md`).
-- `src/widescreen/view_shift.*` — where the view sits around the game's 256 columns, stopping at the room's edge and easing there (`docs/widescreen.md`).
 - `src/widescreen/margin_enemies.*` — enemies in the margins processed and drawn: the game's two horizontal enemy culls widened to the view (`docs/widescreen.md`).
-- `src/widescreen/room_matte.*` — the matte: which room points the widened view may show and how brightly (screens fading in and out, ramps at hidden edges) (`docs/widescreen.md`).
+- `src/widescreen/view_place.*` — where the view sits around the game's screen: centred, ending where the shown part of the room ends (`docs/widescreen.md`).
+- `src/widescreen/room_matte.h` — which room points the widened view may show: inside the room, on a screen the scroll table shows (`docs/widescreen.md`).
 - `src/widescreen/room_picture.*` — a whole room drawn from its level data with its matte and screen edges, for designing wide rooms.
-- `src/widescreen/room_margins.*` — what the margins show: level data, the room matte, no HUD, and the frame darkened by the matte's fades (`docs/widescreen.md`).
+- `src/widescreen/room_margins.*` — what the margins and extra lines show, and the cover over hidden places, black or filled (`docs/widescreen.md`).
+- `src/widescreen/room_backdrop.*` — the background layer past the part the console's camera shows: its pattern continued or mirrored (`docs/widescreen.md`).
+- `src/widescreen/hidden_fill.*` — the made-up wall over hidden places, and the rooms that have one (`docs/widescreen.md`).
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, fullscreen.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad state, the classic pad by position, and the fast-forward hold.
@@ -66,7 +68,7 @@ modules never see each other; `session` wires them.
 - `run.sh`, `bootstrap.py`, `tools/schmidt_tools/launcher.py` — the player launch path.
 - `tools/schmidt_tools/shortcut.py`, `packaging/schmidt.svg` — desktop entry and icon, here and on the second machine.
 - `tools/schmidt_tools/tile_roles.py` — vanilla level data per tileset to block roles (`docs/tilesets/`); its own LZ reader (`src/rom/lz.cpp`'s format).
-- `tools/schmidt_tools/build.py` — configure and build; `capture.py` — hidden run to PNGs;
+- `tools/schmidt_tools/build.py` — configure and build; `ally_build.py` — the same on the second machine, the executable brought back; `capture.py` — hidden run to PNGs;
   `session_display.py` — the user's session display for tool runs; `paths.py` — checkout paths;
   `oracle.py` — oracle checkout, build and frame/WRAM/DSP voice compare; `png.py` — PNG and PPM reading;
   `decomp_symbols.py` —

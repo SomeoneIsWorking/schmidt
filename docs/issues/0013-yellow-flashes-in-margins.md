@@ -1,7 +1,7 @@
 ---
 id: 0013
 title: Yellow flashes on the sides
-status: fixed
+status: resolved
 symptom: the margins flash yellow while the middle keeps its colours
 state_items: [S002]
 tags: [widescreen, color-math]

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from schmidt_tools import paths, shortcut
+from schmidt_tools import ally_build, paths, shortcut
 
 
 def _require_tools() -> None:
@@ -66,9 +66,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build the schmidt executable")
     parser.add_argument("--purpose", default="agent", help="build tree under build/ (default: agent)")
     parser.add_argument("--here", action="store_true", help="a player build without updating the second machine")
+    parser.add_argument("--on-ally", action="store_true", help="compile on the second machine and bring the executable back here")
     args = parser.parse_args()
-    print(build(args.purpose))
+    if args.on_ally:
+        _generate_guest_labels(args.purpose)
+        print(ally_build.build(args.purpose))
+    else:
+        print(build(args.purpose))
     if args.purpose == "player" and not args.here:
-        # the second machine plays a player build made there from these sources
+        # the second machine plays the same build
         shortcut.refresh_ally()
     return 0

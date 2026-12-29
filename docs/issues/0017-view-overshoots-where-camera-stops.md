@@ -1,11 +1,11 @@
 ---
 id: 0017
 title: The view overshoots where the camera stops, and the curtain flashes
-status: fixed
+status: resolved
 symptom: Running toward a scroll stop, the margin curtain fades in, then the view slides back and it fades out
 tags: [widescreen, view-shift]
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-29
 ---
 
 The user, 2026-12-09, on the Ally: "When approaching a door, camera briefly goes back when fade
@@ -40,3 +40,6 @@ same walk (scratch `edge-lag-fixed`): no dark columns at the left edge on any fr
 old build: up to 12 columns appearing and leaving), the view's edge on x 256 from frame 5064 on;
 Parlor's second shaft through `$8BB6` still ramps into black on both sides; rooms 0-30 at 348 with
 wide rooms on scan with no defects.
+
+2026-12-29: `ViewShift` and the fades are gone (plan 0015). `ViewPlace` keeps this
+fix's rule: it follows the camera exactly and slides only when the shown part of the room changes.

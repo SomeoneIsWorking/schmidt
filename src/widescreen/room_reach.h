@@ -21,16 +21,13 @@ class RoomReach final {
   public:
 	static constexpr int kCameraBlocksX = 10;
 	static constexpr int kCameraBlocksY = 8;
-	// Opacity() of a point drawn at full brightness, as RoomMatte::kOpaque
-	static constexpr int kOpaque = 256;
-
 	// once per emulated frame before it runs: floods again when the room, its blocks or Samus's
 	// place outside the last reach say so
 	void Advance(const snesport::Machine &machine);
 
-	// 0 (hidden) to kOpaque at a room pixel, blended between neighbouring blocks so the edge of what
-	// shows ramps over a block; everything shows while no reach is known (no room on screen)
-	int Opacity(guest::RoomPoint point) const;
+	// whether a room pixel is within the camera's reach; everything is while no reach is known (no
+	// room on screen)
+	bool Shows(guest::RoomPoint point) const;
 
   private:
 	bool _known = false;
@@ -43,9 +40,10 @@ class RoomReach final {
 	std::vector<std::uint8_t> _shown;
 
 	void Flood(const snesport::Machine &machine, int samusX, int samusY);
+	// the blocks the flood starts from: Samus's, or the nearest passable ones while she stands in a door
+	std::vector<std::size_t> Seeds(const std::vector<std::uint8_t> &passable, int samusX, int samusY) const;
 	std::size_t Index(int x, int y) const;
 	bool Reached(int x, int y) const;
-	bool Shown(int x, int y) const;
 };
 } // namespace schmidt
 

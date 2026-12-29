@@ -21,20 +21,25 @@ inline constexpr std::uint8_t kVerticalExtension = 0xD;
 // and speed), shot blocks (C), grapple blocks (E) and bomb blocks (F) stop her until broken
 inline constexpr std::array<bool, 16> kPassable{true,  true,  true,	 true,	true,  false, true,	 true,
 												false, false, false, false, false, false, false, false};
+// a gate's blocks are shot blocks with this BTS (`$84:B974`); it hides nothing, the room shows past it
+inline constexpr std::uint8_t kShotBlock = 0xC;
+inline constexpr std::uint8_t kGate = 0x10;
 // an extension points at the block whose type it takes, which may itself be an extension
 inline constexpr int kExtensionHops = 4;
 // Samus's block and the blocks a hitbox's height away, where her centre sits in a slope or wall
 inline constexpr std::array<int, 3> kSeedOffsets{0, -kBlockPixels, kBlockPixels};
+// a door's tube and its cap, which hold no passable block while she comes through
+inline constexpr int kDoorBlocks = 3;
 
 int Signed(const snesport::Machine &machine, std::uint32_t address) {
 	return static_cast<std::int16_t>(machine.PeekWord(address));
 }
 
-// the block type at a block, extensions followed; outside the room a wall
-std::uint8_t TypeAt(const snesport::Machine &machine, int width, int height, int x, int y) {
+// whether the reach goes through a block, extensions followed; outside the room is a wall
+bool Passable(const snesport::Machine &machine, int width, int height, int x, int y) {
 	for (int hop = 0; hop < kExtensionHops; hop++) {
 		if (x < 0 || y < 0 || x >= width || y >= height) {
-			return 0x8;
+			return false;
 		}
 		auto index = static_cast<std::uint32_t>((y * width) + x);
 		auto type = static_cast<std::uint8_t>(machine.PeekWord(label::LevelData + (index * 2)) >> kTypeShift);
@@ -44,16 +49,15 @@ std::uint8_t TypeAt(const snesport::Machine &machine, int width, int height, int
 		} else if (type == kVerticalExtension) {
 			y += offset;
 		} else {
-			return type;
+			return kPassable.at(type) || (type == kShotBlock && machine.Peek(label::BTS + index) == kGate);
 		}
 	}
-	return 0x8;
+	return false;
 }
 } // namespace
 
 void RoomReach::Advance(const snesport::Machine &machine) {
-	if (!guest::ShowsRoom(machine) || guest::DoorStepOf(machine) != guest::DoorStep::None) {
-		// a door's rooms swap under it; the next room floods once the game runs there
+	if (!guest::ShowsRoom(machine)) {
 		_known = false;
 		return;
 	}
@@ -84,7 +88,7 @@ void RoomReach::Flood(const snesport::Machine &machine, int samusX, int samusY) 
 	std::vector<std::uint8_t> passable(blocks);
 	for (int y = 0; y < _height; y++) {
 		for (int x = 0; x < _width; x++) {
-			passable[Index(x, y)] = kPassable.at(TypeAt(machine, _width, _height, x, y)) ? 1 : 0;
+			passable[Index(x, y)] = Passable(machine, _width, _height, x, y) ? 1 : 0;
 		}
 	}
 	_reached.assign(blocks, 0);
@@ -99,8 +103,8 @@ void RoomReach::Flood(const snesport::Machine &machine, int samusX, int samusY) 
 			queue.push_back(index);
 		}
 	};
-	for (int offset : kSeedOffsets) {
-		visit(samusX / kBlockPixels, (samusY + offset) / kBlockPixels);
+	for (std::size_t seed : Seeds(passable, samusX, samusY)) {
+		visit(static_cast<int>(seed % static_cast<std::size_t>(_width)), static_cast<int>(seed / static_cast<std::size_t>(_width)));
 	}
 	for (std::size_t next = 0; next < queue.size(); next++) {
 		int x = static_cast<int>(queue[next] % static_cast<std::size_t>(_width));
@@ -140,6 +144,26 @@ void RoomReach::Flood(const snesport::Machine &machine, int samusX, int samusY) 
 	}
 }
 
+std::vector<std::size_t> RoomReach::Seeds(const std::vector<std::uint8_t> &passable, int samusX, int samusY) const {
+	std::vector<std::size_t> seeds;
+	auto add = [&](int x, int y) {
+		if (x >= 0 && y >= 0 && x < _width && y < _height && passable[Index(x, y)] != 0) {
+			seeds.push_back(Index(x, y));
+		}
+	};
+	for (int aside = 0; aside <= kDoorBlocks && seeds.empty(); aside++) {
+		for (int offset : kSeedOffsets) {
+			add((samusX / kBlockPixels) - aside, (samusY + offset) / kBlockPixels);
+			add((samusX / kBlockPixels) + aside, (samusY + offset) / kBlockPixels);
+		}
+		if (seeds.empty()) {
+			add(samusX / kBlockPixels, (samusY / kBlockPixels) - aside);
+			add(samusX / kBlockPixels, (samusY / kBlockPixels) + aside);
+		}
+	}
+	return seeds;
+}
+
 std::size_t RoomReach::Index(int x, int y) const {
 	return (static_cast<std::size_t>(y) * static_cast<std::size_t>(_width)) + static_cast<std::size_t>(x);
 }
@@ -148,30 +172,12 @@ bool RoomReach::Reached(int x, int y) const {
 	return x >= 0 && y >= 0 && x < _width && y < _height && !_reached.empty() && _reached[Index(x, y)] != 0;
 }
 
-bool RoomReach::Shown(int x, int y) const {
-	x = std::clamp(x, 0, _width - 1);
-	y = std::clamp(y, 0, _height - 1);
-	return _shown[Index(x, y)] != 0;
-}
-
-int RoomReach::Opacity(guest::RoomPoint point) const {
-	int x = point.X;
-	int y = point.Y;
+bool RoomReach::Shows(guest::RoomPoint point) const {
 	if (!_known || _width == 0 || _height == 0) {
-		return kOpaque;
+		return true;
 	}
-	// between the centres of the four blocks around the point
-	int fromX = x - (kBlockPixels / 2);
-	int fromY = y - (kBlockPixels / 2);
-	int blockX = fromX >= 0 ? fromX / kBlockPixels : ((fromX + 1) / kBlockPixels) - 1;
-	int blockY = fromY >= 0 ? fromY / kBlockPixels : ((fromY + 1) / kBlockPixels) - 1;
-	int partX = fromX - (blockX * kBlockPixels);
-	int partY = fromY - (blockY * kBlockPixels);
-	auto at = [&](int dx, int dy) {
-		return Shown(blockX + dx, blockY + dy) ? kOpaque : 0;
-	};
-	int top = (at(0, 0) * (kBlockPixels - partX)) + (at(1, 0) * partX);
-	int bottom = (at(0, 1) * (kBlockPixels - partX)) + (at(1, 1) * partX);
-	return ((top * (kBlockPixels - partY)) + (bottom * partY)) / (kBlockPixels * kBlockPixels);
+	int x = std::clamp(point.X / kBlockPixels, 0, _width - 1);
+	int y = std::clamp(point.Y / kBlockPixels, 0, _height - 1);
+	return _shown[Index(x, y)] != 0;
 }
 } // namespace schmidt

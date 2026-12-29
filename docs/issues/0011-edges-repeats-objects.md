@@ -1,7 +1,7 @@
 ---
 id: 0011
 title: Widening at the edges repeats statues, save stations and doors
-status: fixed
+status: resolved
 symptom: at the edges, objects next to a wall are repeated: a row of Chozo statues, two save capsules, two doors
 state_items: [S009]
 tags: [wide-rooms]

@@ -1,7 +1,7 @@
 ---
 id: 0015
 title: Camera work and fading borders where the margins must not show
-status: planned
+status: in-progress
 created: 2026-12-08
 ---
 
@@ -44,12 +44,14 @@ try it.
 - No feathered dark edge: the shown picture ends sharp.
 - The camera is left alone. It is not eased, shifted or held back to keep hidden places out of view.
 - Changed again the same day, on a picture of Green Brinstar Main Shaft's left door: the view starts at the door. Where
-  the room is wide enough to fill the view, no black shows past the room's end.
+  the shown part of the room is wide enough to fill the view, no black shows past its end. The user: this was already the design.
 - A place that must stay hidden is plain black, or filled with made-up tiles that fit the room and give nothing away.
 - The partly black backgrounds are issue 0020.
 
 ## Phases
 
 1. All rooms vanilla: the automatic widening removed, no design shipped (done 2026-12-08).
-2. Camera work and fading borders: built 2026-12-08 (`docs/widescreen.md`); the user looked 2026-12-29 and wants it changed (above).
+2. Camera work and fading borders: built 2026-12-08 (`docs/widescreen.md`); replaced 2026-12-29 as the user asked (above):
+   sharp ends, the view ending where the shown part of the room ends, hidden places black, or filled in four rooms (`docs/widescreen.md`). Awaits the
+   user's look, also at which of black and filled stays.
 3. Then plan 0014's handmade widened sections.
