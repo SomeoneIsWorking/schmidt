@@ -1,7 +1,7 @@
 ---
 id: 0022
 title: An options menu in the game's own style
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -20,6 +20,7 @@ in-game menu". So there are two: the option mode page on the main menu, and one 
 
 On the sketch in the look of the SAMUS page: "I know this is the Samus UI but ewwww I hate this". The orange boxes are out. Two
 sketches without them were sent: white letters on the MAP page's dotted grid, and the main menu's tall letters on black.
+Of the two the user chose the first, 2026-12-30: "Soothing ⭐⭐⭐⭐".
 
 ## Design
 
@@ -27,7 +28,7 @@ sketches without them were sent: white letters on the MAP page's dotted grid, an
   missile cursor, colours and sounds, taken from the player's ROM when it runs, never shipped.
 - Two places, one list of settings. On the main menu: pages of the game's option mode screen (planet, title frame, missile cursor). In
   play: a page of the pause screen beside MAP and SAMUS, reached with L and R like those, in the pause screen's own frame,
-  white letters on its dark ground with the missile cursor, no orange boxes. F2 opens the one that fits where the game is.
+  white letters on the MAP page's dotted grid with the missile cursor, no orange boxes. F2 opens the one that fits where the game is.
 - It works with the gamepad and the keyboard alike, and fits every view width.
 - Every setting there is keeps its place: view width and height, HUD, fit, HUD size and opacity, controls, always dash, fullscreen.
 - No line in it says "your"; a setting is named by the thing.
