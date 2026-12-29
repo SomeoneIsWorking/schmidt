@@ -19,12 +19,6 @@ struct HudName final {
 };
 inline constexpr std::array kHudNames{HudName{HudPlacement::Strip, "strip"}, HudName{HudPlacement::Overlay, "overlay"}};
 
-struct HiddenName final {
-	HiddenPlaces Hidden;
-	std::string_view Name;
-};
-inline constexpr std::array kHiddenNames{HiddenName{HiddenPlaces::Black, "black"}, HiddenName{HiddenPlaces::Filled, "filled"}};
-
 static_assert(std::ranges::all_of(kViewWidths, [](int width) {
 	return width >= kNativeColumns && (width - kNativeColumns) % 2 == 0 && (width - kNativeColumns) / 2 <= snesport::kMaxMarginWidth;
 }));
@@ -40,15 +34,6 @@ std::string_view HudPlacementName(HudPlacement hud) {
 std::optional<HudPlacement> HudPlacementNamed(std::string_view name) {
 	const auto *entry = std::ranges::find(kHudNames, name, &HudName::Name);
 	return entry == kHudNames.end() ? std::nullopt : std::optional(entry->Hud);
-}
-
-std::string_view HiddenPlacesName(HiddenPlaces hidden) {
-	return std::ranges::find(kHiddenNames, hidden, &HiddenName::Hidden)->Name;
-}
-
-std::optional<HiddenPlaces> HiddenPlacesNamed(std::string_view name) {
-	const auto *entry = std::ranges::find(kHiddenNames, name, &HiddenName::Name);
-	return entry == kHiddenNames.end() ? std::nullopt : std::optional(entry->Hidden);
 }
 
 int MarginFor(int width) {

@@ -31,13 +31,12 @@ struct Config final {
 	// where the battery save lives; the per-user data directory when unset
 	std::optional<std::filesystem::path> SaveDirectory;
 	std::set<std::uint64_t> CaptureFrames;
-	// the view asked for on the command line or in SCHMIDT_VIEW_WIDTH, SCHMIDT_HUD, SCHMIDT_FIT and SCHMIDT_HIDDEN_PLACES;
-	// the player's saved choices apply where unset
+	// the view asked for on the command line or in SCHMIDT_VIEW_WIDTH, SCHMIDT_HUD and SCHMIDT_FIT; the
+	// player's saved choices apply where unset
 	std::optional<int> ViewWidth;
 	std::optional<int> ViewHeight;
 	std::optional<HudPlacement> Hud;
 	std::optional<int> Fit;
-	std::optional<HiddenPlaces> HiddenPlacesLook;
 	// the window's size in pixels for tools; a new window takes the picture's shape when unset
 	std::optional<std::pair<int, int>> WindowSize;
 	// wide rooms on or off (docs/plans/0014-hand-crafted-wide-rooms.md), off where unset; dropped from

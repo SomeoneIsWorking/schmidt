@@ -41,7 +41,7 @@ modules never see each other; `session` wires them.
 - `src/ui/debug_menu.*` — the F1 debug menu: areas, rooms, pick one to warp to.
 - `src/ui/hud_overlay.*` — the overlay views' HUD: the game's HUD pieces laid over the playfield at the chosen size and opacity (`docs/widescreen.md`).
 - `src/ui/pad_glyphs.*` — gamepad button glyphs (A B X Y RT), pixel art in the Xbox colours, for HUD labels.
-- `src/ui/options_menu.*` — the F2 options menu: view width, HUD, fit, hidden parts, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
+- `src/ui/options_menu.*` — the F2 options menu: view width, HUD, fit, HUD size and opacity, controls, always dash, fullscreen (also F11 and Alt+Enter).
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
 - `src/mods/wide_room_bounds.*` — where a room widened by less than a screen ends: the camera clamp and the margin matte (`docs/mods.md`).
 - `src/mods/wide_room_layout.h` — where a room's screen columns, blocks, pixels and scroll indices go when some screens are widened.
@@ -58,9 +58,10 @@ modules never see each other; `session` wires them.
 - `src/widescreen/view_place.*` — where the view sits around the game's screen: centred, ending where the shown part of the room ends (`docs/widescreen.md`).
 - `src/widescreen/room_matte.h` — which room points the widened view may show: inside the room, on a screen the scroll table shows (`docs/widescreen.md`).
 - `src/widescreen/room_picture.*` — a whole room drawn from its level data with its matte and screen edges, for designing wide rooms.
-- `src/widescreen/room_margins.*` — what the margins and extra lines show, and the cover over hidden places, black or filled (`docs/widescreen.md`).
+- `src/widescreen/room_margins.*` — what the margins and extra lines show, the liquids there, and the cover over black hidden places (`docs/widescreen.md`).
 - `src/widescreen/room_backdrop.*` — the background layer past the part the console's camera shows: its pattern continued or mirrored (`docs/widescreen.md`).
-- `src/widescreen/hidden_fill.*` — the made-up wall over hidden places, and the rooms that have one (`docs/widescreen.md`).
+- `src/widescreen/hidden_fill.*` — the made-up wall in hidden places (`docs/widescreen.md`).
+- `src/widescreen/room_rock.*` — which of a room's blocks are rock the made-up wall may copy (`docs/widescreen.md`).
 - `src/host/video_output.*` — the window, hidden mode, presentation of the core frame plus margins from fit to fill, fullscreen.
 - `src/host/audio_output.*` — SDL audio stream, 48 kHz stereo.
 - `src/host/input.*` — keyboard and gamepad state, the classic pad by position, and the fast-forward hold.

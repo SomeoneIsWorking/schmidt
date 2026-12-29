@@ -81,6 +81,7 @@ void RoomReach::Advance(const snesport::Machine &machine) {
 	_height = height;
 	Flood(machine, samusX, samusY);
 	_known = true;
+	_version++;
 }
 
 void RoomReach::Flood(const snesport::Machine &machine, int samusX, int samusY) {
@@ -114,6 +115,7 @@ void RoomReach::Flood(const snesport::Machine &machine, int samusX, int samusY) 
 		visit(x, y - 1);
 		visit(x, y + 1);
 	}
+	_reachesAny = !queue.empty();
 	// shown: a reached block within the camera's reach, as a box grown each way, rows then columns
 	std::vector<std::uint8_t> across(blocks, 0);
 	for (int y = 0; y < _height; y++) {

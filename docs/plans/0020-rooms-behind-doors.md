@@ -48,4 +48,7 @@ with a darker overlay like fog of war".
 ## Phases
 
 1. After the better fill of plan 0015: list which doors fit together, and the picture of one pair, for the user's look.
+   Listed 2026-12-29 from the ROM: 554 of 591 doors fit, the door block rows alike on both sides. 23 have no door back where they
+   lead (sand falls, one-way doors, Bowling Alley's and Double Chamber's odd screens), 14 lead to no room (elevators). A sketch of
+   Crateria Map Room and 230 Missile Room with their neighbours was sent to the user the same day; their word is awaited.
 2. The rest of the doors.

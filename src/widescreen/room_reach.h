@@ -29,8 +29,20 @@ class RoomReach final {
 	// room on screen)
 	bool Shows(guest::RoomPoint point) const;
 
+	// whether there is a reach: there is none while Samus is in no passable block, as in a glass tube
+	bool ReachesAny() const {
+		return !_known || _reachesAny;
+	}
+
+	// another number each time what is shown may have changed
+	std::uint32_t Version() const {
+		return _version;
+	}
+
   private:
 	bool _known = false;
+	bool _reachesAny = false;
+	std::uint32_t _version = 0;
 	std::uint16_t _room = 0;
 	std::uint32_t _blocksHash = 0;
 	int _width = 0;

@@ -29,8 +29,8 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 
 ## Current focus
 
-The widescreen picture as the user changed it on 2026-12-29 (plan 0015): it is built and awaits their look, with the choice
-between black and filled hidden places. The real-time walks of S001, S002, S014 and S015 are with the player.
+The widescreen picture as the user changed it on 2026-12-29 (plan 0015): it is built, with hidden places filled
+with rock of the room, and awaits their look. Next are the rooms behind doors (plan 0020). The real-time walks of S001, S002, S014 and S015 are with the player.
 
 ## Capability details
 
@@ -54,7 +54,7 @@ columns), the HUD strip or overlay and fit to fill, applies them at once and kee
 `settings.json` (`--view-width`, `--view-height`, `--hud`, `--fit` override them for a run). The warp scan at 348
 and 456 columns visits all 261 rooms: every centre equals the native scan's frame line for line, and the
 contact sheets show the margins continuing each room's terrain and background, black past its
-edges, with no HUD (sheets looked at). Since 2026-12-29 the picture ends sharp, hidden places are black or filled (plan 0015),
+edges, with no HUD (sheets looked at). Since 2026-12-29 the picture ends sharp, hidden places are filled with rock of the room (plan 0015),
 and the background goes on where the console never draws it (issue 0020). Door transitions show the old room through the fade-out
 and the new one through the scroll and fade-in, and pause darkening keeps the room (Homing Geemer
 Room to and from `$C98E`, frames looked at). View height (plan 0017) zooms out under the overlay

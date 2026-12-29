@@ -101,6 +101,12 @@ inline bool ShowsRoom(const snesport::Machine &machine) {
 	return std::ranges::find(kStatesShowingRoom, machine.Peek(label::GameState)) != kStatesShowingRoom.end();
 }
 
+// VRAM holds the tiles of the room ShowsRoom() means; a door brings them after the room's blocks
+inline bool HoldsRoomTiles(const snesport::Machine &machine) {
+	return DoorStepOf(machine) != DoorStep::Entering ||
+		   machine.PeekWord(label::DoorTransitionFunction) >= AddressOf(label::DoorTransitionFunction_HandleAnimatedTiles);
+}
+
 // a layer 1 position, in pixels
 struct Camera final {
 	int X = 0;

@@ -136,7 +136,6 @@ ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
 	view.Height = config.ViewHeight.value_or(view.Height);
 	view.Hud = config.Hud.value_or(view.Hud);
 	view.Fit = config.Fit.value_or(view.Fit);
-	view.Hidden = config.HiddenPlacesLook.value_or(view.Hidden);
 	return view;
 }
 
@@ -153,7 +152,7 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _settings(SaveDirectory(config)), _rom(rom), _rooms(RoomCatalog::FromRom(rom.Bytes())),
 	  _wideRoomPlans(PlanFor(WideRoomsOn(config), rom, _rooms)), _wideRoomMap(_wideRoomPlans), _wideRoomBounds(_wideRoomPlans),
-	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte),
+	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte, _reach),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems)),
 	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach), _place(_wideRoomBounds),
@@ -398,7 +397,7 @@ void Session::StepFrame(bool audible) {
 	_machine.SetExtraLines(place.Above, _geometry.Extra - place.Above, guest::kHudLines);
 	_reach.Advance(_machine);
 	_marginEnemies.Follow(_machine);
-	_margins.Follow(_view.Hidden);
+	_margins.Follow();
 	_machine.RunFrame();
 	_save.Persist(_machine);
 	if (_autosave) {

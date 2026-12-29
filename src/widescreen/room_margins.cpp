@@ -22,6 +22,11 @@ inline constexpr std::uint8_t kMessageBoxMap = 0x58;
 // the PPU draws screen line y with the scroll of line y + 1
 inline constexpr int kFirstLine = 1;
 
+// FX_Type of the liquids, whose picture on BG3 starts at their surface
+inline constexpr std::uint16_t kLava = 2;
+inline constexpr std::uint16_t kAcid = 4;
+inline constexpr std::uint16_t kWater = 6;
+
 using guest::RoomPoint;
 
 // Where a layer's margin pixel lies in the room. The line was drawn with the hardware scroll,
@@ -41,12 +46,12 @@ RoomMargins::RoomMargins(const snesport::Machine &machine, const RoomMatte &matt
 	: _machine(machine), _matte(matte), _reach(reach) {
 }
 
-void RoomMargins::Follow(HiddenPlaces look) {
+void RoomMargins::Follow() {
 	guest::Camera camera = guest::DrawnCamera(_machine);
 	_cameraX = camera.X;
 	_cameraY = camera.Y;
 	_backdrop.Follow(_machine);
-	_wall = look == HiddenPlaces::Filled ? HiddenFill::For(_machine) : std::nullopt;
+	_wall.Follow(_machine, _matte, _reach);
 }
 
 int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
@@ -55,8 +60,10 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 	}
 	// a layer 2 pixel lies behind the wall
 	RoomPoint place{.X = _cameraX + pixel.ScreenX, .Y = _cameraY + pixel.Line};
-	if (_wall && pixel.Layer <= kLayer2 && Hidden(place, pixel.Line >= kFirstLine && pixel.Line <= kVisibleLines)) {
-		return pixel.Layer == kLayer1 ? _wall->Tile(_machine, place) : snesport::kMarginTransparent;
+	bool hidden = Hidden(place, pixel.Line - kFirstLine);
+	if (pixel.Layer <= kLayer2 && hidden) {
+		std::optional<std::uint16_t> wall = pixel.Layer == kLayer1 ? _wall.Tile(_machine, place) : std::nullopt;
+		return wall ? int{*wall} : snesport::kMarginTransparent;
 	}
 	if (pixel.Layer == kLayer1) {
 		RoomPoint layer1 = Locate(_machine, pixel, guest::label::Layer1XPosition, guest::label::Layer1YPosition, guest::label::BG1XOffset,
@@ -70,15 +77,26 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 								   _machine.Peek(guest::label::DP_GameplayBG3TilemapAddrSize) == kMessageBoxMap)) {
 		return snesport::kMarginTransparent;
 	}
-	return snesport::kMarginTileFromVram;
+	return pixel.Layer != kLayer3 || LiquidAt(place, hidden) ? snesport::kMarginTileFromVram : snesport::kMarginTransparent;
 }
 
-bool RoomMargins::Hidden(guest::RoomPoint point, bool gameLine) const {
-	return !_matte.Shows(_machine, point) || !_reach.Shows(point) || (!gameLine && _matte.BelowCamera(_machine, point));
+bool RoomMargins::LiquidAt(guest::RoomPoint point, bool hidden) const {
+	std::uint16_t effect = _machine.PeekWord(guest::label::FX_Type);
+	if (effect != kLava && effect != kAcid && effect != kWater) {
+		return true;
+	}
+	auto surface =
+		static_cast<std::int16_t>(_machine.PeekWord(effect == kWater ? guest::label::FX_YPosition : guest::label::FX_LavaAcidYPosition));
+	return surface >= 0 && point.Y >= surface && (!hidden || surface < _wall.LowestShown());
+}
+
+bool RoomMargins::Hidden(guest::RoomPoint point, int line) const {
+	return !_matte.Shows(_machine, point) || !_reach.Shows(point) || (line >= kVisibleLines && _matte.BelowCamera(_machine, point)) ||
+		   (line < guest::kHudLines && _matte.UnderHud(_machine, point) && !_wall.Shows(point));
 }
 
 void RoomMargins::Cover(std::span<std::uint8_t> xrgb, const FrameGeometry &geometry, PictureLines shown) const {
-	if ((geometry.Margin == 0 && geometry.Extra == 0) || _wall || !guest::ShowsRoom(_machine)) {
+	if ((geometry.Margin == 0 && geometry.Extra == 0) || !guest::ShowsRoom(_machine)) {
 		return;
 	}
 	// the lines beside the game's strip hold no room, but its last one already draws the room
@@ -113,7 +131,7 @@ void RoomMargins::Cover(std::span<std::uint8_t> xrgb, const FrameGeometry &geome
 			int x = _cameraX + column;
 			int block = guest::kBlockPixels - (((x % guest::kBlockPixels) + guest::kBlockPixels) % guest::kBlockPixels);
 			int next = std::min(column + block, gameLine && column < 0 ? 0 : right);
-			if (Hidden({.X = x, .Y = y}, gameLine)) {
+			if (Hidden({.X = x, .Y = y}, line) && _wall.IsBlack({.X = x, .Y = y})) {
 				cover(line, {.From = column, .To = next});
 			}
 			column = next;

@@ -21,4 +21,4 @@ what the user means. The other map, save and recharge rooms are not checked, and
 traced; the room widening is the first place to look (`docs/plans/0003-wider-rooms.md`).
 
 2026-12-29: the repeated strip came from the wide rooms mod, which widened this room; it was dropped on 2026-12-16 (S009).
-At 348 the room is now its own single screen, centred, with black beside it, or a wall with `Hidden parts: filled`.
+At 348 the room is now its own single screen, centred, with a wall of its own plates around it.

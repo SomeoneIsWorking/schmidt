@@ -117,9 +117,6 @@ void OptionsMenu::Change(bool forward) {
 	case Row::Fit:
 		_chosen.View.Fit = Step(kFitSteps, _chosen.View.Fit, forward);
 		return;
-	case Row::HiddenPlaces:
-		_chosen.View.Hidden = Step(kHiddenPlaces, _chosen.View.Hidden, forward);
-		return;
 	case Row::HudSize:
 		_chosen.Hud.Size = Step(kHudSizes, _chosen.Hud.Size, forward);
 		return;
@@ -155,7 +152,6 @@ std::vector<std::string> OptionsMenu::Lines() const {
 						_chosen.View.Hud == HudPlacement::Overlay ? std::to_string(_chosen.View.Height) : "overlay only"));
 	lines.push_back(row(Row::Hud, "HUD", HudPlacementName(_chosen.View.Hud)));
 	lines.push_back(row(Row::Fit, "Fit", fitName));
-	lines.push_back(row(Row::HiddenPlaces, "Hidden parts", HiddenPlacesName(_chosen.View.Hidden)));
 	lines.push_back(row(Row::HudSize, "HUD size", std::format("{}%", _chosen.Hud.Size)));
 	lines.push_back(row(Row::HudOpacity, "HUD opacity", std::format("{}%", _chosen.Hud.Opacity)));
 	lines.push_back(row(Row::Controls, "Controls", LayoutName(_chosen.Layout)));

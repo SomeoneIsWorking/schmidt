@@ -11,7 +11,7 @@
 
 namespace schmidt {
 // The options menu: F2 or the right stick button opens it over the paused game; up and down pick
-// a row, left and right change it: the view's width, HUD placement and fit, the look of hidden places, the overlay HUD's size and
+// a row, left and right change it: the view's width, HUD placement and fit, the overlay HUD's size and
 // opacity, the controls, always dash and fullscreen, all at once. F11 or Alt+Enter flips fullscreen
 // whether the menu is open or not.
 class OptionsMenu final {
@@ -49,7 +49,6 @@ class OptionsMenu final {
 		ViewHeight,
 		Hud,
 		Fit,
-		HiddenPlaces,
 		HudSize,
 		HudOpacity,
 		Controls,

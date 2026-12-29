@@ -13,13 +13,10 @@ wide rooms mod in `docs/mods.md` is dropped, kept only behind a development flag
 - **Fit**: fit, 25%, 50%, 75%, fill. The scale moves geometrically from the largest that shows the
   whole picture to the smallest that leaves no border, centred; what passes the window's edge is cut.
   Screens without the HUD split (title, file select, cinematics) never pass fit.
-- **Hidden parts**: black (the default), or filled: a made-up wall in the rooms that have one (below,
-  hidden places).
 
 Each applies at once and is saved in `settings.json` beside the battery save
-(`src/save/player_settings.*`). `--view-width`, `--view-height`, `--hud strip|overlay`, `--fit` and
-`--hidden-places black|filled` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`,
-`SCHMIDT_HIDDEN_PLACES`) override the saved choice
+(`src/save/player_settings.*`). `--view-width`, `--view-height`, `--hud strip|overlay` and `--fit`
+(`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override the saved choice
 for one run; `--faithful` refuses a width other than 256, a height other than 192 or the overlay and
 ignores the saved choice. A new
 window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fullscreen. Plans:
@@ -101,25 +98,45 @@ with the native columns from `margin + shift` at the centre.
 
 ## Hidden places
 
-The picture ends sharp (plan 0015 as the user changed it on 2026-12-29). After a frame is
-drawn, `RoomMargins::Cover` paints over every block beyond the game's own 256 columns and 192 lines that is
-a hidden place, sprites and all, so nothing that was drawn there is left:
+The picture ends sharp (plan 0015 as the user changed it on 2026-12-29). Beyond the game's own 256 columns and
+192 lines, a hidden place shows made-up wall instead of the room:
 
 - past the room's edge, or on a screen the scroll table (`$7E:CD20`) hides (`RoomMatte`,
   `src/widescreen/room_matte.h`), read live, so a scroll PLM opening a screen shows it at once;
 - on the extra lines, the bottom two block rows of a blue screen with nothing shown below it, where the
   scroll handler (`$80:A731`) never lets the camera look;
+- on the extra lines, blank blocks in the top two rows of a screen with nothing shown above it: the console's HUD
+  lies over them, and many rooms hold nothing there;
 - out of Samus's reach (below, the reach).
 
 The camera is the one the frame is drawn with, latched before it runs as `DP_BG1XScroll - BG1XOffset` (and
 Y); `Layer1XPosition` already holds the next frame's on the lower lines.
 
-Hidden places are black. With `Hidden parts: filled`, the rooms listed in
-`src/widescreen/hidden_fill.cpp` show one of their own solid blocks (from `docs/tilesets/`), two by two,
-repeated on the block grid, instead. It is the same whatever lies under it, so it gives nothing away. It is not
-painted over but drawn by the core as layer 1 with the priority bit, so the room's fog, darkness and fades fall on
-it as on the room's own rock, and it covers the other layers and every sprite but those of the highest priority.
-A room whose deep rock is plain black needs none.
+The wall is made of the room's own rock, in every room:
+
+- `src/widescreen/room_rock.*` (`RoomRock`) reads the room once when it is entered, its tiles in VRAM and its colours in
+  the target palette: which solid blocks are rock, which are black, which are edges towards something open, and which stand
+  out from the rock the room has much of by colour or contrast (lamps, pipes). A Chozo statue's, a station's and an elevator
+  shaft's solid parts and the trim along a frame's outside are no wall, nor is a block the room uses as spikes elsewhere. In a room with black rock a block that
+  fades out at one side is an edge. Blank blocks in the top and bottom two rows, which the console never shows, tell nothing.
+- `src/widescreen/hidden_fill.*` (`HiddenFill`) grows the wall outwards from what is shown, a block at a time. Each block is
+  copied from the place in the room whose neighbours match those already there best, preferring plain rock from deep in a
+  wall, the colour of the shown rock the wall grew from, and places not copied often yet. So courses, plates and bricks go on as the room lays them.
+- Beside black rock the wall goes on black, decided by stretches of nine blocks so no thin stripes come out. It is black
+  throughout in a room without rock of its own within its walls or with only surfaces before its tileset's black rock, and in one with far more black than rock there when a third of
+  the shown blocks at the left and right ends are black.
+- It grows again only where what is shown changes (a scroll PLM, a wall broken); wall already there stays, but for two blocks
+  around what is newly shown. The same room gives the same wall. Measured in a scan of all rooms: reading
+  a room takes up to 14 ms and its first wall up to 45 ms, once, as it loads; a later change up to 29 ms in the largest
+  rooms and mostly under 8 ms.
+
+Only solid rock is copied, wherever it comes from, so the wall does not tell what lies in the hidden place. The core draws it as
+layer 1 with the priority bit, so the room's fog, darkness and fades fall on it as on the room's own rock, and it covers the
+other layers and every sprite but those of the highest priority. Black wall with nothing drawn in it is painted over after the
+frame (`RoomMargins::Cover`), sprites and all.
+
+Water, lava and acid on BG3 show beyond the console's screen only below their surface, whose picture would otherwise repeat above
+it, and in hidden places only where the surface lies above the lowest shown block.
 
 ## Background
 
@@ -157,7 +174,7 @@ around them.
   game draws its HUD split, and `frame_<n>.png` and `view.txt` (`<n> <margin> <shift>
   <above> <row>`) record it whole.
 - Half the extra lines are above the playfield and half below, but for the ends of the shown part (the view's place).
-  Hidden places are covered on them as in the margins.
+  Hidden places show wall on them as in the margins.
 
 ### Secrets: the reach
 
@@ -187,9 +204,9 @@ check after `..notDeleted`) and whether an enemy is on screen (`CheckIfEnemyIsOn
 which gates drawing and many AIs). The overrides make the same test against the view's columns
 (the margins the frame runs with) and continue at the game's own branch targets; the
 vertical tests are unchanged. Past the game's own 256 columns an enemy counts only where
-`RoomMatte` (`src/widescreen/room_matte.h`, the one test `RoomMargins` also uses) shows the room at
-either end of its span in the view, so nothing is drawn or run over black. Check: Parlor and
-Alcatraz `$92FD` at 8 middle, Samus at x 374 y 795: no wall crawlers in the black left margin. OAM x is 9 bits and the spritemap writers do not cull x, so the
+`RoomMatte` (`src/widescreen/room_matte.h`) and the reach, the tests `RoomMargins` also uses, show the room at
+either end of its span in the view, so nothing is drawn or run over a hidden place. Check: Parlor and
+Alcatraz `$92FD` at 8 middle, Samus at x 374 y 795: no wall crawlers in the hidden left margin. OAM x is 9 bits and the spritemap writers do not cull x, so the
 margins' sprites reach the PPU as they are. At 256 columns the result is the game's. Since
 enemies in the margins act, a wide run's game differs from a native one: a room can be reached
 on a later frame and its enemies and Samus can differ.
@@ -219,5 +236,4 @@ inside a room through both fades). The overlay HUD is checked against the game's
 the same script with "equip everything" at frame 4026, captured with the strip and with the overlay. Fit is checked with `--window 1920x1080` at
 `--fit 0`, `50` and `100`, on gameplay and on the file select screen.
 
-The same scan logs where a background ends (above); `--hidden-places filled` scans with the made-up walls, to lay
-beside a black one.
+The same scan logs where a background ends (above).

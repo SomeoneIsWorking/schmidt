@@ -46,6 +46,7 @@ DoorPointer
 DoorTransitionFinishScrolling
 DoorTransitionFrameCounter
 DoorTransitionFunction
+DoorTransitionFunction_HandleAnimatedTiles
 DoorTransitionFunction_HandleElevator
 DoorTransitionFunction_LoadDoorHeader_DeleteHDMAObjects_IRQ
 DoorTransitionFunction_PlaceSamus_LoadTiles
@@ -71,6 +72,9 @@ EnemyProjectile_Timers
 Energy
 EquippedItems
 Execute_Door_ASM_jump
+FX_LavaAcidYPosition
+FX_Type
+FX_YPosition
 Freespace_Bank8F_E99B
 GameState
 GameState_1E_22_25_Intro_CeresGoesBoom_SamusGoesToZebes_8B_dispatch
@@ -153,6 +157,7 @@ RTS_8BA390
 RequestEnemyBG2TilemapTransferFlag
 ReserveEnergy
 ReserveTankMode
+RoomStates_tileset
 RoomHeader_CeresElev
 RoomHeader_LandingSite
 RoomHeaders

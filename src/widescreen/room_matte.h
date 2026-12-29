@@ -38,6 +38,14 @@ class RoomMatte final {
 			   ScrollAt(memory, screenX, screenY + 1) == guest::kScrollRed;
 	}
 
+	// The top two block rows of a screen with nothing shown above it: the camera stops at the screen's
+	// top, where the console's HUD lies over them. Many rooms hold nothing there.
+	template <typename Memory> bool UnderHud(const Memory &memory, guest::RoomPoint point) const {
+		int screenY = point.Y / guest::kScreenPixels;
+		return point.Y % guest::kScreenPixels < guest::kHudLines &&
+			   (screenY == 0 || ScrollAt(memory, point.X / guest::kScreenPixels, screenY - 1) == guest::kScrollRed);
+	}
+
   private:
 	static constexpr int kBlueShownLines = 224;
 

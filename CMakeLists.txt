@@ -60,6 +60,7 @@ add_executable(schmidt
 	src/widescreen/room_margins.cpp
 	src/widescreen/room_picture.cpp
 	src/widescreen/room_reach.cpp
+	src/widescreen/room_rock.cpp
 	src/widescreen/room_backdrop.cpp
 	src/widescreen/view_place.cpp
 	src/widescreen/view_width.cpp

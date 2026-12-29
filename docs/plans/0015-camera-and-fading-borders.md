@@ -59,6 +59,6 @@ try it.
 
 1. All rooms vanilla: the automatic widening removed, no design shipped (done 2026-12-08).
 2. Camera work and fading borders: built 2026-12-08 (`docs/widescreen.md`); replaced 2026-12-29 as the user asked (above):
-   sharp ends, the view ending where the shown part of the room ends, hidden places black, or filled in four rooms (`docs/widescreen.md`). Awaits the
-   user's look, also at which of black and filled stays.
+   sharp ends, the view ending where the shown part of the room ends, hidden places filled in every room with rock grown from the
+   room's own (`docs/widescreen.md`), black gone from the menu. Awaits the user's look.
 3. Then plan 0014's handmade widened sections.

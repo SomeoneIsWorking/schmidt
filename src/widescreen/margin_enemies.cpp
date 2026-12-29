@@ -67,8 +67,10 @@ bool MarginEnemies::InView(const snesport::NativeCall &call, std::uint16_t enemy
 		return false;
 	}
 	// shown room ends only at a screen boundary or the room's edge, and an enemy is narrower than a screen
-	return _matte.Shows(call, {.X = std::max(x - radius, left), .Y = y}) ||
-		   _matte.Shows(call, {.X = std::min(x + radius, right - 1), .Y = y});
+	auto shows = [&](guest::RoomPoint point) {
+		return _matte.Shows(call, point) && _reach.Shows(point);
+	};
+	return shows({.X = std::max(x - radius, left), .Y = y}) || shows({.X = std::min(x + radius, right - 1), .Y = y});
 }
 
 // X is the enemy, A its properties

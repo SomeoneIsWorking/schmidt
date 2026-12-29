@@ -87,7 +87,6 @@ def main() -> int:
     parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     parser.add_argument("--prebuilt", action="store_true", help="run build/agent as it is")
     parser.add_argument("--view-height", help="scan at a taller view under the overlay HUD (240, 288, 336)")
-    parser.add_argument("--hidden-places", help="black or filled")
     args = parser.parse_args()
     if args.native and args.wide_rooms:
         parser.error("--native compares margins only: wide rooms move the room under the centre")
@@ -100,8 +99,6 @@ def main() -> int:
         extra += ("--view-width", args.view_width)
     if args.view_height:
         extra += ("--view-height", args.view_height, "--hud", "overlay")
-    if args.hidden_places:
-        extra += ("--hidden-places", args.hidden_places)
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, None, extra=extra, prebuilt=args.prebuilt)
     log = (out / "run.log").read_text()
     rooms = scanned_rooms(out)

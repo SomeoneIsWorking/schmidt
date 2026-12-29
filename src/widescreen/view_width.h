@@ -29,13 +29,6 @@ enum class HudPlacement : std::uint8_t {
 	Strip,
 	Overlay,
 };
-// What a place the view may not show looks like: plain black, or a made-up wall in the rooms that have
-// one (HiddenFill).
-enum class HiddenPlaces : std::uint8_t {
-	Black,
-	Filled,
-};
-inline constexpr std::array kHiddenPlaces{HiddenPlaces::Black, HiddenPlaces::Filled};
 
 inline constexpr std::array kHudPlacements{HudPlacement::Strip, HudPlacement::Overlay};
 
@@ -49,7 +42,6 @@ struct ViewChoice final {
 	int Height = kPlayfieldLines;
 	HudPlacement Hud = HudPlacement::Strip;
 	int Fit = 0;
-	HiddenPlaces Hidden = HiddenPlaces::Black;
 
 	bool operator==(const ViewChoice &) const = default;
 };
@@ -65,9 +57,6 @@ struct PictureLines final {
 // "strip" or "overlay", as --hud and the settings file spell it
 std::string_view HudPlacementName(HudPlacement hud);
 std::optional<HudPlacement> HudPlacementNamed(std::string_view name);
-// "black" or "filled", as --hidden-places and the settings file spell it
-std::string_view HiddenPlacesName(HiddenPlaces hidden);
-std::optional<HiddenPlaces> HiddenPlacesNamed(std::string_view name);
 
 // Low-resolution columns added on each side of the 256.
 int MarginFor(int width);
