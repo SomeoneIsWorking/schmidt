@@ -50,6 +50,9 @@ try it.
   better. As the coordinator put it: it should read as solid rock of that room, with the tiles, edges and variation the room's own
   walls use, no visible repeats, seams, cut slopes or stray pieces, and nothing that looks like a place one can go. Black
   leaves the menu once filled is good.
+- The user on a sheet of the better fill, the same day, with two rooms marked: "Change these". Bomb Torizo Room (`$9804`), whose
+  hidden places had stayed black, and 230 Missile Room (`$9A90`), filled with statue rubble among pipes. The rooms behind doors, asked for in the same
+  message, are plan 0020.
 - The partly black backgrounds are issue 0020.
 
 ## Phases
