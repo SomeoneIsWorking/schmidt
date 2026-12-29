@@ -22,6 +22,9 @@ On the sketch in the look of the SAMUS page: "I know this is the Samus UI but ew
 sketches without them were sent: white letters on the MAP page's dotted grid, and the main menu's tall letters on black.
 Of the two the user chose the first, 2026-12-30: "Soothing ⭐⭐⭐⭐".
 
+On the empty strip above the page, which the game keeps for its status bar, the same day: "Status doesn't need to be in menus
+imo". So the pause screen's pages, MAP and SAMUS included, show without the status bar and its strip.
+
 ## Design
 
 - The F2 menu's text list gives way to a menu that looks like the game's own option mode and pause screen: the game's font, frames,
@@ -36,4 +39,4 @@ Of the two the user chose the first, 2026-12-30: "Soothing ⭐⭐⭐⭐".
 ## Phases
 
 1. A picture of the menu in the game's look for the user.
-2. The menu itself, with the old text list removed.
+2. The menu itself, with the old text list removed. Written 2026-12-30; how it works is in `docs/widescreen.md`.
