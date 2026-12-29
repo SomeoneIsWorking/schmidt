@@ -38,8 +38,8 @@ The details, chosen by the agent from that direction:
 
 ## Changed after the user's look (2026-12-29)
 
-Replaces the fades and the camera work above. The user is not sure whether to go on with the project, so nothing is
-started until they say so.
+Replaces the fades and the camera work above. The user first was not sure about going on, then the same day said to
+try it.
 
 - No feathered dark edge: the shown picture ends sharp.
 - The camera is left alone. It is not eased, shifted or held back to keep hidden places out of view.
