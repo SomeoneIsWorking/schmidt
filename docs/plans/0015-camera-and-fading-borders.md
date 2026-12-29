@@ -36,8 +36,18 @@ The details, chosen by the agent from that direction:
 - Camera: the view shift eases toward where it should sit at a few pixels a frame instead of
   jumping when the shown span changes; through a door it keeps its exact path.
 
+## Changed after the user's look (2026-12-29)
+
+Replaces the fades and the camera work above. The user is not sure whether to go on with the project, so nothing is
+started until they say so.
+
+- No feathered dark edge: the shown picture ends sharp.
+- The camera is left alone. It is not eased, shifted or held back to keep hidden places out of view.
+- A place that must stay hidden is plain black, or filled with made-up tiles that fit the room and give nothing away.
+- The partly black backgrounds are issue 0020.
+
 ## Phases
 
 1. All rooms vanilla: the automatic widening removed, no design shipped (done 2026-12-08).
-2. Camera work and fading borders: built 2026-12-08 (`docs/widescreen.md`); the player's walk is next.
+2. Camera work and fading borders: built 2026-12-08 (`docs/widescreen.md`); the user looked 2026-12-29 and wants it changed (above).
 3. Then plan 0014's handmade widened sections.
