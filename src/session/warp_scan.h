@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace schmidt {
-// Unattended sweep of the debug warp: once gameplay starts, every catalog room in turn is warped
+// Unattended sweep of the debug warp: it starts a new game from the title, then every catalog room in turn is warped
 // to (through one door, or through each door into it), given time to settle and captured; rooms that never settle, put Samus outside the
 // room or kill her are reported at run end.
 class WarpScan final {
@@ -45,6 +45,7 @@ class WarpScan final {
 	std::uint64_t _judgedAt = 0;
 	std::vector<std::string> _defects;
 
+	static void StartNewGame(snesport::Machine &machine);
 	void Judge(const snesport::Machine &machine, const Room &room, std::uint64_t frame);
 };
 } // namespace schmidt

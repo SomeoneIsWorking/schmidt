@@ -29,6 +29,9 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 			return false;
 		}
 		if (!guest::InMainGameplay(machine)) {
+			if (_next == 0 && machine.PeekWord(guest::label::GameState) == guest::kStateTitle) {
+				StartNewGame(machine);
+			}
 			// before the first warp the game is still booting; after one, gameplay must come back
 			if (_next > 0 && frame > _judgedAt + kArrivalLimit) {
 				_defects.push_back(std::format("scan stopped before room {}: no gameplay for {} frames", _next, kArrivalLimit));
@@ -60,6 +63,12 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 	_inFlight = false;
 	_next++;
 	return true;
+}
+
+// as the intro ends (CinematicFunction_FlyToCeres_StartGameAtCeres, `$8B:C100`), without its save
+void WarpScan::StartNewGame(snesport::Machine &machine) {
+	machine.PokeWord(guest::label::SRAMMirror_LoadingGameState, guest::kLoadingCeres);
+	machine.PokeWord(guest::label::GameState, guest::kStateNewGame);
 }
 
 void WarpScan::Judge(const snesport::Machine &machine, const Room &room, std::uint64_t frame) {

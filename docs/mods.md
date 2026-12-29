@@ -118,8 +118,9 @@ one, so an enemy that kills a new-game Samus at the door does not end the run. A
 180 frames after the game is back in main gameplay in it, or 900 frames after the request if it
 never is; that frame is captured. At run end it logs one line per room that killed Samus, never
 returned to gameplay, left for another room, or put Samus outside the room's bounds, and it
-stops if gameplay does not come back at all. `tools/warp_scan.py` boots a new game
-(`tools/inputs/new-game.txt`), runs the scan hidden and unpaced, prints the report and writes
+stops if gameplay does not come back at all. With no game running it starts a new one itself once
+the title is up: `WarpScan::StartNewGame` sets the game state and the loading state to `$1F`, as the
+end of the intro does, with no button pressed. `tools/warp_scan.py` runs the scan hidden and unpaced, prints the report and writes
 4x4 contact sheets of the judged frames with `rooms.txt` naming each cell; garbage tiles are
 judged by looking at the sheets. `--wide-rooms` scans with the wide rooms mod on; each capture also writes
 `frame_<n>.vram`, the PPU's VRAM, and `frame_<n>.cgram`, its palette, next to its WRAM and DSP dumps.

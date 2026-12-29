@@ -37,6 +37,8 @@ inline int UnwrapScroll(int scrolled, int guess) {
 	return scrolled + (kScrollPeriod * static_cast<int>(std::lround(static_cast<double>(guess - scrolled) / kScrollPeriod)));
 }
 
+inline constexpr std::uint8_t kStateTitle = 0x01;
+inline constexpr std::uint8_t kStateNewGame = 0x1F;
 inline constexpr std::uint8_t kStateMainGameplay = 0x08;
 inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;
 inline constexpr std::uint8_t kStateDoorTransition = 0x0B;
@@ -49,6 +51,7 @@ inline constexpr std::uint8_t kLastDeathState = 0x1A;
 
 // where loading a save starts: $05 the save's load station, $1F Ceres; saved with the game
 inline constexpr std::uint16_t kLoadingMain = 0x05;
+inline constexpr std::uint16_t kLoadingCeres = 0x1F;
 inline constexpr std::uint8_t kAreaCeres = 6;
 
 // every HUD interrupt command shows BG3's HUD alone from line 0 and hands over to the room at line $1F
