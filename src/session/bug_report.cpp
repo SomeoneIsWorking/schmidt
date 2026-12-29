@@ -104,10 +104,10 @@ void BugReport::Capture(lucent::bug_report::Draft &draft, std::uint64_t frame, s
 	draft.add_fact("samus", std::format("x {} y {}", machine.PeekWord(label::SamusXPosition), machine.PeekWord(label::SamusYPosition)));
 	draft.add_fact("game state", Hex(machine.Peek(label::GameState), 2));
 	draft.add_fact("session frame", std::to_string(frame));
-	draft.add_fact("view width", std::to_string(choices.View.Width));
-	draft.add_fact("view height", std::to_string(choices.View.Height));
+	draft.add_fact("zoom", std::format("{}%", choices.View.Zoom));
+	draft.add_fact("aspect", AspectName(choices.View.Shape));
 	draft.add_fact("hud", HudPlacementName(choices.View.Hud));
-	draft.add_fact("fit", std::to_string(choices.View.Fit));
+	draft.add_fact("picture", std::format("{} by {} pixels of the frame", geometry.Width(), geometry.Height()));
 	draft.add_fact("wide rooms", run.WideRoomsInForce ? "on" : "off");
 	draft.add_fact("controls", LayoutName(choices.Layout));
 	draft.add_fact("faithful", run.Faithful ? "yes" : "no");

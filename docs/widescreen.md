@@ -1,26 +1,26 @@
 # Widescreen
 
-The F2 options menu (right stick button on a gamepad) holds the view; the rooms stay vanilla (the
+The options menu (below) holds the view; the rooms stay vanilla (the
 wide rooms mod in `docs/mods.md` is dropped, kept only behind a development flag):
 
-- **View width**: the columns of the room shown, 256 (the console), 298, 348 and 456 (16:9 under the
-  overlay HUD, 16:9 with the game's HUD, 21:9, at 8:7 pixels). The game's camera
-  stays in the middle, except that the view ends where the shown part of the room does (below, the view's place); what must
-  stay hidden, or lies past the end of a room smaller than the view, is a hidden place (below).
-- **View height**: the playfield lines shown under the overlay HUD, 192 (the console), 240, 288 and
-  336, so the picture zooms out (below, zoomed out). With the game's strip the playfield stays 192.
-- **HUD**: the game's strip above the playfield, or the overlay (below).
-- **Fit**: fit, 25%, 50%, 75%, fill. The scale moves geometrically from the largest that shows the
-  whole picture to the smallest that leaves no border, centred; what passes the window's edge is cut.
-  Screens without the HUD split (title, file select, cinematics) never pass fit.
+- **Zoom**: 100 (the console's size), 90, 80, 70 or 60%. Less shows more of the room: 192, 214, 240, 274 or 320 playfield lines
+  under the status overlay (below, zoomed out). With the game's strip the playfield stays 192, and the zoom has no effect.
+- **Aspect ratio**: the screen's (or window's), 4:3, 16:9 or 21:9. The columns shown follow from it and the lines, at
+  7:6 pixels: 256 (the console) to 512, the most the core renders. A picture of the screen's own ratio leaves no border;
+  another is centred. The game's camera stays in the middle, except that the view ends where the shown part of the room does
+  (below, the view's place); what must stay hidden, or lies past the end of a room smaller than the view, is a hidden place (below).
+- **Status overlay**: off, the game's strip above the playfield, or on, the overlay HUD (below).
 
-Each applies at once and is saved in `settings.json` beside the battery save
-(`src/save/player_settings.*`). `--view-width`, `--view-height`, `--hud strip|overlay` and `--fit`
-(`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`) override the saved choice
-for one run; `--faithful` refuses a width other than 256, a height other than 192 or the overlay and
-ignores the saved choice. A new
+The menus (title, option mode, file select, the pause screen, the options) show the console's own columns as large as the
+window holds, the pause screen's pages without the HUD and its strip, so 256 by 192.
+
+`ShapeFor` (`src/widescreen/view_width.*`) turns the choice and the window into columns and lines; `Session::FollowWindow` asks
+it every frame, so a resized window is followed. Each choice applies at once and is saved in `settings.json` beside the battery save
+(`src/save/player_settings.*`; a file from before 2026-12-30, with columns and lines, is read as the nearest zoom, and as the
+screen's ratio where it was widened). `--zoom`, `--aspect` and `--hud strip|overlay` (`SCHMIDT_ZOOM`, `SCHMIDT_ASPECT`,
+`SCHMIDT_HUD`) override the saved choice for one run; `--faithful` refuses them and ignores the saved choice. A new
 window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fullscreen. Plans:
-`docs/plans/0001-widescreen.md`, `docs/plans/0010-view-options.md`.
+`docs/plans/0001-widescreen.md`, `docs/plans/0010-view-options.md`, `docs/plans/0022-*`.
 
 ## What owns what
 
@@ -29,8 +29,8 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
   limits and save states are untouched. Margin sprites are every sprite on the line, unlimited;
   window state in a margin is the nearest edge column's. Each margin background pixel asks the
   title's provider for its tilemap word.
-- `src/widescreen/view_width.*`: the view widths, HUD placements and fit steps, the margin columns
-  for a width (348 is 46 a side, 456 is 100) and the lines each HUD placement shows. Sprite x is 9 bits, so wider than 128 a
+- `src/widescreen/view_width.*`: the zooms, aspect ratios and HUD placements, the margin columns
+  for a width and the lines each HUD placement shows. Sprite x is 9 bits, so wider than 128 a
   side (32:9) waits for phase 3.
 - `src/widescreen/room_margins.*` (`RoomMargins::Tile`), the provider:
   - the margins are empty unless the screen shows the room in RAM (`guest::ShowsRoom`): game
@@ -47,8 +47,7 @@ window opens at the picture's shape, `--window WxH` sizes it, and F11 toggles fu
     VRAM. Check: Morph Ball Room `$9E9F`
     at 348 with the eye's beam on: the margins keep the room's colours and only the beam is yellow;
     First Missile Room `$A107` picking up the missile: the box sits in the middle, the room beside it.
-- `src/host/video_output.*` presents the wider frame at the same pixel shape, scaled from fit to
-  fill in the window, and draws the overlay HUD inside the part of the window the picture covers;
+- `src/host/video_output.*` presents the wider frame at the same pixel shape, whole in the window, and draws the overlay HUD inside the part of the window the picture covers;
   `frame_capture` writes the core frame whole.
 
 ## HUD overlay
@@ -57,7 +56,7 @@ Plan `docs/plans/0007-overlay-hud.md`. While the counter interrupts are on (`DP_
 $30), every HUD interrupt command (`DP_IRQCmd` 4 and up) shows BG3's HUD alone on lines 0-31 and
 hands over to the room at line $1F, in gameplay, door transitions and the pause screen, whose map
 and buttons sit in the 192 lines below. So the playfield is those 192 lines (`guest::DrawsHudSplit`, `guest::kHudLines`). With the overlay
-the picture is those 192 lines (`ShapedLines`, `LinesShown`), at any view width and fit; while the
+the picture is those 192 lines (`ShapedLines`, `LinesShown`), at any aspect ratio; while the
 game draws no HUD split (title, file select, cinematics, game over) the whole 224 lines show.
 
 Over the playfield the overlay lays the game's own HUD pieces (`ui/hud_overlay.*`).
@@ -73,8 +72,40 @@ trimmed to its drawn pixels; the minimap sits top right and the pieces flow left
 top left, wrapping to a new row where the next would reach the minimap or the edge; the backdrop is
 a translucent shade. So digits, counts, the selection box and the minimap are exactly the game's.
 
-The options menu's HUD size (50-200% of the playfield's pixels) and HUD opacity (25-100%, the shade
+The options menu's status size (50-200% of the playfield's pixels) and status density (25-100%, the shade
 with it) apply to the overlay, saved as `hud_size` and `hud_opacity`.
+
+## The options menu
+
+As the game's developers might have added it (plan 0022). Every picture part is drawn from the player's ROM when it runs
+(`MenuArt`, `src/ui/menu_art.*`): letters, frames, palettes, the missile cursor. Only the word OPTION in the button labels is the
+port's own, in the hand of MAP and SAMUS.
+
+- **In play** it is a page of the game's pause screen (`OptionsPage::Paused`). L on MAP and R on SAMUS lead to it, and the
+  labels there say OPTION; on the page L leads to MAP and R to SAMUS. F2 or the right stick button pauses the game right into it.
+  `PauseScreen` (`src/mods/pause_screen.*`) opens, turns and leaves the pause screen through the game's own state, so the
+  fades, sounds and music are the game's. The game runs on under the page and gets no buttons. The page lies over the
+  one the game does not fade out itself, so the game's markers stay on the page that fades. The map keeps its scroll.
+- **Elsewhere** it is a screen like the option mode's, with the planet (`OptionsPage::Whole`). The title, option mode and file
+  select run on under it; anything else stands still (Ceres, a door, a cutscene).
+- Up and down move the cursor, left, right and A change the value at once, B, Start, F2 and Escape leave. A dim value is off,
+  or has no effect without the status overlay.
+
+`OptionsMenu` holds the rows and values, `OptionsScreen` (`src/session/options_screen.*`) which of the two shows and who gets the
+buttons. `--options-at N` calls the same function as F2 at frame N, for pictures without a press.
+
+## Doors on the maps
+
+A door shows on the game's maps as a short mark in the wall of its map square, in its cap's colour, as in the GBA games (plan 0021):
+blue, red, green, yellow, grey; blue once the game has recorded it as opened (`SRAMMirror_Doors`, `$7E:D8B0`).
+
+- `src/game/map_doors.*` lists them from the ROM: every door one can walk back through, on both its sides, with the colour of the
+  cap in that wall in any of the room's states. A cap whose opening is not recorded counts as blue. Elevators and falls have none.
+- `src/ui/map_marks.*` draws them after the frame: into the minimap of the game's strip or of the overlay HUD, and over the pause screen's map.
+  Only squares Samus has explored show doors; those known from a map station do not, so no hidden way is told.
+- None with `--faithful`, nor while a boss turns the minimap off.
+
+Check: `tools/warp_scan.py` captures the pause screen's map of the last room's area at its end (`map captured at frame N` in `run.log`).
 
 ## The view's place
 
@@ -138,6 +169,27 @@ frame (`RoomMargins::Cover`), sprites and all.
 Water, lava and acid on BG3 show beyond the console's screen only below their surface, whose picture would otherwise repeat above
 it, and in hidden places only where the surface lies above the lowest shown block.
 
+## Rooms behind doors
+
+Where a hidden place lies past a door, the room the door leads to shows there, under a dark veil (half its light), at rest: a place
+Samus is not in (plan 0020). It covers the made-up wall only, never a shown place, and never the game's own screen.
+
+- `src/game/room_doors.*` finds the doors from the level data (door blocks and the door list they index). A door counts when the next
+  room has a door back to its screen, in the opposite direction, with the caps in the same rows or columns. Elevators and
+  one-way doors have only the wall.
+- `src/widescreen/next_room_camera.*` takes the picture, with a second machine that is never shown or heard: it gets a copy of the
+  game's state and goes through the door by the debug warp, so events, items and bosses decide the room's look as they would for
+  Samus. Its sprites are left out, and its own hidden places hold its own rock. One picture is 512 by 576 room pixels around the door's screen.
+- `src/widescreen/next_room_worker.*` does that on a thread beside the game. `NextRooms` (`next_rooms.*`) asks only for doors the
+  view looks past, nearest first, keeps the last 24 pictures, takes them again when Samus comes into a room, and lays them into
+  the frame. A picture comes into view over 20 frames, and follows the game's fades.
+- Only rooms Samus has been in show, by the game's explored map; a warp scan shows all. The door itself must be a shown place, so a hidden door tells nothing.
+- Its own rock shows five blocks past its ends and passes into this room's wall. Between two doors the nearer one's room shows.
+- Runs that capture frames wait for the pictures, so they draw the same frames each time. `--faithful`, wide rooms and a view of the
+  console's size have none.
+
+Where the shown part is wide enough the view ends at the door, so no next room is seen there.
+
 ## Background
 
 `src/widescreen/room_backdrop.*` (`RoomBackdrop`) says what layer 2 shows in the margins and extra lines.
@@ -150,7 +202,8 @@ it starts at position 0 while the margin asks for positions below 0, and there i
 black in issue 0020. Past what the console's camera can show it goes on by its own pattern where its edge
 repeats, else mirrored, by columns and, on the extra lines, by rows. A game line's row is always the console's.
 A background in VRAM that already scrolls past its own map on the console wraps as there, and a line whose
-scroll HDMA drives (the scrolling sky and ocean) is read from VRAM as it is.
+scroll HDMA drives (the scrolling sky and ocean) is read from VRAM as it is. The game keeps only the rows around the console's screen there (`$88:AFA3`), so on the extra
+lines the sky of Landing Site, West Ocean and East Ocean is read from its whole map in the ROM (`RoomBackdrop::SkyTile`).
 
 `src/session/background_scan.*` looks for such ends in every room of a warp scan: with the camera at every
 32 pixels the room allows, the tiles of the widest and tallest view that layer 1 leaves open, how many lie
@@ -228,12 +281,12 @@ Bosses drawn on BG2 (Crocomire, Mother Brain) are not yet special-cased (phase 3
 
 ## Check
 
-`tools/warp_scan.py <name> --view-width 348 --native <native scan>` (and `456`) warps to every room,
+`tools/warp_scan.py <name> --aspect 16:9 --native <native scan>` (and `--zoom 60`) warps to every room,
 lays the wide frames out as contact sheets to look at, and reports any room whose native 512
 columns (placed by `view.txt`) differ from the native scan's frame of the same room, line for line. A door crossing is checked with
 `tools/capture.py` through a warp script (Homing Geemer Room to `$C98E` and back shows a margin
 inside a room through both fades). The overlay HUD is checked against the game's on the same frames:
-the same script with "equip everything" at frame 4026, captured with the strip and with the overlay. Fit is checked with `--window 1920x1080` at
-`--fit 0`, `50` and `100`, on gameplay and on the file select screen.
+the same script with "equip everything" at frame 4026, captured with the strip and with the overlay. The shape is checked with `--window 1920x1080` and
+`--aspect screen`, on gameplay and on the file select screen.
 
 The same scan logs where a background ends (above).

@@ -105,8 +105,7 @@ there:
   Kraid's room): bit `$02` is set at `$82:E1DC` (after Load_Destination_RoomCRE_Bitset), so the
   load uploads the common room elements again, as those rooms' own exits do.
 
-Check: `tools/capture.py` with a script using `key` lines (`src/session/input_script.h`) captures
-`screen_<n>.png` with the menu; Ceres to Brinstar `$9BC8` lands Samus on the floor inside its
+Seen before the button scripts were removed (2026-12-30): Ceres to Brinstar `$9BC8` lands Samus on the floor inside its
 left door with the room drawn whole, and Brinstar to Norfair `$A98D` drops her through its top
 door with Norfair's own explored map.
 
@@ -233,7 +232,7 @@ save is byte-identical, and every frame after control returns is identical to th
 
 ## Modern controls (`modern-controls`)
 
-The F2 options menu's Controls row (classic, modern) and Always dash row (off, on), saved in
+The options menu's MODERN CONTROLS and ALWAYS DASH rows (off, on), saved in
 `settings.json` as `controls` and `always_dash`; off in faithful mode. Plan
 `docs/plans/0009-modern-controls.md`. The classic layout is the SNES pad by position.
 
@@ -272,9 +271,7 @@ to `.itemCancelEnd` (`$C4EC`) with A the item and `DP_Temp16` 0, so the game's o
 (`guest::CanSwitchTo`) is the beam instead. Morph ball is any movement type whose HUD handler is
 `HUDSelectionHandler_MorphBall` (`guest::InMorphBall`).
 
-Check: `tools/capture.py` with `pad` lines (`src/session/input_script.h`, played on an SDL virtual
-pad by `src/session/scripted_pad.*`) after "equip
-everything", with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`: `SelectedHUDItem`
+Seen before the button scripts were removed (2026-12-30), after "equip everything" with `{"controls": "modern"}` in the `--save-dir`'s `settings.json`: `SelectedHUDItem`
 (`$7E:09D2`) and the ammo counts per frame, and the HUD's selection box in the frames.
 
 ## Wide rooms (`--wide-rooms`)
@@ -422,12 +419,13 @@ rooms, load stations and the escape states are still to walk.
 
 **Enemy BG2 upload.** `LoadEnemies` (`$A0:8A1E`) resets `EnemyBG2TilemapSize` but not
 `RequestEnemyBG2TilemapTransferFlag` (`$0E1E`). A boss that draws into BG2 (Crocomire, Kraid,
-Draygon, Ridley) leaves the request pending through the door. On the next room's first enemy
+Draygon, Ridley, Phantoon) leaves the request pending through the door. On the next room's first enemy
 frame, `$A0:9726` then copies the reused `$7E:2000` buffer over BG2 `$4800-$4BFF`, the left half
 of the library background. A one-screen room never scrolls layer 2 into that half; a widened room
-does. So loading a widened room's enemies clears the request at `$A0:8A4F` (the loader). Check: Crocomire's Room, then Hi Jump Boots Room through the debug warp with
-`--wide-rooms 8`. The frame's VRAM dump (`frame_<n>.vram`) holds the library tilemap at `$4800`
-(`$19E2...` on row 10), not CHR, and the room shows rock to its left edge.
+does, and so does the wide view of an ordinary one. So `DoorView` (`src/mods/door_view.*`) clears the
+request at `$A0:8A4F` as any room's enemies load, in the game and in the hidden machine that shows the
+rooms behind doors. Check: a warp scan through Phantoon's Room; Sponge Bath after it and the Basement
+beside Phantoon's door show whole backgrounds (2026-12-30).
 
 **Map.** The map keeps a widened room at its one-tile size. `WideRoomMap`
 (`src/mods/wide_room_map.*`, scope `wide-rooms`) swaps the original screen column of the new
@@ -437,7 +435,7 @@ Samus's x into a screen column, before adding the room's map x (`ADC $07A1`): th
 (`$82:9E44`, `$82:9047`). Check: Crateria Save Room with `--wide-rooms 8`, in either half; the
 minimap and the pause map show only the save room's tile, with Samus on it.
 
-Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--view-width 348
+Check: F1, Brinstar, room 18 (Green Brinstar Beetom Room `$9FE5`) with `--aspect 16:9
 --wide-rooms 8`. Samus enters at the right door, which is now at x 496. The camera scrolls from 256
 to 0 as she walks left, past the centred pit and the Beetoms, to the left door at the new edge.
 Shooting either door leads to its neighbour (Etecoon Energy Tank Room `$A011`, Green Brinstar

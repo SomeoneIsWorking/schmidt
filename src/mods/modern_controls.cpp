@@ -33,6 +33,16 @@ inline constexpr std::array kDirect{
 std::uint16_t Bit(Button button) {
 	return static_cast<std::uint16_t>(1U << static_cast<unsigned>(button));
 }
+
+std::uint16_t Direct(const PadState &pad) {
+	std::uint16_t buttons = 0;
+	for (const DirectButton &direct : kDirect) {
+		if (pad.Pressed(direct.Pad)) {
+			buttons |= Bit(direct.Snes);
+		}
+	}
+	return buttons;
+}
 } // namespace
 
 std::string_view LayoutName(PadLayout layout) {
@@ -90,13 +100,15 @@ void ModernControls::SetLayout(PadLayout layout, bool alwaysDash) {
 	_chordItem = HudItem::Beam;
 }
 
+std::uint16_t ModernControls::MenuButtons(const PadState &pad) {
+	unsigned buttons = Direct(pad);
+	buttons |= pad.Pressed(SDL_GAMEPAD_BUTTON_SOUTH) ? Bit(snesport::Button::A) : 0U;
+	buttons |= pad.Pressed(SDL_GAMEPAD_BUTTON_EAST) ? Bit(snesport::Button::B) : 0U;
+	return static_cast<std::uint16_t>(buttons);
+}
+
 std::uint16_t ModernControls::Buttons(const PadState &pad, const snesport::Machine &machine) {
-	std::uint16_t buttons = 0;
-	for (const DirectButton &direct : kDirect) {
-		if (pad.Pressed(direct.Pad)) {
-			buttons |= Bit(direct.Snes);
-		}
-	}
+	std::uint16_t buttons = Direct(pad);
 	auto binding = [&machine](std::uint32_t address) {
 		return snesport::ButtonsFromJoypadWord(machine.PeekWord(address));
 	};

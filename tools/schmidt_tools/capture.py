@@ -14,7 +14,7 @@ from pathlib import Path
 from schmidt_tools import build, paths, session_display
 
 
-def run(name: str, frames: int, capture: list[int], rom: Path, input_script: Path | None,
+def run(name: str, frames: int, capture: list[int], rom: Path,
         faithful: bool = False, save_dir: Path | None = None, extra: tuple[str, ...] = (),
         prebuilt: bool = False) -> Path:
     executable = paths.executable("agent") if prebuilt else build.build("agent")
@@ -25,8 +25,6 @@ def run(name: str, frames: int, capture: list[int], rom: Path, input_script: Pat
         shutil.rmtree(save_dir, ignore_errors=True)
     command = [str(executable), "--hidden", "--rom", str(rom), "--frames", str(frames),
                "--capture-dir", str(out), "--save-dir", str(save_dir), "--capture", ",".join(str(frame) for frame in capture)]
-    if input_script:
-        command += ["--input", str(input_script)]
     if faithful:
         command.append("--faithful")
     command += extra
@@ -42,7 +40,6 @@ def main() -> int:
     parser.add_argument("--every", type=int, help="capture every N frames")
     parser.add_argument("--at", default="", help="comma list of frames to capture")
     parser.add_argument("--rom", type=Path, default=paths.ROM_DROP_IN)
-    parser.add_argument("--input", type=Path)
     parser.add_argument("--faithful", action="store_true", help="run without mods")
     parser.add_argument("--save-dir", type=Path, help="keep the save here across runs")
     parser.add_argument("--prebuilt", action="store_true", help="run build/agent as it is")
@@ -50,6 +47,6 @@ def main() -> int:
     capture = [int(frame) for frame in args.at.split(",") if frame]
     if args.every:
         capture += list(range(0, args.frames, args.every))
-    print(run(args.name, args.frames, sorted(set(capture)), args.rom, args.input, args.faithful, args.save_dir,
+    print(run(args.name, args.frames, sorted(set(capture)), args.rom, args.faithful, args.save_dir,
               tuple(extra), args.prebuilt))
     return 0

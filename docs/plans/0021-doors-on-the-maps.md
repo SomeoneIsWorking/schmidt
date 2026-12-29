@@ -1,7 +1,7 @@
 ---
 id: 0021
 title: Doors on the minimap and the big map, as on the GBA
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -23,4 +23,4 @@ The user, 2026-12-29: "Oh almost forgot, minimap should show doors, GBA styla". 
 ## Phases
 
 1. The list of doors with their map square, side and colour, read from the ROM's rooms.
-2. The marks on both maps; pictures for the user's look.
+2. The marks on both maps; pictures for the user's look. Both built 2026-12-30; the user's look at the pause map is awaited.

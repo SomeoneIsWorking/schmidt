@@ -39,8 +39,7 @@ run without them (its overrides are off there), which starts fresh from the batt
 - The game's save slots are never written by the autosave.
 
 Check: warp into Brinstar Reserve Tank Room with `--autosave`, then start again in the same save
-directory and press Enter at the prompt. Every frame after the resume has the pixels, WRAM and
+directory with `--resume`, which continues without the prompt. Every frame after the resume has the pixels, WRAM and
 VRAM of the first run's matching frame. With `--wide-rooms on` the resumed room is still widened;
 after a station save in the snapshot's room, resuming leaves the battery file byte-identical.
-The pad: an input script's `60 pad a down` / `64 pad a up` at the prompt (a virtual pad plugged
-in at start, as the Ally's is) resumes the snapshot; without the fix for 0015 it never does.
+Whether the pad answers the prompt (issue 0015) is for the user to see: no run presses buttons.

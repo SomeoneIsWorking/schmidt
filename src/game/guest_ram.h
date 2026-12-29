@@ -38,10 +38,14 @@ inline int UnwrapScroll(int scrolled, int guess) {
 }
 
 inline constexpr std::uint8_t kStateTitle = 0x01;
+// the menus before play: title, option mode, file select and its map
+inline constexpr std::array<std::uint8_t, 4> kStatesOfMenus{kStateTitle, 0x02, 0x04, 0x05};
 inline constexpr std::uint8_t kStateNewGame = 0x1F;
 inline constexpr std::uint8_t kStateMainGameplay = 0x08;
 inline constexpr std::uint8_t kStateHitDoorBlock = 0x09;
 inline constexpr std::uint8_t kStateDoorTransition = 0x0B;
+// the screen darkens and the pause screen comes
+inline constexpr std::uint8_t kStatePausing = 0x0C;
 // states that run main gameplay or still hold the old room: fading in, main, hit door, next room, pause
 // darkening, unpause brightening, reserve tank refill, demo
 inline constexpr std::array<std::uint8_t, 8> kStatesShowingRoom{0x07, 0x08, 0x09, 0x0A, 0x0C, 0x12, 0x1B, 0x2A};
@@ -67,6 +71,11 @@ inline bool DrawsHudSplit(const snesport::Machine &machine) {
 
 inline bool InMainGameplay(const snesport::Machine &machine) {
 	return machine.Peek(label::GameState) == kStateMainGameplay;
+}
+
+// one of the game's menus before play, which wait for a button
+inline bool InMenus(const snesport::Machine &machine) {
+	return std::ranges::find(kStatesOfMenus, machine.Peek(label::GameState)) != kStatesOfMenus.end();
 }
 
 // a door transition's step, by DoorTransitionFunction

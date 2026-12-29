@@ -72,7 +72,6 @@ void WideRoomLoader::Register(snesport::NativeOverrideRegistry &registry) {
 	Add(registry, label::Initialise_Enemies_storeX, "enemy-x", &WideRoomLoader::OnEnemyX);
 	Add(registry, label::Respawn_Enemy_storeX, "respawn-x", &WideRoomLoader::OnEnemyX);
 	Add(registry, label::Spawn_Hardcoded_PLM_gotX, "hardcoded-plm-x", &WideRoomLoader::OnHardcodedPlmX);
-	Add(registry, label::Load_Enemies_clearNeverRead179E, "enemy-bg2-transfer", &WideRoomLoader::OnEnemyBg2Transfer);
 	Add(registry, label::Load_Door_Header_storeDestinationX, "door-screen", &WideRoomLoader::OnDoorScreen);
 	Add(registry, label::Execute_Door_ASM_jump, "door-code", &WideRoomLoader::OnDoorCode);
 	Add(registry, label::LoadFromLoadStation_positioned, "load-station", &WideRoomLoader::OnLoadStation);
@@ -248,16 +247,6 @@ snesport::NativeOverrideAction WideRoomLoader::OnStartTableX(snesport::NativeCal
 		auto y = static_cast<std::int16_t>(call.PeekWord(Indexed(tables.Y, registers.Y)));
 		registers.A = static_cast<std::uint16_t>(room->Layout.PixelX({.X = static_cast<std::int16_t>(registers.A), .Y = y}));
 		call.SetRegisters(registers);
-	}
-	return snesport::NativeOverrideAction::RunOriginal;
-}
-
-// A boss room's pending enemy BG2 tilemap upload survives the door and lands on the next room's
-// BG2 $4800-$4BFF on its first enemy frame. A one-screen room never shows that half; a widened one
-// does, so loading its enemies drops the request.
-snesport::NativeOverrideAction WideRoomLoader::OnEnemyBg2Transfer(snesport::NativeCall &call) const {
-	if (Current(call) != nullptr) {
-		call.WriteWord(label::RequestEnemyBG2TilemapTransferFlag, 0);
 	}
 	return snesport::NativeOverrideAction::RunOriginal;
 }

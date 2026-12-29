@@ -19,8 +19,8 @@ using snesport::kTileSize;
 // BG12NBA: BG1's tiles in the low nibble, BG2's in the high, in 4K-word steps
 inline constexpr unsigned kCharBaseStep = 0x1000;
 inline constexpr int kCameraStep = 32;
-inline constexpr int kMargin = (kViewWidths.back() - kNativeColumns) / 2 / kTileSize * kTileSize;
-inline constexpr int kExtra = (kViewHeights.back() - kPlayfieldLines) / 2;
+inline constexpr int kMargin = (kMostColumns - kNativeColumns) / 2 / kTileSize * kTileSize;
+inline constexpr int kExtra = snesport::kMaxExtraLines / 2;
 // a channel this dark reads as black
 inline constexpr std::uint32_t kBlackChannel = 0x10;
 

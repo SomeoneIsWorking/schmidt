@@ -18,13 +18,13 @@ Bug reports filed with B go beside them, in `~/.config/schmidt/bug-reports/` (`d
 | L / R | Q / W | shoulders |
 | Start / Select | Enter / right Shift | start / back |
 | Fast-forward (hold, 4x, muted) | Tab | left trigger |
-| Options: view, HUD, fit, controls, fullscreen | F2 | right stick button |
+| Options: zoom, aspect ratio, status overlay, controls, full screen | F2, or Q on the pause map | right stick button, or L on the pause map |
 | Fullscreen (on by default, saved) | F11 or Alt+Enter | |
 | Skip a cutscene (intro, Ceres) | Start | start |
 | Debug menu: warp to any room | F1 | left stick button |
 | Report a bug (pauses, saves picture and snapshot) | B | |
 
-The options menu's modern gamepad layout: A jump, B dash, X fire, Y x-ray scope; hold the right
+The options menu's modern controls: A jump, B dash, X fire, Y x-ray scope; hold the right
 trigger with X for missiles (power bombs in morph ball), Y for super missiles, B for the grapple.
 Always dash holds dash and puts the grapple on B. See `docs/mods.md`.
 

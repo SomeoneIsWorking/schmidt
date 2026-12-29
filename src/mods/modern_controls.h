@@ -42,6 +42,8 @@ class ModernControls final {
 	}
 	// the pad as controller-1 buttons through the game's bindings; remembers the item it asks for
 	std::uint16_t Buttons(const PadState &pad, const snesport::Machine &machine);
+	// the pad as controller-1 buttons on a menu of the port: A and B where their names are
+	static std::uint16_t MenuButtons(const PadState &pad);
 	// what the layout holds with no button pressed (always dash), apart from the player's buttons
 	std::uint16_t Hold(const snesport::Machine &machine) const;
 	// the buttons that pick each item, for the HUD; none with the classic layout

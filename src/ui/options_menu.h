@@ -5,64 +5,61 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <cstdint>
 #include <string>
-#include <vector>
+#include <string_view>
 
 namespace schmidt {
-// The options menu: F2 or the right stick button opens it over the paused game; up and down pick
-// a row, left and right change it: the view's width, HUD placement and fit, the overlay HUD's size and
-// opacity, the controls, always dash and fullscreen, all at once. F11 or Alt+Enter flips fullscreen
-// whether the menu is open or not.
+// The options and the one the cursor is at (plan 0022); OptionsPage draws them, OptionsScreen hands
+// them the buttons. Every change counts at once.
 class OptionsMenu final {
   public:
+	static constexpr int kRows = 8;
+	struct Row final {
+		std::string_view Name;
+		std::string Value;
+		// off, or without effect while the status overlay is off
+		bool Dim = false;
+		// the first of a group
+		bool Leads = false;
+	};
+
 	explicit OptionsMenu(const PlayerSettings::Choices &choices);
 	// the saved choices with the view this run started with
 	static PlayerSettings::Choices Shown(PlayerSettings::Choices choices, ViewChoice view);
+	// F11 or Alt+Enter, which work outside the menu too
+	static bool IsFullscreenChord(const SDL_Event &event);
 
-	bool IsOpen() const {
-		return _open;
-	}
 	const PlayerSettings::Choices &Chosen() const {
 		return _chosen;
 	}
-	// true when this event changed a choice
-	bool Handle(const SDL_Event &event);
-	static bool IsFullscreenChord(const SDL_Event &event);
+	std::array<Row, kRows> Rows() const;
+	int Selected() const {
+		return static_cast<int>(_option);
+	}
+	// to the next or previous row, around the ends
+	void Move(bool down);
+	// the row's next or previous value, around the ends
+	void Change(bool forward);
 	void ToggleFullscreen() {
 		_chosen.Fullscreen = !_chosen.Fullscreen;
 	}
-	std::vector<std::string> Lines() const;
 
   private:
-	enum class Command : std::uint8_t {
-		None,
-		Toggle,
-		Up,
-		Down,
-		Previous,
-		Next,
-		Close,
-	};
-	enum class Row : std::uint8_t {
-		ViewWidth,
-		ViewHeight,
-		Hud,
-		Fit,
-		HudSize,
-		HudOpacity,
-		Controls,
-		AlwaysDash,
+	enum class Option : std::uint8_t {
+		Zoom,
+		AspectRatio,
 		Fullscreen,
+		StatusOverlay,
+		StatusSize,
+		StatusDensity,
+		ModernControls,
+		AlwaysDash,
 	};
-	static constexpr int kRows = 10;
 
-	bool _open = false;
-	Row _row = Row::ViewWidth;
+	Option _option = Option::Zoom;
 	PlayerSettings::Choices _chosen;
-
-	static Command CommandOf(const SDL_Event &event);
-	void Change(bool forward);
 };
 } // namespace schmidt
 

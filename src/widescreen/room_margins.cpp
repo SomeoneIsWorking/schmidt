@@ -19,8 +19,6 @@ inline constexpr std::uint16_t kHudFirst = 0x5800;
 inline constexpr std::uint16_t kHudEnd = kHudFirst + ((guest::kHudLines / 8) * 32);
 // gameplay's BG3SC while a message box is up (`$85:8175`): one 32x32 map holding the box
 inline constexpr std::uint8_t kMessageBoxMap = 0x58;
-// the PPU draws screen line y with the scroll of line y + 1
-inline constexpr int kFirstLine = 1;
 
 // FX_Type of the liquids, whose picture on BG3 starts at their surface
 inline constexpr std::uint16_t kLava = 2;
@@ -96,46 +94,15 @@ bool RoomMargins::Hidden(guest::RoomPoint point, int line) const {
 }
 
 void RoomMargins::Cover(std::span<std::uint8_t> xrgb, const FrameGeometry &geometry, PictureLines shown) const {
-	if ((geometry.Margin == 0 && geometry.Extra == 0) || !guest::ShowsRoom(_machine)) {
-		return;
-	}
-	// the lines beside the game's strip hold no room, but its last one already draws the room
-	bool strip = _machine.ExtraLinesAbove() == 0;
-	int first = std::max(shown.First, guest::kHudLines - (strip ? 1 : _machine.ExtraLinesAbove()));
-	int end = shown.First + shown.Count;
-	// what the view shows left of the game's columns, and where it ends right of them
-	int left = geometry.Margin + _machine.MarginShift();
-	int right = guest::kScreenPixels + geometry.Margin - _machine.MarginShift();
 	auto rowBytes = static_cast<std::size_t>(geometry.Width()) * 4;
-	struct Span final {
-		int From = 0;
-		int To = 0;
-	};
-	auto cover = [&](int line, Span span) {
-		auto bytes = static_cast<std::size_t>(2 * (span.To - span.From)) * 4;
-		for (int half = 0; half < 2; half++) {
-			std::size_t at =
-				(static_cast<std::size_t>(geometry.RowOf(line) + half) * rowBytes) + (static_cast<std::size_t>(2 * (span.From + left)) * 4);
-			std::ranges::fill(xrgb.subspan(at, bytes), std::uint8_t{0});
+	EachHidden(geometry, shown, [&](const HiddenRun &run) {
+		if (!_wall.IsBlack(run.Point)) {
+			return;
 		}
-	};
-	for (int line = first; line < end; line++) {
-		bool gameLine = (strip || line >= guest::kHudLines) && line < kVisibleLines;
-		int y = _cameraY + line + kFirstLine;
-		// a block at a time: hidden places end at block edges
-		for (int column = -left; column < right;) {
-			if (gameLine && column >= 0 && column < guest::kScreenPixels) {
-				column = guest::kScreenPixels;
-				continue;
-			}
-			int x = _cameraX + column;
-			int block = guest::kBlockPixels - (((x % guest::kBlockPixels) + guest::kBlockPixels) % guest::kBlockPixels);
-			int next = std::min(column + block, gameLine && column < 0 ? 0 : right);
-			if (Hidden({.X = x, .Y = y}, line) && _wall.IsBlack({.X = x, .Y = y})) {
-				cover(line, {.From = column, .To = next});
-			}
-			column = next;
+		auto bytes = static_cast<std::size_t>(run.Length) * 8;
+		for (std::size_t half = 0; half < 2; half++) {
+			std::ranges::fill(xrgb.subspan(run.At + (half * rowBytes), bytes), std::uint8_t{0});
 		}
-	}
+	});
 }
 } // namespace schmidt

@@ -33,6 +33,14 @@ template <std::size_t N> int ParseStep(std::string_view text, std::string_view w
 	return value;
 }
 
+Aspect ParseAspect(std::string_view text) {
+	std::optional<Aspect> aspect = AspectNamed(text);
+	if (!aspect) {
+		throw std::invalid_argument("--aspect takes screen, 4:3, 16:9 or 21:9, not " + std::string(text));
+	}
+	return *aspect;
+}
+
 HudPlacement ParseHud(std::string_view text) {
 	std::optional<HudPlacement> hud = HudPlacementNamed(text);
 	if (!hud) {
@@ -78,17 +86,14 @@ void ApplyEnvironment(Config &config) {
 	config.FastElevators = lucent::config::flag("FAST_ELEVATORS");
 	config.FastSave = lucent::config::flag("FAST_SAVE");
 	config.Autosave = lucent::config::flag("AUTOSAVE");
-	if (lucent::config::present("VIEW_WIDTH")) {
-		config.ViewWidth = ParseStep(lucent::config::text("VIEW_WIDTH"), "SCHMIDT_VIEW_WIDTH", kViewWidths);
+	if (lucent::config::present("ZOOM")) {
+		config.Zoom = ParseStep(lucent::config::text("ZOOM"), "SCHMIDT_ZOOM", kZooms);
 	}
-	if (lucent::config::present("VIEW_HEIGHT")) {
-		config.ViewHeight = ParseStep(lucent::config::text("VIEW_HEIGHT"), "SCHMIDT_VIEW_HEIGHT", kViewHeights);
+	if (lucent::config::present("ASPECT")) {
+		config.Shape = ParseAspect(lucent::config::text("ASPECT"));
 	}
 	if (lucent::config::present("HUD")) {
 		config.Hud = ParseHud(lucent::config::text("HUD"));
-	}
-	if (lucent::config::present("FIT")) {
-		config.Fit = ParseStep(lucent::config::text("FIT"), "SCHMIDT_FIT", kFitSteps);
 	}
 	if (lucent::config::present("WIDE_ROOMS")) {
 		config.WideRooms = ParseOnOff(lucent::config::text("WIDE_ROOMS"), "SCHMIDT_WIDE_ROOMS");
@@ -129,20 +134,20 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 			config.Faithful = true;
 		} else if (argument == "--frames") {
 			config.FrameLimit = ParseCount(value(), "--frames");
-		} else if (argument == "--input") {
-			config.InputScript = std::filesystem::path(value());
+		} else if (argument == "--resume") {
+			config.Resume = true;
+		} else if (argument == "--options-at") {
+			config.OptionsAt = ParseCount(value(), "--options-at");
 		} else if (argument == "--capture-dir") {
 			config.CaptureDirectory = std::filesystem::path(value());
 		} else if (argument == "--save-dir") {
 			config.SaveDirectory = std::filesystem::path(value());
-		} else if (argument == "--view-width") {
-			config.ViewWidth = ParseStep(value(), "--view-width", kViewWidths);
-		} else if (argument == "--view-height") {
-			config.ViewHeight = ParseStep(value(), "--view-height", kViewHeights);
+		} else if (argument == "--zoom") {
+			config.Zoom = ParseStep(value(), "--zoom", kZooms);
+		} else if (argument == "--aspect") {
+			config.Shape = ParseAspect(value());
 		} else if (argument == "--hud") {
 			config.Hud = ParseHud(value());
-		} else if (argument == "--fit") {
-			config.Fit = ParseStep(value(), "--fit", kFitSteps);
 		} else if (argument == "--window") {
 			config.WindowSize = ParseWindowSize(value());
 		} else if (argument == "--wide-rooms") {
@@ -164,10 +169,9 @@ void ApplyArguments(Config &config, int argc, char **argv) {
 	if (config.WarpScan && config.Faithful) {
 		throw std::invalid_argument("--warp-scan needs the debug warp, which --faithful turns off");
 	}
-	if (config.Faithful && ((config.ViewWidth && *config.ViewWidth != kNativeColumns) ||
-							(config.ViewHeight && *config.ViewHeight != kPlayfieldLines) || config.Hud == HudPlacement::Overlay)) {
+	if (config.Faithful && (config.Zoom || config.Shape || config.Hud == HudPlacement::Overlay)) {
 		throw std::invalid_argument(
-			"--view-width, --view-height and --hud overlay change the picture, which --faithful keeps as the console shows it");
+			"--zoom, --aspect and --hud overlay change the picture, which --faithful keeps as the console shows it");
 	}
 	if (config.WideRooms.value_or(false) && config.Faithful) {
 		throw std::invalid_argument("--wide-rooms changes the rooms, which --faithful turns off");

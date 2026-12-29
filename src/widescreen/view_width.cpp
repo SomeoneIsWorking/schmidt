@@ -5,6 +5,7 @@
 #include <snesport/machine.h>
 
 #include <algorithm>
+#include <cmath>
 
 namespace schmidt {
 namespace {
@@ -19,12 +20,20 @@ struct HudName final {
 };
 inline constexpr std::array kHudNames{HudName{HudPlacement::Strip, "strip"}, HudName{HudPlacement::Overlay, "overlay"}};
 
-static_assert(std::ranges::all_of(kViewWidths, [](int width) {
-	return width >= kNativeColumns && (width - kNativeColumns) % 2 == 0 && (width - kNativeColumns) / 2 <= snesport::kMaxMarginWidth;
-}));
-static_assert(std::ranges::all_of(kViewHeights, [](int height) {
-	return height >= kPlayfieldLines && (height - kPlayfieldLines) <= snesport::kMaxExtraLines;
-}));
+struct NamedAspect final {
+	Aspect Shape;
+	std::string_view Name;
+	// width by height; the window's own is not known here
+	double Ratio;
+};
+inline constexpr std::array kAspectNames{NamedAspect{Aspect::Screen, "screen", 0.0}, NamedAspect{Aspect::Tv, "4:3", 4.0 / 3.0},
+										 NamedAspect{Aspect::Wide, "16:9", 16.0 / 9.0}, NamedAspect{Aspect::UltraWide, "21:9", 21.0 / 9.0}};
+
+static_assert(kMostColumns == kNativeColumns + (2 * snesport::kMaxMarginWidth));
+
+const NamedAspect &Named(Aspect aspect) {
+	return *std::ranges::find(kAspectNames, aspect, &NamedAspect::Shape);
+}
 } // namespace
 
 std::string_view HudPlacementName(HudPlacement hud) {
@@ -36,19 +45,47 @@ std::optional<HudPlacement> HudPlacementNamed(std::string_view name) {
 	return entry == kHudNames.end() ? std::nullopt : std::optional(entry->Hud);
 }
 
+std::string_view AspectName(Aspect aspect) {
+	return Named(aspect).Name;
+}
+
+std::optional<Aspect> AspectNamed(std::string_view name) {
+	const auto *entry = std::ranges::find(kAspectNames, name, &NamedAspect::Name);
+	return entry == kAspectNames.end() ? std::nullopt : std::optional(entry->Shape);
+}
+
+int LinesAt(int zoom) {
+	// even, for as many lines above as below
+	int lines = 2 * static_cast<int>(std::lround(kPlayfieldLines * 50.0 / zoom));
+	return std::min(lines, kPlayfieldLines + snesport::kMaxExtraLines);
+}
+
+ViewShape ShapeFor(const ViewChoice &choice, double windowAspect) {
+	ViewShape shape{.Hud = choice.Hud};
+	if (choice.Hud == HudPlacement::Overlay) {
+		shape.Height = LinesAt(choice.Zoom);
+	}
+	double ratio = choice.Shape == Aspect::Screen ? windowAspect : Named(choice.Shape).Ratio;
+	// the next even number of columns that leaves no border
+	double half = ShapedLines(shape).Count * ratio / kPixelAspect / 2;
+	constexpr double kRounding = 0.01;
+	shape.Width = std::clamp(2 * static_cast<int>(std::ceil(half - kRounding)), kNativeColumns, kMostColumns);
+	return shape;
+}
+
 int MarginFor(int width) {
 	return (width - kNativeColumns) / 2;
 }
 
-int ExtraLinesFor(const ViewChoice &view) {
+int ExtraLinesFor(const ViewShape &view) {
 	return view.Hud == HudPlacement::Overlay ? view.Height - kPlayfieldLines : 0;
 }
 
-PictureLines ShapedLines(const ViewChoice &view) {
+PictureLines ShapedLines(const ViewShape &view) {
 	return view.Hud == HudPlacement::Overlay ? PictureLines{.First = guest::kHudLines, .Count = view.Height} : PictureLines{};
 }
 
-PictureLines LinesShown(const ViewChoice &view, bool hudSplit, int above) {
+PictureLines LinesShown(const ViewShape &view, bool hudSplit, int above) {
 	if (!hudSplit) {
 		return PictureLines{};
 	}
@@ -78,7 +115,7 @@ std::size_t FrameGeometry::Bytes() const {
 	return static_cast<std::size_t>(Width()) * static_cast<std::size_t>(Height()) * 4;
 }
 
-FrameGeometry GeometryFor(const ViewChoice &view) {
+FrameGeometry GeometryFor(const ViewShape &view) {
 	return FrameGeometry{.Margin = MarginFor(view.Width), .Extra = ExtraLinesFor(view)};
 }
 } // namespace schmidt

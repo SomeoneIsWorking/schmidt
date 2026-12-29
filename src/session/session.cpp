@@ -7,6 +7,7 @@
 #include "mods/door_view.h"
 #include "mods/fast_elevators.h"
 #include "mods/fast_save.h"
+#include "mods/pause_screen.h"
 #include "mods/wide_rooms.h"
 #include "session/background_scan.h"
 #include "widescreen/room_picture.h"
@@ -24,13 +25,6 @@
 
 namespace schmidt {
 namespace {
-std::optional<InputScript> LoadScript(const Config &config) {
-	if (!config.InputScript) {
-		return std::nullopt;
-	}
-	return InputScript::Load(*config.InputScript);
-}
-
 std::optional<FrameCapture> MakeCapture(const Config &config) {
 	if (!config.CaptureDirectory) {
 		return std::nullopt;
@@ -58,6 +52,15 @@ snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomW
 	FastElevators::Register(registry);
 	FastSave::Register(registry);
 	return registry;
+}
+
+bool IsKey(const SDL_Event &event, SDL_Keycode key) {
+	return event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat && event.key.key == key;
+}
+
+// F2 or the right stick
+bool IsOptionsButton(const SDL_Event &event) {
+	return IsKey(event, SDLK_F2) || (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && event.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK);
 }
 
 // off unless the command line asks: no longer a player's option
@@ -124,23 +127,31 @@ std::filesystem::path SaveDirectory(const Config &config) {
 }
 
 // the command line's view for this run where it gives one, else the player's; --faithful keeps the
-// console's width and HUD
+// console's
 ViewChoice StartingView(const Config &config, const PlayerSettings &settings) {
-	ViewChoice view = settings.Chosen().View;
 	if (config.Faithful) {
-		view.Width = kNativeColumns;
-		view.Height = kPlayfieldLines;
-		view.Hud = HudPlacement::Strip;
+		return ViewChoice{};
 	}
-	view.Width = config.ViewWidth.value_or(view.Width);
-	view.Height = config.ViewHeight.value_or(view.Height);
+	ViewChoice view = settings.Chosen().View;
+	view.Zoom = config.Zoom.value_or(view.Zoom);
+	view.Shape = config.Shape.value_or(view.Shape);
 	view.Hud = config.Hud.value_or(view.Hud);
-	view.Fit = config.Fit.value_or(view.Fit);
 	return view;
 }
 
 WideRoomPlan PlanFor(bool wideRooms, const RomImage &rom, const RoomCatalog &rooms) {
 	return wideRooms ? WideRooms::Widen(rom.Bytes(), rooms) : WideRoomPlan{};
+}
+
+// the cartridge shows none, and widened rooms do not lie as their doors say
+std::unique_ptr<NextRooms> MakeNextRooms(const Config &config, const RomImage &rom, const RoomCatalog &rooms, const RoomMatte &matte,
+										 const RoomReach &reach) {
+	if (config.Faithful || WideRoomsOn(config)) {
+		return nullptr;
+	}
+	return std::make_unique<NextRooms>(rom.Bytes(), rooms, matte, reach,
+									   config.WarpScan ? NextRooms::Known::All : NextRooms::Known::Explored,
+									   config.CaptureDirectory ? NextRooms::Timing::Waiting : NextRooms::Timing::Beside);
 }
 
 snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8_t> program) {
@@ -151,37 +162,47 @@ snesport::Machine &Loaded(snesport::Machine &machine, std::span<const std::uint8
 
 Session::Session(const Config &config, const RomImage &rom)
 	: _config(config), _settings(SaveDirectory(config)), _rom(rom), _rooms(RoomCatalog::FromRom(rom.Bytes())),
-	  _wideRoomPlans(PlanFor(WideRoomsOn(config), rom, _rooms)), _wideRoomMap(_wideRoomPlans), _wideRoomBounds(_wideRoomPlans),
-	  _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans), _marginEnemies(_matte, _reach),
+	  _mapDoors(rom.Bytes(), _rooms), _mapMarks(_mapDoors), _wideRoomPlans(PlanFor(WideRoomsOn(config), rom, _rooms)),
+	  _wideRoomMap(_wideRoomPlans), _wideRoomBounds(_wideRoomPlans), _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans),
+	  _marginEnemies(_matte, _reach),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
 							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems)),
-	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach), _place(_wideRoomBounds),
-	  _view(StartingView(config, _settings)), _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
+	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach),
+	  _nextRooms(MakeNextRooms(config, rom, _rooms, _matte, _reach)), _place(_wideRoomBounds),
+	  _view(ShapeFor(StartingView(config, _settings), kNewWindowAspect)),
+	  _video(config.Hidden, config.WindowSize, _view, _settings.Chosen().Fullscreen),
 	  _audio(config.Hidden ? nullptr : std::make_unique<AudioOutput>()), _menu(_rooms),
-	  _options(OptionsMenu::Shown(_settings.Chosen(), _view)), _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate),
-	  _save(SaveDirectory(config)), _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())),
-	  _script(LoadScript(config)), _capture(MakeCapture(config)), _scan(MakeScan(config, _rooms, _roomWarp)) {
+	  _options(rom.Bytes(), OptionsMenu::Shown(_settings.Chosen(), StartingView(config, _settings))),
+	  _pacer(Loaded(_machine, rom.Bytes()).IsPal(), AudioOutput::kSampleRate), _save(SaveDirectory(config)),
+	  _reports(SaveDirectory(config)), _autosave(MakeAutosave(config, SaveDirectory(config), rom.Bytes())), _capture(MakeCapture(config)),
+	  _scan(MakeScan(config, _rooms, _roomWarp)) {
 	ApplyGeometry(_view);
 	_video.SetHudStyle(_settings.Chosen().Hud);
 	if (!config.Faithful) {
 		_controls.SetLayout(_settings.Chosen().Layout, _settings.Chosen().AlwaysDash);
 	}
 	_save.Restore(_machine);
-	if (_script && _script->UsesPad()) {
-		_scriptedPad = std::make_unique<ScriptedPad>();
-	}
 	if (std::optional<std::uint16_t> room = _autosave ? _autosave->Load(_machine, WideRoomsOn(config)) : std::nullopt) {
-		_prompt.emplace(RoomName(*room));
+		if (config.Resume) {
+			ResumeAutosave();
+		} else {
+			_prompt.emplace(RoomName(*room));
+		}
 	}
 }
 
 void Session::Run() {
 	while (FramesRemain()) {
-		PushScriptEvents();
 		if (!PollEvents()) {
 			break;
 		}
-		if (!Paused()) {
+		FollowWindow();
+		if (_config.OptionsAt == _frameIndex) {
+			_options.Toggle(_machine);
+		}
+		if (_options.StopsGame()) {
+			TakeButtons();
+		} else if (!Paused()) {
 			bool fastForward = _input.FastForward();
 			int steps = fastForward ? kFastForwardRatio : 1;
 			for (int step = 0; step < steps; step++) {
@@ -190,7 +211,7 @@ void Session::Run() {
 		}
 		bool scanCapture = _scan && _scan->Advance(_machine, _frameIndex);
 		Present(scanCapture || (_config.CaptureFrames.contains(_frameIndex)));
-		if (scanCapture && _capture) {
+		if (scanCapture && _capture && guest::InMainGameplay(_machine)) {
 			RoomPicture room(_machine, _matte);
 			_capture->WriteRoom(_frameIndex, room.Pixels(), room.Width());
 			lucent::info("scan", "{}", BackgroundScan(_machine, _matte, _margins.Backdrop()).Report());
@@ -211,20 +232,6 @@ void Session::Run() {
 	lucent::info("session", "stopped after {} frames", _frameIndex);
 }
 
-void Session::PushScriptEvents() const {
-	if (!_script) {
-		return;
-	}
-	if (_scriptedPad) {
-		_scriptedPad->Apply(_script->PadAt(_frameIndex));
-	}
-	for (SDL_Event event : _script->EventsAt(_frameIndex)) {
-		if (!SDL_PushEvent(&event)) {
-			throw std::runtime_error(std::string("cannot queue a scripted event: ") + SDL_GetError());
-		}
-	}
-}
-
 bool Session::PollEvents() {
 	SDL_Event event;
 	while (SDL_PollEvent(&event)) {
@@ -238,7 +245,7 @@ bool Session::PollEvents() {
 			continue;
 		}
 		if (OptionsMenu::IsFullscreenChord(event)) {
-			_options.ToggleFullscreen();
+			_options.Menu().ToggleFullscreen();
 			ApplyOptions();
 			continue;
 		}
@@ -250,7 +257,7 @@ bool Session::PollEvents() {
 			HandlePrompt(event);
 			continue;
 		}
-		if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_B && !event.key.repeat && !_menu.IsOpen() && !_options.IsOpen()) {
+		if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_B && !event.key.repeat && !_menu.IsOpen()) {
 			_reportRequested = true;
 			continue;
 		}
@@ -263,13 +270,15 @@ bool Session::PollEvents() {
 }
 
 void Session::HandleMenu(const SDL_Event &event) {
-	bool wasOpen = _menu.IsOpen() || _options.IsOpen();
-	if (!_menu.IsOpen()) {
-		if (_options.Handle(event)) {
-			ApplyOptions();
-		}
+	bool wasOpen = _menu.IsOpen();
+	if (!wasOpen && IsOptionsButton(event)) {
+		_options.Toggle(_machine);
+		return;
 	}
-	if (_options.IsOpen()) {
+	if (_options.HoldsButtons()) {
+		if (IsKey(event, SDLK_ESCAPE)) {
+			_options.Close(_machine);
+		}
 		return;
 	}
 	std::optional<DebugMenu::Pick> pick = _menu.Handle(event, guest::InMainGameplay(_machine));
@@ -279,21 +288,24 @@ void Session::HandleMenu(const SDL_Event &event) {
 	if (pick && std::holds_alternative<DebugMenu::EquipEverything>(*pick)) {
 		_debugEquipment.Request();
 	}
-	if (wasOpen && !_menu.IsOpen() && !_options.IsOpen()) {
+	if (wasOpen && !_menu.IsOpen()) {
 		_input.SuppressHeld();
 	}
 }
 
-void Session::ApplyGeometry(const ViewChoice &view) {
+void Session::ApplyGeometry(const ViewShape &view) {
 	_geometry = GeometryFor(view);
 	_machine.SetMargins(_geometry.Margin, [this](const snesport::MarginPixel &pixel) {
 		return _margins.Tile(pixel);
 	});
 	_frame.assign(_geometry.Bytes(), 0);
-	_coreFrame.resize(static_cast<std::size_t>(_geometry.Width()) * snesport::kFrameHeight * 4);
 }
 
-void Session::ApplyView(ViewChoice view) {
+void Session::FollowWindow() {
+	ViewShape view = ShapeFor(_options.Menu().Chosen().View, _video.WindowAspect());
+	if (view == _view) {
+		return;
+	}
 	_view = view;
 	if (GeometryFor(view) != _geometry) {
 		ApplyGeometry(view);
@@ -303,8 +315,8 @@ void Session::ApplyView(ViewChoice view) {
 
 void Session::ApplyOptions() {
 	// what the menu shows is saved, a command-line view for this run included
-	const PlayerSettings::Choices &choices = _options.Chosen();
-	ApplyView(choices.View);
+	const PlayerSettings::Choices &choices = _options.Menu().Chosen();
+	FollowWindow();
 	_controls.SetLayout(choices.Layout, choices.AlwaysDash);
 	_video.SetHudStyle(choices.Hud);
 	_video.SetFullscreen(choices.Fullscreen);
@@ -316,17 +328,21 @@ void Session::HandlePrompt(const SDL_Event &event) {
 	if (!choice) {
 		return;
 	}
-	if (!_autosave) {
-		throw std::logic_error("the continue prompt is open without an autosave");
-	}
 	if (*choice == ContinuePrompt::Choice::Continue) {
-		// the snapshot's room keeps the wide rooms it loaded with; this run's take force at the next room
-		_wideRoomPlans.Force(PlanFor(_autosave->Resume(_machine), _rom, _rooms));
-		_wideRoomPlans.Queue(PlanFor(WideRoomsOn(_config), _rom, _rooms));
-		// the battery file stays authoritative: a station save after the snapshot is kept
-		_save.Restore(_machine);
+		ResumeAutosave();
 	}
 	_prompt.reset();
+}
+
+void Session::ResumeAutosave() {
+	if (!_autosave) {
+		throw std::logic_error("resuming without an autosave");
+	}
+	// the snapshot's room keeps the wide rooms it loaded with; this run's take force at the next room
+	_wideRoomPlans.Force(PlanFor(_autosave->Resume(_machine), _rom, _rooms));
+	_wideRoomPlans.Queue(PlanFor(WideRoomsOn(_config), _rom, _rooms));
+	// the battery file stays authoritative: a station save after the snapshot is kept
+	_save.Restore(_machine);
 }
 
 void Session::HandleReportForm(const SDL_Event &event) {
@@ -359,8 +375,7 @@ void Session::TakeReport() {
 }
 
 BugReport::Run Session::ReportRun() const {
-	PlayerSettings::Choices choices = _options.Chosen();
-	choices.View = _view;
+	const PlayerSettings::Choices &choices = _options.Menu().Chosen();
 	std::vector<std::string> flags;
 	for (auto [on, flag] : {std::pair{_config.FastDoors, "--fast-doors"}, std::pair{_config.FastElevators, "--fast-elevators"},
 							std::pair{_config.FastSave, "--fast-save"}}) {
@@ -379,18 +394,38 @@ BugReport::Run Session::ReportRun() const {
 }
 
 bool Session::Paused() const {
-	return _menu.IsOpen() || _options.IsOpen() || _prompt || _reportForm.IsOpen() || _reportRequested;
+	return _menu.IsOpen() || _options.StopsGame() || _prompt || _reportForm.IsOpen() || _reportRequested;
 }
 
 bool Session::FramesRemain() const {
 	return _config.FrameLimit == 0 || _frameIndex < _config.FrameLimit;
 }
 
-void Session::StepFrame(bool audible) {
-	std::uint16_t pad = _controls.IsModern() ? _controls.Buttons(_input.Pad(), _machine) : _input.ClassicPad();
+std::uint16_t Session::TakeButtons() {
+	bool held = _options.HoldsButtons();
+	std::uint16_t pad = 0;
+	if (!_controls.IsModern()) {
+		pad = _input.ClassicPad();
+	} else {
+		pad = held ? ModernControls::MenuButtons(_input.Pad()) : _controls.Buttons(_input.Pad(), _machine);
+	}
+	std::uint16_t buttons = _input.Buttons(pad);
+	if (_config.Faithful) {
+		return buttons;
+	}
+	OptionsScreen::Taken taken = _options.Take(_machine, buttons);
+	if (taken.Changed) {
+		ApplyOptions();
+	}
+	if (held && !_options.HoldsButtons()) {
+		_input.SuppressHeld();
+	}
 	// the layout's hold is no player button, so the menus' held-button suppression leaves it alone
-	ApplyButtons(static_cast<std::uint16_t>(unsigned{_input.Buttons(pad)} | _controls.Hold(_machine) |
-											(_script ? _script->ButtonsAt(_frameIndex) : 0U)));
+	return static_cast<std::uint16_t>(unsigned{taken.Buttons} | _controls.Hold(_machine));
+}
+
+void Session::StepFrame(bool audible) {
+	ApplyButtons(TakeButtons());
 	_fastItems.SetConfirm(_input.Confirm());
 	ViewPlace::Place place = _place.Next(_machine, _geometry);
 	_machine.SetMarginShift(place.Shift);
@@ -399,6 +434,13 @@ void Session::StepFrame(bool audible) {
 	_marginEnemies.Follow(_machine);
 	_margins.Follow();
 	_machine.RunFrame();
+	if (_nextRooms) {
+		_nextRooms->Follow(_machine, _margins, _geometry);
+	}
+	_mapMarks.Follow(_machine);
+	if (_options.Follow(_machine)) {
+		_input.SuppressHeld();
+	}
 	_save.Persist(_machine);
 	if (_autosave) {
 		_autosave->AfterFrame(_machine, _wideRoomPlans.InForce().On);
@@ -411,58 +453,43 @@ void Session::StepFrame(bool audible) {
 	}
 }
 
-void Session::ComposeFrame(bool hudSplit) {
-	if (_geometry.Extra == 0) {
-		_machine.CopyWideFrame(_frame);
-		return;
-	}
-	_machine.CopyWideFrame(_coreFrame);
-	auto rowBytes = static_cast<std::size_t>(_geometry.Width()) * 4;
-	auto rowAt = [&](int row) {
-		return _frame.begin() + static_cast<std::ptrdiff_t>(static_cast<std::size_t>(row) * rowBytes);
-	};
-	std::fill(_frame.begin(), rowAt(_geometry.TopRows()), 0);
-	std::ranges::copy(_coreFrame, rowAt(_geometry.TopRows()));
-	std::fill(rowAt(_geometry.TopRows() + snesport::kFrameHeight), _frame.end(), 0);
-	// the extra lines only stand for the room under the HUD split; other screens show the core's lines
-	if (!hudSplit) {
-		return;
-	}
-	int above = _machine.ExtraLinesAbove();
-	int below = _machine.ExtraLinesBelow();
-	_extraLines.resize(static_cast<std::size_t>(above + below) * 2 * rowBytes);
-	_machine.CopyExtraLines(_extraLines);
-	auto lineBytes = static_cast<std::ptrdiff_t>(2 * rowBytes);
-	int firstAbove = _machine.ExtraLinesAnchor() - above;
-	for (int index = 0; index < above + below; index++) {
-		int line = index < above ? firstAbove + index : kVisibleLines + (index - above);
-		auto from = _extraLines.begin() + (index * lineBytes);
-		std::copy(from, from + lineBytes, rowAt(_geometry.RowOf(line)));
-	}
-}
-
 void Session::Present(bool capture) {
-	bool split = guest::DrawsHudSplit(_machine);
-	ComposeFrame(split);
-	PictureLines shown = LinesShown(_view, split, _machine.ExtraLinesAbove());
+	// a whole screen of options has no HUD
+	bool split = guest::DrawsHudSplit(_machine) && !_options.IsWhole();
+	_picture.Compose(_machine, _geometry, split, _frame);
+	// a menu shows the console's whole screen, the pause screen's pages without the HUD above them
+	bool menu = !_config.Faithful && (_options.IsWhole() || guest::InMenus(_machine) || PauseScreen::IsDrawn(_machine));
+	PictureLines shown = LinesShown(_view, split && !menu, _machine.ExtraLinesAbove());
+	if (menu && split) {
+		shown = {.First = guest::kHudLines, .Count = kPlayfieldLines};
+	}
 	_margins.Cover(_frame, _geometry, shown);
+	if (_nextRooms) {
+		_nextRooms->Lay(_frame, _machine, _margins, _geometry, shown);
+	}
+	bool overlaid = split && !menu && _view.Hud == HudPlacement::Overlay;
+	if (!_config.Faithful) {
+		_mapMarks.MarkFrame(_frame, _machine, _geometry, split && !overlaid && !menu);
+		_options.Draw(_frame, _machine, _geometry);
+	}
 	std::vector<std::string> overlay;
 	if (_reportForm.IsOpen()) {
 		overlay = _reportForm.Lines();
 	} else if (_prompt) {
 		overlay = _prompt->Lines();
-	} else if (_options.IsOpen()) {
-		overlay = _options.Lines();
 	} else if (_menu.IsOpen()) {
 		overlay = _menu.Lines(guest::InMainGameplay(_machine));
 	}
 	std::optional<HudLayout> hud;
-	if (split && _view.Hud == HudPlacement::Overlay) {
+	if (overlaid) {
 		hud = HudLayout::Read(_machine);
 		hud->Buttons = _controls.ItemButtons();
+		if (!_config.Faithful) {
+			_mapMarks.MarkOverlay(*hud);
+		}
 	}
-	int stripShift = split && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0;
-	_video.Draw(_frame, shown, stripShift, hud, overlay);
+	int stripShift = split && !menu && _view.Hud == HudPlacement::Strip ? _machine.MarginShift() : 0;
+	_video.Draw(_frame, shown, menu ? VideoOutput::Framing::Menu : VideoOutput::Framing::View, stripShift, hud, overlay);
 	if (_reportRequested) {
 		TakeReport();
 	}

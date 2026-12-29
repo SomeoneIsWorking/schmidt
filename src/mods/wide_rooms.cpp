@@ -1,6 +1,7 @@
 #include "mods/wide_rooms.h"
 
 #include "game/guest_ram.h"
+#include "game/room_states.h"
 #include "mods/wide_room_code.h"
 #include "mods/wide_room_design.h"
 #include "mods/wide_room_layout.h"
@@ -37,54 +38,15 @@ inline constexpr std::uint16_t kStateLevelData = 0;
 inline constexpr std::uint16_t kStateEnemies = 8;
 inline constexpr std::uint16_t kStateScrolls = 14;
 inline constexpr std::uint16_t kStateMainCode = 18;
-inline constexpr std::uint16_t kStatePlms = 20;
 inline constexpr std::uint16_t kStateSetupCode = 24;
 // door entry: room, flags, direction, cap x, cap y, screen x, screen y, distance, setup code
 inline constexpr std::uint16_t kDoorSetupCode = 10;
-// a room PLM entry: PLM, x block, y block, argument; an enemy entry: enemy, x, y, then its parameters
-inline constexpr std::uint16_t kPlmEntrySize = 6;
+// an enemy entry: enemy, x, y, then its parameters
 inline constexpr std::uint16_t kEnemyEntrySize = 16;
 inline constexpr std::uint16_t kEnemyListEnd = 0xFFFF;
 
 using guest::kScreenBlocks;
 inline constexpr std::size_t kBlocksPerScreen = std::size_t{kScreenBlocks} * kScreenBlocks;
-
-std::vector<std::uint16_t> StatesOf(const LoRom &rom, std::uint16_t header) {
-	std::vector<std::uint16_t> states;
-	std::uint16_t at = header + 11;
-	while (true) {
-		std::uint16_t condition = rom.Word(guest::kRoomBank, at);
-		switch (condition) {
-		case AddressOf(guest::label::Use_StatePointer_inX):
-			states.push_back(at + 2);
-			return states;
-		case AddressOf(guest::label::RoomStateCheck_MainAreaBossIsDead):
-		case AddressOf(guest::label::RoomStateCheck_MorphballAndMissiles):
-		case AddressOf(guest::label::RoomStateCheck_PowerBombs):
-			states.push_back(rom.Word(guest::kRoomBank, at + 2));
-			at += 4;
-			break;
-		case AddressOf(guest::label::RoomStateCheck_EventHasBeenSet):
-		case AddressOf(guest::label::RoomStateCheck_BossIsDead):
-			states.push_back(rom.Word(guest::kRoomBank, at + 3));
-			at += 5;
-			break;
-		default:
-			throw std::runtime_error(std::format("room ${:04X} has an unknown state condition ${:04X}", header, condition));
-		}
-	}
-}
-
-std::vector<std::uint16_t> PlmEntries(const LoRom &rom, std::uint16_t list) {
-	std::vector<std::uint16_t> entries;
-	if (list == 0) {
-		return entries;
-	}
-	for (std::uint16_t at = list; rom.Word(guest::kRoomBank, at) != 0; at += kPlmEntrySize) {
-		entries.push_back(at);
-	}
-	return entries;
-}
 
 std::vector<std::uint16_t> EnemyEntries(const LoRom &rom, std::uint16_t list) {
 	std::vector<std::uint16_t> entries;

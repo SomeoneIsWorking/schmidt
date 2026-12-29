@@ -1,7 +1,7 @@
 ---
 id: 0020
 title: Show the room behind a door beside it
-status: in-progress
+status: done
 created: 2026-12-29
 ---
 
@@ -15,6 +15,9 @@ with a darker overlay like fog of war".
 
 The user on the sketch with the next room framed, the same day: "This is what I meant yes but it's not right", then "Oh this is just a
 sketch, ok, build it for real please". Seen in it: no background, the next room cut off above and below, this room's rock around it.
+
+On the real pictures (Crateria Save Room, Forgotten Highway Kago Room and Elbow, Homing Geemer Room), 2026-12-30: five flames, the
+four rooms circled. The look stays.
 
 ## Design
 
@@ -54,4 +57,6 @@ sketch, ok, build it for real please". Seen in it: no background, the next room 
    Listed 2026-12-29 from the ROM: 554 of 591 doors fit, the door block rows alike on both sides. 23 have no door back where they
    lead (sand falls, one-way doors, Bowling Alley's and Double Chamber's odd screens), 14 lead to no room (elevators). A sketch of
    Crateria Map Room and 230 Missile Room with their neighbours was sent to the user the same day; their word is awaited.
-2. The rest of the doors.
+2. The rest of the doors. Built 2026-12-30, and the user's word on it: "🔥🔥🔥🔥🔥". The picture comes from a second, hidden
+   machine that goes through the door, not from unpacked ROM data as planned above; `docs/widescreen.md` has how it works. All 261
+   rooms scanned and looked at.

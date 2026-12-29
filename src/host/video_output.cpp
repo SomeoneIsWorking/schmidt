@@ -5,7 +5,6 @@
 #include <snesport/machine.h>
 
 #include <algorithm>
-#include <cmath>
 #include <stdexcept>
 #include <string>
 
@@ -20,6 +19,7 @@ inline constexpr float kTextScale = 2.0F;
 inline constexpr float kTextMargin = 8.0F;
 inline constexpr float kLineGap = 1.0F;
 inline constexpr Uint8 kOverlayShade = 210;
+inline constexpr float kSameShape = 1.01F;
 inline constexpr int kCoreColumnsPerColumn = 2;
 inline constexpr int kBytesPerPixel = 4;
 
@@ -48,7 +48,7 @@ FitScales ScalesFor(SDL_FPoint picture, SDL_Point window) {
 }
 } // namespace
 
-VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view, bool fullscreen) : _hidden(hidden) {
+VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewShape view, bool fullscreen) : _hidden(hidden) {
 	auto [width, height] = windowSize.value_or(std::pair{LogicalWidth(MarginFor(view.Width)), LogicalHeight(ShapedLines(view))});
 	SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
 	if (hidden) {
@@ -64,7 +64,7 @@ VideoOutput::VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowS
 	SetView(view);
 }
 
-void VideoOutput::SetView(ViewChoice view) {
+void VideoOutput::SetView(ViewShape view) {
 	FrameGeometry geometry = GeometryFor(view);
 	int margin = geometry.Margin;
 	if (_texture == nullptr || geometry.Width() != _geometry.Width() || geometry.Height() != _geometry.Height()) {
@@ -82,7 +82,13 @@ void VideoOutput::SetView(ViewChoice view) {
 	_margin = margin;
 	_geometry = geometry;
 	_shaped = ShapedLines(view);
-	_fit = view.Fit;
+}
+
+double VideoOutput::WindowAspect() const {
+	int width = 0;
+	int height = 0;
+	SDL_GetWindowSizeInPixels(_window, &width, &height);
+	return height > 0 ? static_cast<double>(width) / height : kNewWindowAspect;
 }
 
 void VideoOutput::SetFullscreen(bool fullscreen) {
@@ -97,8 +103,8 @@ VideoOutput::~VideoOutput() {
 	SDL_DestroyWindow(_window);
 }
 
-void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, int stripShift, const std::optional<HudLayout> &hud,
-					   std::span<const std::string> overlay) {
+void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, Framing framing, int stripShift,
+					   const std::optional<HudLayout> &hud, std::span<const std::string> overlay) {
 	if (!SDL_UpdateTexture(_texture, nullptr, xrgb.data(), _frameWidth * kBytesPerPixel)) {
 		ThrowSdl("cannot upload the frame");
 	}
@@ -108,13 +114,14 @@ void VideoOutput::Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, i
 					 static_cast<float>(kRowsPerLine * shown.Count)};
 	SDL_Point window{};
 	SDL_GetCurrentRenderOutputSize(_renderer, &window.x, &window.y);
-	// the shaped picture from fit to fill, geometrically; other lines, such as a whole menu screen,
-	// never past fitting whole
+	// a picture shaped for the window leaves a border of less than a pixel of the game, which is cut instead
 	auto width = static_cast<float>(LogicalWidth(_margin));
 	FitScales shaped = ScalesFor(SDL_FPoint{.x = width, .y = static_cast<float>(LogicalHeight(_shaped))}, window);
-	float scale = shaped.Fit * std::pow(shaped.Fill / shaped.Fit, static_cast<float>(_fit) / static_cast<float>(kFitSteps.back()));
+	float scale = shaped.Fill / shaped.Fit < kSameShape ? shaped.Fill : shaped.Fit;
 	auto height = static_cast<float>(LogicalHeight(shown));
-	if (shown.Count != _shaped.Count) {
+	if (framing == Framing::Menu) {
+		scale = ScalesFor(SDL_FPoint{.x = kNativeLogicalWidth, .y = height}, window).Fit;
+	} else if (shown.Count != _shaped.Count) {
 		scale = std::min(scale, ScalesFor(SDL_FPoint{.x = width, .y = height}, window).Fit);
 	}
 	SDL_FRect target{(static_cast<float>(window.x) - (width * scale)) / 2.0F, (static_cast<float>(window.y) - (height * scale)) / 2.0F,

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -15,10 +16,12 @@
 
 namespace schmidt {
 namespace {
-inline constexpr std::string_view kViewWidthKey = "view_width";
-inline constexpr std::string_view kViewHeightKey = "view_height";
+inline constexpr std::string_view kZoomKey = "zoom";
+inline constexpr std::string_view kAspectKey = "aspect";
+// what stood in their place until 2026-12-30: columns and lines of the room
+inline constexpr std::string_view kOldWidthKey = "view_width";
+inline constexpr std::string_view kOldHeightKey = "view_height";
 inline constexpr std::string_view kHudKey = "hud";
-inline constexpr std::string_view kFitKey = "fit";
 inline constexpr std::string_view kControlsKey = "controls";
 inline constexpr std::string_view kAlwaysDashKey = "always_dash";
 inline constexpr std::string_view kHudSizeKey = "hud_size";
@@ -55,6 +58,23 @@ std::optional<bool> ReadFlag(const lucent::json::Value &settings, std::string_vi
 	return *value->boolean();
 }
 
+// the view of a file from before zoom and aspect: a widened one fills the screen now, a taller one takes
+// the zoom that shows as many lines
+void ReadOldView(const lucent::json::Value &settings, ViewChoice &view) {
+	auto number = [&settings](std::string_view key) {
+		const lucent::json::Value *value = settings.find(key);
+		return value != nullptr ? value->integer() : std::nullopt;
+	};
+	if (number(kOldWidthKey).value_or(kNativeColumns) > kNativeColumns) {
+		view.Shape = Aspect::Screen;
+	}
+	if (std::optional<std::int64_t> lines = number(kOldHeightKey)) {
+		view.Zoom = *std::ranges::min_element(kZooms, {}, [&lines](int zoom) {
+			return std::abs(LinesAt(zoom) - *lines);
+		});
+	}
+}
+
 PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 	PlayerSettings::Choices choices;
 	std::ifstream file(path, std::ios::binary);
@@ -67,8 +87,15 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 	if (!settings || settings->object() == nullptr) {
 		throw std::runtime_error(path.string() + " is not a JSON object: " + error);
 	}
-	choices.View.Width = ReadStep(*settings, kViewWidthKey, kViewWidths, path).value_or(choices.View.Width);
-	choices.View.Height = ReadStep(*settings, kViewHeightKey, kViewHeights, path).value_or(choices.View.Height);
+	ReadOldView(*settings, choices.View);
+	choices.View.Zoom = ReadStep(*settings, kZoomKey, kZooms, path).value_or(choices.View.Zoom);
+	if (const lucent::json::Value *aspect = settings->find(kAspectKey)) {
+		std::optional<Aspect> shape = aspect->string() != nullptr ? AspectNamed(*aspect->string()) : std::nullopt;
+		if (!shape) {
+			throw std::runtime_error(path.string() + ": aspect must be screen, 4:3, 16:9 or 21:9");
+		}
+		choices.View.Shape = *shape;
+	}
 	if (const lucent::json::Value *hud = settings->find(kHudKey)) {
 		std::optional<HudPlacement> placement = hud->string() != nullptr ? HudPlacementNamed(*hud->string()) : std::nullopt;
 		if (!placement) {
@@ -76,7 +103,6 @@ PlayerSettings::Choices ReadChoices(const std::filesystem::path &path) {
 		}
 		choices.View.Hud = *placement;
 	}
-	choices.View.Fit = ReadStep(*settings, kFitKey, kFitSteps, path).value_or(choices.View.Fit);
 	if (const lucent::json::Value *controls = settings->find(kControlsKey)) {
 		std::optional<PadLayout> layout = controls->string() != nullptr ? LayoutNamed(*controls->string()) : std::nullopt;
 		if (!layout) {
@@ -100,10 +126,9 @@ void PlayerSettings::Save(const Choices &choices) {
 		return std::string(value ? "true" : "false");
 	};
 	std::string text = "{";
-	text += lucent::text::json_quote(kViewWidthKey) + ": " + std::to_string(choices.View.Width) + ", ";
-	text += lucent::text::json_quote(kViewHeightKey) + ": " + std::to_string(choices.View.Height) + ", ";
+	text += lucent::text::json_quote(kZoomKey) + ": " + std::to_string(choices.View.Zoom) + ", ";
+	text += lucent::text::json_quote(kAspectKey) + ": " + lucent::text::json_quote(AspectName(choices.View.Shape)) + ", ";
 	text += lucent::text::json_quote(kHudKey) + ": " + lucent::text::json_quote(HudPlacementName(choices.View.Hud)) + ", ";
-	text += lucent::text::json_quote(kFitKey) + ": " + std::to_string(choices.View.Fit) + ", ";
 	text += lucent::text::json_quote(kControlsKey) + ": " + lucent::text::json_quote(LayoutName(choices.Layout)) + ", ";
 	text += lucent::text::json_quote(kAlwaysDashKey) + ": " + flag(choices.AlwaysDash) + ", ";
 	text += lucent::text::json_quote(kHudSizeKey) + ": " + std::to_string(choices.Hud.Size) + ", ";

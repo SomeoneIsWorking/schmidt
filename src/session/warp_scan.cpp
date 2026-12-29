@@ -1,6 +1,7 @@
 #include "session/warp_scan.h"
 
 #include "game/guest_ram.h"
+#include "mods/pause_screen.h"
 
 #include <lucent/log.h>
 
@@ -26,7 +27,7 @@ WarpScan::WarpScan(const RoomCatalog &rooms, RoomWarp &warp, std::size_t first, 
 bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 	if (!_inFlight) {
 		if (_next >= _visits.size()) {
-			return false;
+			return AdvanceMap(machine, frame);
 		}
 		if (!guest::InMainGameplay(machine)) {
 			if (_next == 0 && machine.PeekWord(guest::label::GameState) == guest::kStateTitle) {
@@ -63,6 +64,24 @@ bool WarpScan::Advance(snesport::Machine &machine, std::uint64_t frame) {
 	_inFlight = false;
 	_next++;
 	return true;
+}
+
+bool WarpScan::AdvanceMap(snesport::Machine &machine, std::uint64_t frame) {
+	if (!_pausedAt) {
+		if (machine.Peek(guest::label::AreaIndex) == guest::kAreaCeres || frame > _judgedAt + kArrivalLimit) {
+			// Ceres has no map, and a room that killed her brings none
+			_mapSeen = true;
+		} else if (guest::InMainGameplay(machine)) {
+			PauseScreen::Open(machine);
+			_pausedAt = frame;
+		}
+		return false;
+	}
+	_mapSeen = frame >= *_pausedAt + kMapFrames;
+	if (_mapSeen) {
+		lucent::info("scan", "map captured at frame {}", frame);
+	}
+	return _mapSeen;
 }
 
 // as the intro ends (CinematicFunction_FlyToCeres_StartGameAtCeres, `$8B:C100`), without its save

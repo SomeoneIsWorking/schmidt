@@ -26,17 +26,19 @@ struct Config final {
 	bool WarpScanEveryDoor = false;
 	// 0 runs until the window closes
 	std::uint64_t FrameLimit = 0;
-	std::optional<std::filesystem::path> InputScript;
+	// the autosave is resumed at boot without asking
+	bool Resume = false;
+	// the frame the options open at, as F2 opens them, for a picture of them
+	std::optional<std::uint64_t> OptionsAt;
 	std::optional<std::filesystem::path> CaptureDirectory;
 	// where the battery save lives; the per-user data directory when unset
 	std::optional<std::filesystem::path> SaveDirectory;
 	std::set<std::uint64_t> CaptureFrames;
-	// the view asked for on the command line or in SCHMIDT_VIEW_WIDTH, SCHMIDT_HUD and SCHMIDT_FIT; the
+	// the view asked for on the command line or in SCHMIDT_ZOOM, SCHMIDT_ASPECT and SCHMIDT_HUD; the
 	// player's saved choices apply where unset
-	std::optional<int> ViewWidth;
-	std::optional<int> ViewHeight;
+	std::optional<int> Zoom;
+	std::optional<Aspect> Shape;
 	std::optional<HudPlacement> Hud;
-	std::optional<int> Fit;
 	// the window's size in pixels for tools; a new window takes the picture's shape when unset
 	std::optional<std::pair<int, int>> WindowSize;
 	// wide rooms on or off (docs/plans/0014-hand-crafted-wide-rooms.md), off where unset; dropped from

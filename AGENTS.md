@@ -29,29 +29,27 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   `--on-ally` compiles on the second machine and brings the executable back; `capture.py` and
   `warp_scan.py` then run it with `--prebuilt`.
 - Look at frames: `uv run --frozen python tools/capture.py <name> --frames N --every K
-  [--input script.txt] [--faithful]` writes PNGs to `scratch/<name>/`; `--faithful` turns the
+  [--faithful]` writes PNGs to `scratch/<name>/`; `--faithful` turns the
   mods off (`docs/mods.md`). Captures also write `screen_<n>.png`, the window as shown,
   overlays included. Each run saves to `scratch/<name>/save`, emptied first unless
   `--save-dir` is given (`docs/saves.md`). The run is a hidden window on the
-  user's session; input scripts are documented in `src/session/input_script.h`.
+  user's session. No run is given button presses; `--warp-scan` reaches rooms and `--autosave --resume` a saved place.
 - Wide rooms (dropped for players, kept for development): `--wide-rooms on|off`
   (`SCHMIDT_WIDE_ROOMS`), off where unset; check in `docs/mods.md`.
 - Fast doors: `--fast-doors` (`SCHMIDT_FAST_DOORS`); check in `docs/mods.md`.
 - Fast elevators: `--fast-elevators` (`SCHMIDT_FAST_ELEVATORS`); check in `docs/mods.md`.
 - Fast save: `--fast-save` (`SCHMIDT_FAST_SAVE`); check in `docs/mods.md`.
 - Autosave: `--autosave` (`SCHMIDT_AUTOSAVE`); check in `docs/saves.md`.
-- Widescreen and controls: the F2 options menu (view width and height, HUD, fit, HUD size and
-  opacity, controls, always dash), saved in `settings.json`; `--view-width 256|298|348|456`,
-  `--view-height 192|240|288|336`, `--hud strip|overlay`, `--fit 0|25|50|75|100`
-  `--hidden-places black|filled` (`SCHMIDT_VIEW_WIDTH`, `SCHMIDT_VIEW_HEIGHT`, `SCHMIDT_HUD`, `SCHMIDT_FIT`,
-  `SCHMIDT_HIDDEN_PLACES`) override it for a run and `--window WxH` sizes the window; how to check it is in
+- Widescreen and controls: the options menu (F2, or L on the pause map; `--options-at N` opens it for a capture; zoom, aspect ratio,
+  status overlay, controls, full screen), saved in `settings.json`; `--zoom 100|90|80|70|60`,
+  `--aspect screen|4:3|16:9|21:9` and `--hud strip|overlay` (`SCHMIDT_ZOOM`, `SCHMIDT_ASPECT`, `SCHMIDT_HUD`) override it for a run and `--window WxH` sizes the window; how to check it is in
   `docs/widescreen.md`.
 - Bug reports: the player's, filed with B in the game, are folders in `~/.config/schmidt/bug-reports/`
   (the Ally's own `~/.config/schmidt`); how to read and replay one is in `docs/bug-reports.md`.
-- Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K
-  [--input script.txt]` runs the product and Mesen's `snes_oracle` (MesenCE fork, branch
-  `snes-oracle`, checkout `../../shared/mesence-oracle`, GPL, a separate process) on the same
-  script and prints WRAM bytes, pixels and S-DSP voice fields (VOL, pitch, SRCN, ADSR, GAIN,
+- Oracle compare: `uv run --frozen python tools/oracle.py <name> --frames N --every K`
+  runs the product and Mesen's `snes_oracle` (MesenCE fork, branch
+  `snes-oracle`, checkout `../../shared/mesence-oracle`, GPL, a separate process) from
+  power-on and prints WRAM bytes, pixels and S-DSP voice fields (VOL, pitch, SRCN, ADSR, GAIN,
   sounding or silent) that differ per sampled frame. Expected residue: dead stack around
   `$1FD5-$1FF8`, the APU poll-timeout counter `$0641`, and a volume or pitch byte caught mid-slide
   (the two APUs are sampled at slightly different points of the frame).
@@ -59,7 +57,7 @@ docs/plans/0001-widescreen.md. Module map: docs/codemap.md.
   vanilla block is used as per tileset (ground, fill, walls, slopes); design wide rooms from it.
 - Warp scan: `uv run --frozen python tools/warp_scan.py [name]` warps to all 261 rooms hidden
   (about 20 minutes), prints the defect report and writes contact sheets to
-  `scratch/<name>/sheets/` and each room drawn whole as `room_<n>.png` (`docs/mods.md`). `--view-width 348` scans widescreen, `--every-door` enters each room through every door into it, and `--native
+  `scratch/<name>/sheets/` and each room drawn whole as `room_<n>.png` (`docs/mods.md`). `--aspect 16:9` scans widescreen, `--zoom 60` zoomed out, `--every-door` enters each room through every door into it, and `--native
   <scan>` checks each frame's centre against an earlier native scan.
 - Lint: `clang-format --dry-run --Werror` and `clang-tidy -p build/agent` on `src/`;
   `../../shared/re-harness/tools/cpp_policy.py --root . --compile-commands build/agent/compile_commands.json --entry-root src/app --exclude build`.

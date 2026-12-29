@@ -4,7 +4,7 @@
 (`lucent/bug_report.h`, format `bug-report/1`); `BugReportForm` (`src/ui/bug_report_form.*`)
 collects the player's words over the game in the overlay text the menus use.
 
-- **Trigger.** Keyboard B, outside the F1 and F2 menus; no gamepad button. The press pauses the
+- **Trigger.** Keyboard B, outside the F1 menu; no gamepad button. The press pauses the
   game; the next present draws the frame without an overlay, `Session::TakeReport` opens a draft
   and captures it, then the form opens over the paused game with text input on.
 - **Form.** A summary (required) and a description; Tab switches field, Enter saves, Escape
@@ -26,10 +26,8 @@ collects the player's words over the game in the overlay text the menus use.
 
 An agent picks reports up by listing the directory, reading each `report.json` (refuse any other
 `format`) and opening the pictures and dumps it names; the replay runs hidden through
-`tools/capture.py --save-dir <copy>` with `SCHMIDT_AUTOSAVE=1` and an input script pressing
-Return at the prompt.
+`tools/capture.py --save-dir <copy>` with `SCHMIDT_AUTOSAVE=1` and `--resume`.
 
-Check: `tools/capture.py` from a new game with a script pressing `key B`, typing with `text`
-lines and `key Tab`, then `key Return` writes one folder under `scratch/<name>/save/bug-reports/`
+Seen before the button scripts were removed (2026-12-30): B, the text and Return write one folder under `scratch/<name>/save/bug-reports/`
 with the files above; its replay resumes in the reported room with Samus where the screenshot
 shows her.

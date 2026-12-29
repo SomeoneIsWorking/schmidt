@@ -21,7 +21,7 @@ namespace schmidt {
 class VideoOutput final {
   public:
 	// windowSize: pixels, else the picture's own shape; a hidden window is never fullscreen
-	VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewChoice view, bool fullscreen);
+	VideoOutput(bool hidden, std::optional<std::pair<int, int>> windowSize, ViewShape view, bool fullscreen);
 	~VideoOutput();
 
 	VideoOutput(const VideoOutput &) = delete;
@@ -37,17 +37,26 @@ class VideoOutput final {
 	using Surface = std::unique_ptr<SDL_Surface, SurfaceDeleter>;
 
 	// a new view: the frame texture and presentation follow it in the window as it is
-	void SetView(ViewChoice view);
+	void SetView(ViewShape view);
+	// the window's width by its height
+	double WindowAspect() const;
 	void SetFullscreen(bool fullscreen);
 	// text input events while a form takes typing
 	void SetTextInput(bool on);
 	void SetHudStyle(HudStyle style) {
 		_hudStyle = style;
 	}
-	// draws the shown lines of the frame, fitted to the shaped ones, over them the game's HUD pieces
+	// how the shown lines meet the window
+	enum class Framing : std::uint8_t {
+		// the view's picture, whole
+		View,
+		// a menu: the console's own columns whole, however wide or tall the view is
+		Menu,
+	};
+	// draws the shown lines of the frame, framed as asked, over them the game's HUD pieces
 	// when given, and over that the overlay's lines of text; Show() presents it. stripShift: the
 	// margin shift of a frame whose HUD strip is shown, drawn back at the centre
-	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, int stripShift, const std::optional<HudLayout> &hud,
+	void Draw(std::span<const std::uint8_t> xrgb, PictureLines shown, Framing framing, int stripShift, const std::optional<HudLayout> &hud,
 			  std::span<const std::string> overlay);
 	// what Draw() rendered, as the player will see it
 	Surface ReadScreen() const;
@@ -64,7 +73,6 @@ class VideoOutput final {
 	int _margin = 0;
 	FrameGeometry _geometry;
 	PictureLines _shaped;
-	int _fit = 0;
 	std::unique_ptr<HudOverlay> _hud;
 	HudStyle _hudStyle;
 };

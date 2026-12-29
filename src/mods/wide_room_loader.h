@@ -45,7 +45,6 @@ class WideRoomLoader final {
 	snesport::NativeOverrideAction OnEnemyX(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnHardcodedPlmX(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnStartTableX(snesport::NativeCall &call, StartTables tables) const;
-	snesport::NativeOverrideAction OnEnemyBg2Transfer(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnScrollList(snesport::NativeCall &call, std::uint32_t done) const;
 	snesport::NativeOverrideAction OnDoorScreen(snesport::NativeCall &call) const;
 	snesport::NativeOverrideAction OnDoorCode(snesport::NativeCall &call) const;

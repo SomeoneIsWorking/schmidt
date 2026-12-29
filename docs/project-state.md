@@ -26,11 +26,15 @@ Super Metroid on SNES at 256x224 (8:7 pixels, shown as 4:3).
 | S013 | Autosave: snapshot at room entry, Continue at boot | verified | S008 | G002 |
 | S014 | HUD overlay views: playfield without the HUD strip, HUD drawn by the host | verified | S002 | G001 |
 | S015 | Modern gamepad layout and always dash (options menu) | verified | S001 | G002 |
+| S016 | The room behind a door shown darker beside it | verified | S002 | G001 |
+| S017 | Doors on the minimap and the pause map, in their colours | verified | S001 | G002 |
+| S018 | Options menu in the game's own look: a pause page in play, a screen of its own elsewhere | partial | S002 | G002 |
 
 ## Current focus
 
-The widescreen picture as the user changed it on 2026-12-29 (plan 0015): it is built, with hidden places filled
-with rock of the room, and awaits their look. Next are the rooms behind doors (plan 0020). The real-time walks of S001, S002, S014 and S015 are with the player.
+The rooms behind doors, the doors on the maps and the options menu in the game's own look (plans 0020, 0021, 0022) are built.
+The menu's controls and sounds are for the user to try. Next are bug reports with a short recording (plan 0019). The real-time
+walks of S001, S002, S014 and S015 are with the player.
 
 ## Capability details
 
@@ -49,9 +53,9 @@ Not yet checked: real-time play past the Ceres elevator, by the player.
 
 ### S002
 
-Partial (`docs/widescreen.md`): the F2 options menu picks the view width (256, 298, 348, 456
-columns), the HUD strip or overlay and fit to fill, applies them at once and keeps them in
-`settings.json` (`--view-width`, `--view-height`, `--hud`, `--fit` override them for a run). The warp scan at 348
+Partial (`docs/widescreen.md`): the options menu picks the zoom (100 to 60 per cent), the aspect ratio (the screen's own, 4:3,
+16:9, 21:9) and the HUD strip or overlay, applies them at once and keeps them in `settings.json` (`--zoom`, `--aspect`, `--hud`
+override them for a run). The warp scan at 348
 and 456 columns visits all 261 rooms: every centre equals the native scan's frame line for line, and the
 contact sheets show the margins continuing each room's terrain and background, black past its
 edges, with no HUD (sheets looked at). Since 2026-12-29 the picture ends sharp, hidden places are filled with rock of the room (plan 0015),
@@ -61,7 +65,8 @@ Room to and from `$C98E`, frames looked at). View height (plan 0017) zooms out u
 HUD: 240, 288 or 336 playfield lines, the extra lines ending where the shown part of the room ends and black where
 Samus cannot reach (First Missile Room, Crocomire's room and Spore Spawn's at 456 by 336 looked
 at; the reach shown hiding the lava under Crocomire's floor with its allowance cut to 2 blocks).
-Not yet: a real-time walk by the player, sprites on the extra lines, the warp scan at a taller view.
+The scan at 336 lines passes all 261 rooms with no defect reported (2026-12-30, every sheet looked at).
+Not yet: a real-time walk by the player, sprites on the extra lines.
 
 ### S006
 
@@ -135,3 +140,18 @@ RT+X fires a missile, RT+Y a super, RT+B the grapple, RT+X in morph ball lays a 
 the x-ray scope, A jumps, B dashes, and releasing RT goes back to the beam, each with the game's
 own selection box; always dash holds dash and puts the grapple on B; the pad runs the title, file
 select and intro; LT fast-forwards. The real-time walk is with the player.
+
+### S016
+
+Verified (plan 0020, `docs/widescreen.md`): the scan of all 261 rooms, every sheet looked at (2026-12-30): neighbours line up with
+the shown room at their doors, and a boss's background no longer garbles the next room (Phantoon's Room, the Basement and Sponge Bath).
+
+### S017
+
+Verified (plan 0021): the overlay HUD's minimap and the pause map show door marks on explored squares only; frames looked at in the
+Wrecked Ship and Maridia scan (2026-12-30). The user's look at the pause map is awaited.
+
+### S018
+
+Partial (plan 0022, `docs/widescreen.md`): both forms are drawn as designed at 1920x1080, frames looked at (2026-12-30). Not yet: the
+cursor, changing values, L and R between the pages, leaving, and the sounds, which are for the user to try.

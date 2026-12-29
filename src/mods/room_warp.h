@@ -5,6 +5,7 @@
 
 #include <snesport/native_overrides.h>
 
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
@@ -15,12 +16,21 @@ class RoomWarp final {
   public:
 	static constexpr std::string_view kScope = "debug-warp";
 
+	enum class Log : std::uint8_t {
+		Warps,
+		Quiet,
+	};
+
+	explicit RoomWarp(Log log = Log::Warps) : _log(log) {
+	}
+
 	void Register(snesport::NativeOverrideRegistry &registry);
 
 	// the warp starts on the next main gameplay frame (game state 8)
 	void Request(const Room &room);
 
   private:
+	Log _log;
 	std::optional<Room> _requested;
 	// the warp's door transition has been started; Samus is placed when it begins, after the
 	// rest of the gameplay frame has run

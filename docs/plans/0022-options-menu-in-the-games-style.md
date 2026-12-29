@@ -36,7 +36,8 @@ such". So ZOOM and ASPECT take the place of WIDTH, HEIGHT and FIT.
   play: a page of the pause screen beside MAP and SAMUS, reached with L and R like those, in the pause screen's own frame,
   white letters on the MAP page's dotted grid with the missile cursor, no orange boxes. F2 opens the one that fits where the game is.
 - It works with the gamepad and the keyboard alike, and fits every view width.
-- Every setting there is keeps its place: view width and height, HUD, fit, HUD size and opacity, controls, always dash, fullscreen.
+- The settings: zoom, aspect ratio, full screen; status overlay, its size and density; modern controls, always dash. A smaller zoom shows
+  more of the room; the aspect ratio may be the screen's own, which leaves no border, so there is no fit to choose.
 - No line in it says "your"; a setting is named by the thing.
 
 ## Phases

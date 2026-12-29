@@ -83,10 +83,10 @@ def main() -> int:
     parser.add_argument("--rooms", help="catalog positions first-last (0-260), all when omitted")
     parser.add_argument("--wide-rooms", action="store_true", help="scan with the wide rooms mod on")
     parser.add_argument("--every-door", action="store_true", help="enter each room through every door into it")
-    parser.add_argument("--view-width", help="scan at a wider view (298, 348, 456)")
+    parser.add_argument("--aspect", help="scan with a wider picture (16:9, 21:9)")
     parser.add_argument("--native", help="scratch/<native> holds a native scan of the same rooms to compare the centre with")
     parser.add_argument("--prebuilt", action="store_true", help="run build/agent as it is")
-    parser.add_argument("--view-height", help="scan at a taller view under the overlay HUD (240, 288, 336)")
+    parser.add_argument("--zoom", help="scan zoomed out under the overlay HUD (90, 80, 70, 60)")
     args = parser.parse_args()
     if args.native and args.wide_rooms:
         parser.error("--native compares margins only: wide rooms move the room under the centre")
@@ -95,10 +95,10 @@ def main() -> int:
         extra += ("--warp-scan-every-door",)
     if args.wide_rooms:
         extra += ("--wide-rooms", "on")
-    if args.view_width:
-        extra += ("--view-width", args.view_width)
-    if args.view_height:
-        extra += ("--view-height", args.view_height, "--hud", "overlay")
+    if args.aspect:
+        extra += ("--aspect", args.aspect)
+    if args.zoom:
+        extra += ("--zoom", args.zoom, "--hud", "overlay")
     out = capture.run(args.name, FRAME_LIMIT, [], args.rom, None, extra=extra, prebuilt=args.prebuilt)
     log = (out / "run.log").read_text()
     rooms = scanned_rooms(out)

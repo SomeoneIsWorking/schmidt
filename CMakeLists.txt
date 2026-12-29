@@ -15,6 +15,9 @@ add_executable(schmidt
 	src/game/hud_layout.cpp
 	src/game/level_tile.cpp
 	src/game/room_catalog.cpp
+	src/game/map_doors.cpp
+	src/game/room_doors.cpp
+	src/game/room_states.cpp
 	src/game/room_names.cpp
 	src/host/audio_output.cpp
 	src/host/frame_capture.cpp
@@ -28,6 +31,7 @@ add_executable(schmidt
 	src/mods/fast_items.cpp
 	src/mods/fast_save.cpp
 	src/mods/modern_controls.cpp
+	src/mods/pause_screen.cpp
 	src/mods/room_warp.cpp
 	src/mods/wide_room_code.cpp
 	src/mods/wide_room_design.cpp
@@ -45,18 +49,23 @@ add_executable(schmidt
 	src/session/background_scan.cpp
 	src/session/bug_report.cpp
 	src/session/frame_pacer.cpp
-	src/session/input_script.cpp
-	src/session/scripted_pad.cpp
+	src/session/options_screen.cpp
 	src/session/session.cpp
 	src/session/warp_scan.cpp
 	src/ui/bug_report_form.cpp
 	src/ui/continue_prompt.cpp
 	src/ui/debug_menu.cpp
 	src/ui/hud_overlay.cpp
+	src/ui/map_marks.cpp
+	src/ui/menu_art.cpp
 	src/ui/options_menu.cpp
+	src/ui/options_page.cpp
 	src/ui/pad_glyphs.cpp
 	src/widescreen/hidden_fill.cpp
 	src/widescreen/margin_enemies.cpp
+	src/widescreen/next_room_camera.cpp
+	src/widescreen/next_room_worker.cpp
+	src/widescreen/next_rooms.cpp
 	src/widescreen/room_margins.cpp
 	src/widescreen/room_picture.cpp
 	src/widescreen/room_reach.cpp
@@ -64,6 +73,7 @@ add_executable(schmidt
 	src/widescreen/room_backdrop.cpp
 	src/widescreen/view_place.cpp
 	src/widescreen/view_width.cpp
+	src/widescreen/wide_picture.cpp
 )
 target_compile_features(schmidt PRIVATE cxx_std_20)
 set(SCHMIDT_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")

@@ -23,6 +23,6 @@ Fixed in `session/session.cpp:Session::PollEvents`: gamepad connection and remov
 `Input` before any overlay takes the rest, so the pad is opened while the prompt waits. Input
 scripts' `pad` lines used to push button events straight into the queue, which skips the opening
 and could not show this; they now play an SDL virtual gamepad plugged in at the run's start
-(`session/scripted_pad.*`), which SDL announces and reports like a real one. Shown with an
+(`session/scripted_pad.*`, removed 2026-12-30: no run presses buttons), which SDL announces and reports like a real one. Shown with an
 autosave in Parlor and the script `60 pad a down` / `64 pad a up`: the run resumes in Parlor; with
 the routing removed, the same run never resumes.
