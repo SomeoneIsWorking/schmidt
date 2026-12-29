@@ -1,7 +1,7 @@
 ---
 id: 0020
 title: Show the room behind a door beside it
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -12,6 +12,9 @@ created: 2026-12-29
 The user, 2026-12-29, on the pictures of the filled hidden places: "also I think we can also show the rooms behind the doors on
 some since the door leads to a reverse door which leads to a room". And after that: "The other rooms can be unloaded and covered
 with a darker overlay like fog of war".
+
+The user on the sketch with the next room framed, the same day: "This is what I meant yes but it's not right", then "Oh this is just a
+sketch, ok, build it for real please". Seen in it: no background, the next room cut off above and below, this room's rock around it.
 
 ## Design
 
