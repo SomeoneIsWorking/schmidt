@@ -25,6 +25,9 @@ Of the two the user chose the first, 2026-12-30: "Soothing ⭐⭐⭐⭐".
 On the empty strip above the page, which the game keeps for its status bar, the same day: "Status doesn't need to be in menus
 imo". So the pause screen's pages, MAP and SAMUS included, show without the status bar and its strip.
 
+On the rows of the real page, the same day: "Don't like the width height options, just need zoom percentage and aspect ratio and
+such". So ZOOM and ASPECT take the place of WIDTH, HEIGHT and FIT.
+
 ## Design
 
 - The F2 menu's text list gives way to a menu that looks like the game's own option mode and pause screen: the game's font, frames,
