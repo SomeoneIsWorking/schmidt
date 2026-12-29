@@ -43,6 +43,8 @@ try it.
 
 - No feathered dark edge: the shown picture ends sharp.
 - The camera is left alone. It is not eased, shifted or held back to keep hidden places out of view.
+- Changed again the same day, on a picture of Green Brinstar Main Shaft's left door: the view starts at the door. Where
+  the room is wide enough to fill the view, no black shows past the room's end.
 - A place that must stay hidden is plain black, or filled with made-up tiles that fit the room and give nothing away.
 - The partly black backgrounds are issue 0020.
 
