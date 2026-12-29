@@ -46,6 +46,10 @@ try it.
 - Changed again the same day, on a picture of Green Brinstar Main Shaft's left door: the view starts at the door. Where
   the shown part of the room is wide enough to fill the view, no black shows past its end. The user: this was already the design.
 - A place that must stay hidden is plain black, or filled with made-up tiles that fit the room and give nothing away.
+- The user on the pictures of both, the same day (relayed by the Fedora coordinator): filled stays, but the fill has to look
+  better. As the coordinator put it: it should read as solid rock of that room, with the tiles, edges and variation the room's own
+  walls use, no visible repeats, seams, cut slopes or stray pieces, and nothing that looks like a place one can go. Black
+  leaves the menu once filled is good.
 - The partly black backgrounds are issue 0020.
 
 ## Phases
