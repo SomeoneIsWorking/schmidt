@@ -26,3 +26,7 @@ Two causes, found by a warp scan of all 261 rooms at 348 (`tools/warp_scan.py`, 
 
 Parts behind a solid wall Samus cannot pass stay black on purpose (`docs/widescreen.md`, secrets). The user named no room, so
 whether these were the places they saw is for them to say.
+
+A third place, seen in the scan of the rooms at 456x336: a stripe of wrong tiles along the top of West Ocean (`$93FE`). Rooms
+whose own code scrolls the sky or the ocean keep only the rows around the console's screen in VRAM. Fixed: on the extra lines
+`RoomBackdrop::SkyTile` reads the sky's whole map from the ROM; Landing Site (`$91F8`) and East Ocean (`$94FD`) use it too.

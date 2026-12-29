@@ -7,6 +7,7 @@
 #include <snesport/machine.h>
 
 #include <cstdint>
+#include <optional>
 
 namespace schmidt {
 // The room's background (layer 2) past the part the console's camera can show. A background that
@@ -34,6 +35,10 @@ class RoomBackdrop final {
 
 	// a snesport::MarginTileProvider for layer 2
 	int Tile(const snesport::Machine &machine, const snesport::MarginPixel &pixel) const;
+
+	// the scrolling sky or ocean the room's own code keeps in VRAM, whole in the ROM; std::nullopt in
+	// other rooms
+	static std::optional<std::uint16_t> SkyTile(const snesport::Machine &machine, guest::RoomPoint point);
 
 	// the tilemap word shown at a background position; the row is kept where the console shows it too
 	std::uint16_t At(const snesport::Machine &machine, guest::RoomPoint point, bool gameLine) const;

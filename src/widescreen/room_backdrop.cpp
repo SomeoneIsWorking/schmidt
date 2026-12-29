@@ -34,6 +34,11 @@ inline constexpr int kEdgePixels = 32;
 // a line scrolled this far from the rest is driven by HDMA (the scrolling sky and ocean), whose
 // positions are not the room's; waves and shakes move less
 inline constexpr int kDrivenScroll = 16;
+// the scrolling sky's map in the ROM: screens of 32 by 32 tiles, all in one bank, the land's and the
+// ocean's own choice of them
+inline constexpr std::uint32_t kSkyBank = 0x8A0000;
+inline constexpr int kLandSkyScreens = 5;
+inline constexpr int kOceanSkyScreens = 6;
 
 int Signed(const snesport::Machine &machine, std::uint32_t address) {
 	return static_cast<std::int16_t>(machine.PeekWord(address));
@@ -218,7 +223,31 @@ std::uint16_t RoomBackdrop::At(const snesport::Machine &machine, RoomPoint point
 	return word;
 }
 
+std::optional<std::uint16_t> RoomBackdrop::SkyTile(const snesport::Machine &machine, RoomPoint point) {
+	auto code = machine.PeekWord(label::RoomMainASMPointer);
+	auto runs = [code](std::uint32_t address) {
+		return code == (address & 0xFFFFU);
+	};
+	bool land = runs(label::MainASM_ScrollingSkyLand) || runs(label::MainASM_ScrollingSkyLand_ZebesTimebombSet);
+	if (!land && !runs(label::MainASM_ScrollingSkyOcean)) {
+		return std::nullopt;
+	}
+	int row = std::clamp(FloorDiv(point.Y, kTileSize), 0, ((land ? kLandSkyScreens : kOceanSkyScreens) * kMapTiles) - 1);
+	int column = FloorMod(FloorDiv(point.X, kTileSize), kMapTiles);
+	std::uint32_t screens = land ? label::ScrollingSkyLand_ChunkPointers : label::ScrollingSkyOcean_ChunkPointesr;
+	std::uint32_t screen = kSkyBank | machine.PeekWord(screens + (static_cast<std::uint32_t>(row / kMapTiles) * 2));
+	return machine.PeekWord(screen + (static_cast<std::uint32_t>((row % kMapTiles * kMapTiles) + column) * 2));
+}
+
 int RoomBackdrop::Tile(const snesport::Machine &machine, const snesport::MarginPixel &pixel) const {
+	bool gameLine = pixel.Line >= 1 && pixel.Line <= kVisibleLines;
+	if (!_streamed && !gameLine) {
+		// the game keeps only the sky's rows around the console's screen in VRAM
+		std::optional<std::uint16_t> sky = SkyTile(machine, {.X = pixel.X, .Y = guest::UnwrapScroll(pixel.Y, _scroll.Y + pixel.Line)});
+		if (sky) {
+			return *sky;
+		}
+	}
 	if (!_streamed && (ScrollDistance(pixel.X - pixel.ScreenX, _scroll.X) >= kDrivenScroll ||
 					   ScrollDistance(pixel.Y - pixel.Line, _scroll.Y) >= kDrivenScroll)) {
 		return snesport::kMarginTileFromVram;
@@ -227,7 +256,6 @@ int RoomBackdrop::Tile(const snesport::Machine &machine, const snesport::MarginP
 					   .Y = _rows.Fixed && !_streamed ? 0 : Signed(machine, label::Layer2YPosition)};
 	RoomPoint point{.X = guest::UnwrapScroll(pixel.X - _origin.X, position.X + pixel.ScreenX),
 					.Y = guest::UnwrapScroll(pixel.Y - _origin.Y, position.Y + pixel.Line)};
-	bool gameLine = pixel.Line >= 1 && pixel.Line <= kVisibleLines;
 	return At(machine, point, gameLine);
 }
 
