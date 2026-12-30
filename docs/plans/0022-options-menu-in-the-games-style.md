@@ -28,6 +28,9 @@ imo". So the pause screen's pages, MAP and SAMUS included, show without the stat
 On the rows of the real page, the same day: "Don't like the width height options, just need zoom percentage and aspect ratio and
 such". So ZOOM and ASPECT take the place of WIDTH, HEIGHT and FIT.
 
+The user, 2026-12-30, on the SAMUS page with a ring round SUPPLY and the arrow that leaves the frame for the status bar: "This screen
+needs updating as status isn't at the top anymore".
+
 ## Design
 
 - The F2 menu's text list gives way to a menu that looks like the game's own option mode and pause screen: the game's font, frames,
@@ -39,6 +42,8 @@ such". So ZOOM and ASPECT take the place of WIDTH, HEIGHT and FIT.
 - The settings: zoom, aspect ratio, full screen; status overlay, its size and density; modern controls, always dash. A smaller zoom shows
   more of the room; the aspect ratio may be the screen's own, which leaves no border, so there is no fit to choose.
 - No line in it says "your"; a setting is named by the thing.
+- On the SAMUS page the energy counter the reserve tank's arrow points at stands inside the frame, above SUPPLY, and the arrow ends at it:
+  filling up from the reserve must show the energy rise.
 
 ## Phases
 
