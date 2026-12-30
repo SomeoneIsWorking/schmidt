@@ -49,3 +49,4 @@ needs updating as status isn't at the top anymore".
 
 1. A picture of the menu in the game's look for the user.
 2. The menu itself, with the old text list removed. Written 2026-12-30; how it works is in `docs/widescreen.md`.
+3. The energy counter on the SAMUS page, and a line on the game's own OPTION MODE screen that opens the options. Written 2026-12-30.

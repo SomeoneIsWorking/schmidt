@@ -58,7 +58,10 @@ int RoomMargins::Tile(const snesport::MarginPixel &pixel) const {
 	}
 	// a layer 2 pixel lies behind the wall
 	RoomPoint place{.X = _cameraX + pixel.ScreenX, .Y = _cameraY + pixel.Line};
-	bool hidden = Hidden(place, pixel.Line - kFirstLine);
+	// a moved background asks for some of the console's own screen too, which is shown as it is
+	bool consoles = pixel.ScreenX >= 0 && pixel.ScreenX < kNativeColumns && pixel.Line - kFirstLine >= guest::kHudLines &&
+					pixel.Line - kFirstLine < kVisibleLines;
+	bool hidden = !consoles && Hidden(place, pixel.Line - kFirstLine);
 	if (pixel.Layer <= kLayer2 && hidden) {
 		std::optional<std::uint16_t> wall = pixel.Layer == kLayer1 ? _wall.Tile(_machine, place) : std::nullopt;
 		return wall ? int{*wall} : snesport::kMarginTransparent;

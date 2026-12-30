@@ -54,7 +54,8 @@ Not yet checked: real-time play past the Ceres elevator, by the player.
 
 ### S002
 
-Partial (`docs/widescreen.md`): the options menu picks the zoom (100 to 60 per cent), the aspect ratio (the screen's own, 4:3,
+Partial (`docs/widescreen.md`): the background follows the view, also where the view stands at a room's end (issue 0018, 2026-12-30). The
+options menu picks the zoom (100 to 60 per cent), the aspect ratio (the screen's own, 4:3,
 16:9, 21:9) and the HUD strip or overlay, applies them at once and keeps them in `settings.json` (`--zoom`, `--aspect`, `--hud`
 override them for a run). The warp scan at 348
 and 456 columns visits all 261 rooms: every centre equals the native scan's frame line for line, and the
@@ -156,7 +157,8 @@ Wrecked Ship and Maridia scan (2026-12-30). The user's look at the pause map is 
 
 Partial (plan 0022, `docs/widescreen.md`): both forms are drawn as designed at 1920x1080, frames looked at (2026-12-30). Seen in a run
 with controller buttons replayed (2026-12-30): the cursor, a changed aspect ratio applied and saved, L and R between the three pages, and B back
-to the room. Not yet: the sounds, which are for the user to hear.
+to the room. The SAMUS page holds the energy counter inside its frame, seen with one and with 14 tanks; the game's OPTION MODE screen has
+the line EXTRA SETTING MODE, which opens the options (2026-12-30). Not yet: the sounds, which are for the user to hear.
 
 ### S019
 

@@ -33,8 +33,14 @@ class RoomBackdrop final {
 	// before a frame runs: where the background is scrolled to, and its extent in a new room
 	void Follow(const snesport::Machine &machine);
 
+	// How far the game's screen was moved in the view, in pixels right and down; after Follow. Returns what is
+	// added to the scroll of layer 2 (snesport::Machine::SetLayerOffset). The game scrolls the background by
+	// its own camera, so a view that stands still at the end of the room would see the background slide
+	// past the room (issue 0018); with this it goes by the camera of the view.
+	guest::RoomPoint FollowView(const snesport::Machine &machine, guest::RoomPoint moved);
+
 	// a snesport::MarginTileProvider for layer 2
-	int Tile(const snesport::Machine &machine, const snesport::MarginPixel &pixel) const;
+	int Tile(const snesport::Machine &machine, const snesport::MarginPixel &asked) const;
 
 	// the scrolling sky or ocean the room's own code keeps in VRAM, whole in the ROM; std::nullopt in
 	// other rooms
@@ -75,6 +81,7 @@ class RoomBackdrop final {
 	guest::RoomPoint _origin;
 	// the BG2 scroll the coming frame is drawn with
 	guest::RoomPoint _scroll;
+	guest::RoomPoint _offset;
 
 	void Measure(const snesport::Machine &machine);
 	// a streamed background's block word, or the tilemap word of one in VRAM

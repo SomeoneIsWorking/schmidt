@@ -25,6 +25,8 @@ class MenuCanvas final {
 	}
 	// lines from first up to end, in black
 	void Blacken(int first, int end);
+	// and one tile of the screen
+	void BlackenTile(int x, int y);
 	// what lies outside the screen is left out
 	void Set(int x, int y, std::uint32_t color);
 	void Tile(std::span<const std::uint32_t, kTilePixels> tile, int x, int y);
@@ -48,6 +50,8 @@ class MenuArt final {
 
 	// a tile of the pause screen's backgrounds, by its tilemap entry
 	void PauseTile(MenuCanvas &canvas, std::uint16_t entry, int x, int y) const;
+	// one in the game's palette as it is now, for what glows; turned: a quarter to the right
+	void ArrowTile(MenuCanvas &canvas, const snesport::Machine &machine, std::uint16_t entry, bool turned, int x, int y) const;
 	// the pause screen's background as the MAP page has it
 	std::uint16_t PauseEntry(int column, int row) const;
 	// the planet and stars behind the option mode screen

@@ -44,6 +44,11 @@ void OptionsScreen::Toggle(snesport::Machine &machine) {
 	}
 }
 
+void OptionsScreen::Choose(snesport::Machine &machine) {
+	PauseScreen::Play(machine, PauseScreen::Sound::Select);
+	Toggle(machine);
+}
+
 void OptionsScreen::Close(snesport::Machine &machine) {
 	_whole = false;
 	if (_paused && !_turn && PauseScreen::Waiting(machine)) {
@@ -137,7 +142,10 @@ void OptionsScreen::Draw(std::span<std::uint8_t> xrgb, const snesport::Machine &
 		_page.Paused(_menu, _frame, labels).ShowOn(screen);
 		return;
 	}
-	bool map = PauseScreen::Drawn(machine) == Page::Map;
-	_page.LabelAlone(map ? OptionsPage::Label::L : OptionsPage::Label::R, labels).ShowOn(screen);
+	if (PauseScreen::Drawn(machine) == Page::Map) {
+		_page.Map(labels).ShowOn(screen);
+	} else {
+		_page.Samus(machine, labels).ShowOn(screen);
+	}
 }
 } // namespace schmidt

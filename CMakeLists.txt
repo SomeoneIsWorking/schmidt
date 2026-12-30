@@ -31,6 +31,7 @@ add_executable(schmidt
 	src/mods/fast_items.cpp
 	src/mods/fast_save.cpp
 	src/mods/modern_controls.cpp
+	src/mods/option_mode.cpp
 	src/mods/pause_screen.cpp
 	src/mods/room_warp.cpp
 	src/mods/wide_room_code.cpp

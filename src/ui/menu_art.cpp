@@ -38,7 +38,8 @@ inline constexpr std::size_t kLabelText = 0x04;
 inline constexpr std::uint16_t kTallDim = 0x0400;
 
 inline constexpr std::uint16_t kMenuSpritePalette = 0x1C00;
-// the title's frame lies around this line
+// the title's frame lies around this point ($82:F34B)
+inline constexpr int kTitleColumn = 0x7C;
 inline constexpr int kTitleLine = 0x10;
 inline constexpr int kMissilePictures = 4;
 inline constexpr int kMissileFrames = 8;
@@ -103,6 +104,12 @@ void MenuCanvas::Blacken(int first, int end) {
 	std::fill(_pixels.begin() + (std::ptrdiff_t{first} * kWidth), _pixels.begin() + (std::ptrdiff_t{end} * kWidth), 0xFF000000U);
 }
 
+void MenuCanvas::BlackenTile(int x, int y) {
+	std::array<std::uint32_t, kTilePixels> black{};
+	black.fill(0xFF000000U);
+	Tile(black, x, y);
+}
+
 void MenuCanvas::Set(int x, int y, std::uint32_t color) {
 	if (color != 0 && x >= 0 && x < kWidth && y >= 0 && y < kHeight) {
 		_pixels[(static_cast<std::size_t>(y) * kWidth) + static_cast<std::size_t>(x)] = color;
@@ -149,6 +156,19 @@ void MenuArt::PauseTile(MenuCanvas &canvas, std::uint16_t entry, int x, int y) c
 	canvas.Tile(Draw(_pauseColors, kPauseTiles, entry), x, y);
 }
 
+void MenuArt::ArrowTile(MenuCanvas &canvas, const snesport::Machine &machine, std::uint16_t entry, bool turned, int x, int y) const {
+	Tile tile = Draw(machine.Cgram(), kPauseTiles, entry);
+	if (turned) {
+		Tile upright = tile;
+		for (std::size_t row = 0; row < kTileSize; row++) {
+			for (std::size_t column = 0; column < kTileSize; column++) {
+				tile[(column * kTileSize) + (kTileSize - 1 - row)] = upright[(row * kTileSize) + column];
+			}
+		}
+	}
+	canvas.Tile(tile, x, y);
+}
+
 std::uint16_t MenuArt::PauseEntry(int column, int row) const {
 	constexpr std::uint32_t kMap = label::Tilemap_BG2PauseScreen_BG2RoomSelectMap_0;
 	return LoRom(_rom).Word(BankOf(kMap), static_cast<std::uint16_t>(AddressOf(kMap) + (2 * ((row * kTilemapColumns) + column))));
@@ -161,7 +181,8 @@ void MenuArt::Planet(MenuCanvas &canvas) const {
 		for (int column = 0; column < kTilemapColumns; column++) {
 			std::uint16_t entry =
 				rom.Word(BankOf(kMap), static_cast<std::uint16_t>(AddressOf(kMap) + (2 * ((row * kTilemapColumns) + column))));
-			canvas.Tile(Draw(_menuColors, kMenuTiles, entry), column * kTileSize, row * kTileSize);
+			// the PPU draws a background's first line one above the screen
+			canvas.Tile(Draw(_menuColors, kMenuTiles, entry), column * kTileSize, (row * kTileSize) - 1);
 		}
 	}
 }
@@ -216,7 +237,7 @@ void MenuArt::Missile(MenuCanvas &canvas, int x, int y, std::uint64_t frame) con
 }
 
 void MenuArt::TitleFrame(MenuCanvas &canvas) const {
-	Sprites(canvas, label::TitleMenuSpritemaps_4B_BorderAround_OPTIONS_MODE, {.X = MenuCanvas::kWidth / 2, .Y = kTitleLine});
+	Sprites(canvas, label::TitleMenuSpritemaps_4B_BorderAround_OPTIONS_MODE, {.X = kTitleColumn, .Y = kTitleLine});
 }
 
 std::uint32_t MenuArt::LabelFace(Ink ink) const {

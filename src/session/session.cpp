@@ -25,6 +25,9 @@
 
 namespace schmidt {
 namespace {
+// the PPU's BG2, a room's background
+inline constexpr int kBackdropLayer = 1;
+
 std::optional<FrameCapture> MakeCapture(const Config &config) {
 	if (!config.CaptureDirectory) {
 		return std::nullopt;
@@ -35,9 +38,10 @@ std::optional<FrameCapture> MakeCapture(const Config &config) {
 snesport::NativeOverrideRegistry MakeOverrides(CutsceneSkip &cutsceneSkip, RoomWarp &roomWarp, FastDoors &fastDoors,
 											   WideRoomMap &wideRoomMap, WideRoomBounds &wideRoomBounds, ModernControls &controls,
 											   MarginEnemies &marginEnemies, DebugEquipment &debugEquipment, WideRoomPlans &wideRoomPlans,
-											   WideRoomLoader &wideRoomLoader, FastItems &fastItems) {
+											   WideRoomLoader &wideRoomLoader, FastItems &fastItems, OptionMode &optionMode) {
 	snesport::NativeOverrideRegistry registry;
 	fastItems.Register(registry);
+	optionMode.Register(registry);
 	wideRoomPlans.Register(registry);
 	wideRoomLoader.Register(registry);
 	debugEquipment.Register(registry);
@@ -85,6 +89,7 @@ snesport::RuntimeConfig MakeRuntimeConfig(const Config &config) {
 		runtime.ActiveOverrideScopes.emplace_back(ModernControls::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(MarginEnemies::kScope);
 		runtime.ActiveOverrideScopes.emplace_back(DebugEquipment::kScope);
+		runtime.ActiveOverrideScopes.emplace_back(OptionMode::kScope);
 		// on by default, the cartridge's pickups only with --faithful
 		runtime.ActiveOverrideScopes.emplace_back(FastItems::kScope);
 	}
@@ -166,7 +171,7 @@ Session::Session(const Config &config, const RomImage &rom)
 	  _wideRoomMap(_wideRoomPlans), _wideRoomBounds(_wideRoomPlans), _matte(_wideRoomBounds), _wideRoomLoader(_wideRoomPlans),
 	  _marginEnemies(_matte, _reach),
 	  _overrides(MakeOverrides(_cutsceneSkip, _roomWarp, _fastDoors, _wideRoomMap, _wideRoomBounds, _controls, _marginEnemies,
-							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems)),
+							   _debugEquipment, _wideRoomPlans, _wideRoomLoader, _fastItems, _optionMode)),
 	  _machine(MakeRuntimeConfig(config), _overrides), _margins(_machine, _matte, _reach),
 	  _nextRooms(MakeNextRooms(config, rom, _rooms, _matte, _reach)), _place(_wideRoomBounds),
 	  _view(ShapeFor(StartingView(config, _settings), kNewWindowAspect)),
@@ -467,6 +472,8 @@ void Session::StepFrame(bool audible) {
 	_reach.Advance(_machine);
 	_marginEnemies.Follow(_machine);
 	_margins.Follow();
+	guest::RoomPoint behind = _margins.MoveBackdrop({.X = place.Shift, .Y = place.Above - (_geometry.Extra / 2)});
+	_machine.SetLayerOffset(kBackdropLayer, behind.X, behind.Y);
 	_machine.RunFrame();
 	if (_nextRooms) {
 		_nextRooms->Follow(_machine, _margins, _geometry);
@@ -474,6 +481,9 @@ void Session::StepFrame(bool audible) {
 	_mapMarks.Follow(_machine);
 	if (_options.Follow(_machine)) {
 		_input.SuppressHeld();
+	}
+	if (_optionMode.TakeChosen()) {
+		_options.Choose(_machine);
 	}
 	_save.Persist(_machine);
 	if (_autosave) {

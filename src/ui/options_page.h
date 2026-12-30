@@ -4,6 +4,8 @@
 #include "ui/menu_art.h"
 #include "ui/options_menu.h"
 
+#include <snesport/machine.h>
+
 #include <cstdint>
 #include <span>
 
@@ -24,8 +26,11 @@ class OptionsPage final {
 	// over the pause screen below the game's HUD, whichever page it has drawn; the labels are lit until
 	// the pause screen is left
 	const MenuCanvas &Paused(const OptionsMenu &menu, std::uint64_t frame, MenuArt::Ink labels);
-	// the label that leads to the options from another page
-	const MenuCanvas &LabelAlone(Label where, MenuArt::Ink ink);
+	// what the MAP page gets: the label that leads to the options
+	const MenuCanvas &Map(MenuArt::Ink labels);
+	// what the SAMUS page gets: the label, and Samus's energy above SUPPLY. The reserve tank's arrow led out
+	// of the page to the status bar, which no longer shows there; now it ends at the energy.
+	const MenuCanvas &Samus(const snesport::Machine &machine, MenuArt::Ink labels);
 	// a whole screen
 	const MenuCanvas &Whole(const OptionsMenu &menu, std::uint64_t frame);
 
@@ -33,6 +38,7 @@ class OptionsPage final {
 	MenuArt _art;
 	MenuCanvas _canvas;
 
+	void Energy(const snesport::Machine &machine);
 	void OptionLabel(Label where, MenuArt::Ink ink);
 	void GameLabel(Label where, MenuArt::Ink ink);
 };

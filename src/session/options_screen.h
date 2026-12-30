@@ -31,6 +31,8 @@ class OptionsScreen final {
 
 	// opens the options where they fit, or leaves them
 	void Toggle(snesport::Machine &machine);
+	// opens them from the game's OPTION MODE screen, with its sound
+	void Choose(snesport::Machine &machine);
 	// leaves the options, if they show
 	void Close(snesport::Machine &machine);
 

@@ -85,6 +85,10 @@ class RoomMargins final {
 		return {.X = _cameraX + screen.X, .Y = _cameraY + screen.Y + kFirstLine};
 	}
 
+	// RoomBackdrop::FollowView, after Follow
+	guest::RoomPoint MoveBackdrop(guest::RoomPoint moved) {
+		return _backdrop.FollowView(_machine, moved);
+	}
 	const RoomBackdrop &Backdrop() const {
 		return _backdrop;
 	}

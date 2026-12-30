@@ -13,6 +13,7 @@
 #include "mods/fast_doors.h"
 #include "mods/fast_items.h"
 #include "mods/modern_controls.h"
+#include "mods/option_mode.h"
 #include "mods/room_warp.h"
 #include "mods/wide_room_bounds.h"
 #include "mods/wide_room_loader.h"
@@ -82,6 +83,7 @@ class Session final {
 	MarginEnemies _marginEnemies;
 	DebugEquipment _debugEquipment;
 	FastItems _fastItems;
+	OptionMode _optionMode;
 	snesport::NativeOverrideRegistry _overrides;
 	snesport::Machine _machine;
 	RoomMargins _margins;

@@ -88,6 +88,12 @@ port's own, in the hand of MAP and SAMUS.
   one the game does not fade out itself, so the game's markers stay on the page that fades. The map keeps its scroll.
 - **Elsewhere** it is a screen like the option mode's, with the planet (`OptionsPage::Whole`). The title, option mode and file
   select run on under it; anything else stands still (Ceres, a door, a cutscene).
+- **On the SAMUS page** the arrow from the reserve tank led out of the frame to the status bar, which the pages no longer show. The
+  game's energy block (tanks, ENERGY, AUTO) now stands above SUPPLY, live, and the arrow turns in to it
+  (`OptionsPage::Samus`), made from the page's own arrow tiles in the colours they glow in.
+- **On the game's OPTION MODE screen** a line of its own, EXTRA SETTING MODE, opens the whole screen (`OptionMode`,
+  `src/mods/option_mode.*`). It is written into the game's tilemap in letters copied from the other lines; CONTROLLER and
+  SPECIAL SETTING MODE close up to the spacing of the text lines. The game's cursor steps to it and wraps past it.
 - Up and down move the cursor, left, right and A change the value at once, B, Start, F2 and Escape leave. A dim value is off,
   or has no effect without the status overlay.
 
@@ -117,6 +123,12 @@ of Green Brinstar Main Shaft (`$9AD9`), left of which lies a hidden screen. On a
 is centred. The place follows the camera exactly, so the view stops where the shown part does (issue 0017); only when
 the shown part itself changes (a scroll PLM, a drop into another row) does it slide there, 2 columns or lines a
 frame, instead of jumping.
+
+The background goes by the camera of the view, not the game's (issue 0018). The game scrolls layer 2 by a share of its own
+camera (`Layer2ScrollX`/`Y`), which moves on while the view stands at the end of a room; the background then slid past a wall
+that stood still. `RoomBackdrop::FollowView` gives what the layer has to be moved by, `snesport::Machine::SetLayerOffset` moves it, and
+the columns and lines that brings in come from the room's data as the margins do. In the middle of a room, where the view is
+centred on the game's screen, nothing is moved. A layer a boss's body is drawn on is left alone.
 
 The camera is `Layer1XPosition`/`YPosition` as the game left it before the frame, not the scroll less its offset:
 `Handle_Room_Shaking` (`$A0:8687`) adds the shake to the scroll, and a place taken from that moves against the

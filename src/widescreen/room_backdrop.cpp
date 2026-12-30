@@ -65,6 +65,22 @@ int Scrolled(std::uint8_t scroll, int camera) {
 	return scroll == kStandsStill ? 0 : (camera * (scroll & kShare)) / 256;
 }
 
+// the camera along an axis, and how far the view has moved its picture
+struct Look final {
+	int Position = 0;
+	int Moved = 0;
+};
+
+// How much less a background moves than the room when the view does. The view's camera is the game's less
+// what the picture was moved by; the background's places for both are rounded alike.
+int Behind(std::uint8_t scroll, Look look) {
+	if (scroll == kWithRoom) {
+		return 0;
+	}
+	int share = scroll == kStandsStill ? 0 : scroll & kShare;
+	return look.Moved + FloorDiv((look.Position - look.Moved) * share, 256) - FloorDiv(look.Position * share, 256);
+}
+
 struct Source final {
 	int Cell = 0;
 	bool Mirrored = false;
@@ -104,6 +120,19 @@ void RoomBackdrop::Follow(const snesport::Machine &machine) {
 		_measured = room;
 		Measure(machine);
 	}
+}
+
+RoomPoint RoomBackdrop::FollowView(const snesport::Machine &machine, RoomPoint moved) {
+	// a layer the boss's body is drawn on belongs to the room, not behind it
+	bool body =
+		machine.PeekWord(label::BossID) != 0 || (!_streamed && _columns.Fixed && _rows.Fixed && !SkyTile(machine, {.X = 0, .Y = 0}));
+	guest::Camera camera = guest::DrawnCamera(machine);
+	_offset = {};
+	if (!body) {
+		_offset.X = Behind(machine.Peek(label::Layer2ScrollX), {.Position = camera.X, .Moved = moved.X});
+		_offset.Y = Behind(machine.Peek(label::Layer2ScrollY), {.Position = camera.Y, .Moved = moved.Y});
+	}
+	return _offset;
 }
 
 void RoomBackdrop::Measure(const snesport::Machine &machine) {
@@ -239,7 +268,11 @@ std::optional<std::uint16_t> RoomBackdrop::SkyTile(const snesport::Machine &mach
 	return machine.PeekWord(screen + (static_cast<std::uint32_t>((row % kMapTiles * kMapTiles) + column) * 2));
 }
 
-int RoomBackdrop::Tile(const snesport::Machine &machine, const snesport::MarginPixel &pixel) const {
+int RoomBackdrop::Tile(const snesport::Machine &machine, const snesport::MarginPixel &asked) const {
+	// where the game's own scroll would have it
+	snesport::MarginPixel pixel = asked;
+	pixel.ScreenX += _offset.X;
+	pixel.Line += _offset.Y;
 	bool gameLine = pixel.Line >= 1 && pixel.Line <= kVisibleLines;
 	if (!_streamed && !gameLine) {
 		// the game keeps only the sky's rows around the console's screen in VRAM

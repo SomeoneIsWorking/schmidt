@@ -50,6 +50,7 @@ modules never see each other; `session` wires them.
 - `src/ui/options_page.*` — the options drawn as a page of the pause screen, or as a screen like the option mode's.
 - `src/ui/menu_art.*` — the game's menu tiles, letters, frames and missile cursor drawn from the ROM onto a canvas of the console's screen.
 - `src/widescreen/native_screen.h` — paints the console's own 256 columns in the presented frame, at the game's brightness.
+- `src/mods/option_mode.*` — the line EXTRA SETTING MODE on the game's own OPTION MODE screen, which opens the options.
 - `src/mods/pause_screen.*` — the game's pause screen opened, turned and left through its own state, and its menu sounds.
 - `src/session/options_screen.*` — which form of the options shows, and who gets the buttons.
 - `src/mods/wide_room_code.*` — what wide rooms knows of game code: door code scroll stores, room code that reads no room position, positions carried in code (`docs/mods.md`).
